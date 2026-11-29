@@ -79,27 +79,27 @@ Actions are written with their module prefix, for example `passport:user:update`
 
 Every module has a full access and a read-only policy. Their ids are their names, and they can't be changed.
 
-| Policy                                                 | Grants                         |
-| ------------------------------------------------------ | ------------------------------ |
-| `ActivityFullAccess`, `ActivityReadOnlyAccess`         | Activity stream                |
-| `ApiKeyFullAccess`, `ApiKeyReadOnlyAccess`             | API keys                       |
-| `AssetFullAccess`, `AssetReadOnlyAccess`               | Assets                         |
-| `BucketFullAccess`, `BucketReadOnlyAccess`             | Bucket schemas and data        |
-| `ConfigFullAccess`, `ConfigReadOnlyAccess`             | Configuration                  |
-| `DashboardFullAccess`, `DashboardReadOnlyAccess`       | Dashboards                     |
-| `EnvVarFullAccess`, `EnvVarReadOnlyAccess`             | Environment variables          |
-| `FunctionFullAccess`, `FunctionReadOnlyAccess`         | Functions, logs and invocation |
-| `IdentityFullAccess`, `IdentityReadOnlyAccess`         | Identities                     |
-| `PassportFullAccess`, `PassportReadOnlyAccess`         | Identities and policies        |
-| `PolicyFullAccess`, `PolicyReadOnlyAccess`             | Policies                       |
-| `PreferenceFullAccess`, `PreferenceReadOnlyAccess`     | Preferences                    |
-| `RefreshTokenFullAccess`, `RefreshTokenReadOnlyAccess` | Refresh tokens                 |
-| `SecretFullAccess`, `SecretReadOnlyAccess`             | Secrets                        |
-| `StatusFullAccess`                                     | Status and usage               |
-| `StorageFullAccess`, `StorageReadOnlyAccess`           | Storage                        |
-| `StrategyFullAccess`, `StrategyReadOnlyAccess`         | Login strategies               |
-| `UserFullAccess`, `UserReadOnlyAccess`                 | Users                          |
-| `WebhookFullAccess`, `WebhookReadOnlyAccess`           | Webhooks                       |
+| Policy                                                 | Grants                                                                                                       |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `ActivityFullAccess`, `ActivityReadOnlyAccess`         | Activity stream                                                                                              |
+| `ApiKeyFullAccess`, `ApiKeyReadOnlyAccess`             | API keys                                                                                                     |
+| `AssetFullAccess`, `AssetReadOnlyAccess`               | Assets                                                                                                       |
+| `BucketFullAccess`, `BucketReadOnlyAccess`             | Bucket schemas and data                                                                                      |
+| `ConfigFullAccess`, `ConfigReadOnlyAccess`             | Configuration                                                                                                |
+| `DashboardFullAccess`, `DashboardReadOnlyAccess`       | Dashboards                                                                                                   |
+| `EnvVarFullAccess`, `EnvVarReadOnlyAccess`             | Environment variables                                                                                        |
+| `FunctionFullAccess`, `FunctionReadOnlyAccess`         | Functions, logs and invocation. Read-only also reads env vars; full access also manages env vars and secrets |
+| `IdentityFullAccess`, `IdentityReadOnlyAccess`         | Identities                                                                                                   |
+| `PassportFullAccess`, `PassportReadOnlyAccess`         | Identities, strategies, API keys, policies, refresh tokens and users                                         |
+| `PolicyFullAccess`, `PolicyReadOnlyAccess`             | Policies                                                                                                     |
+| `PreferenceFullAccess`, `PreferenceReadOnlyAccess`     | Preferences                                                                                                  |
+| `RefreshTokenFullAccess`, `RefreshTokenReadOnlyAccess` | Refresh tokens                                                                                               |
+| `SecretFullAccess`, `SecretReadOnlyAccess`             | Secrets                                                                                                      |
+| `StatusFullAccess`                                     | Status and usage                                                                                             |
+| `StorageFullAccess`, `StorageReadOnlyAccess`           | Storage                                                                                                      |
+| `StrategyFullAccess`, `StrategyReadOnlyAccess`         | Login strategies                                                                                             |
+| `UserFullAccess`, `UserReadOnlyAccess`                 | Users                                                                                                        |
+| `WebhookFullAccess`, `WebhookReadOnlyAccess`           | Webhooks                                                                                                     |
 
 ## Manage policies
 

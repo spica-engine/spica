@@ -28,23 +28,24 @@ curl -X PUT https://api.example.com/api/passport/apikey/<apikeyId>/policy/Bucket
 
 Start with read-only policies and add write access when you need it:
 
-| Tools                                                                                                    | Policies                                       |
-| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `list_buckets`, `list_bucket_data`, `export_bucket_data`                                                 | `BucketReadOnlyAccess`                         |
-| `insert_bucket`, `update_bucket`, `save_bucket_data`, `import_bucket_data`, `list_bucket_data_profile`   | `BucketFullAccess`                             |
-| `list_functions`, `get_function_index`, `get_function_dependencies`                                      | `FunctionReadOnlyAccess`                       |
-| `insert_function`, `update_function`, `save_function_index`, `save_function_dependencies`                | `FunctionFullAccess`                           |
-| `list_env_vars`, `list_secrets`                                                                          | `EnvVarReadOnlyAccess`, `SecretReadOnlyAccess` |
-| `insert_env_var`, `update_env_var`, `insert_secret`, `update_secret`                                     | `EnvVarFullAccess`, `SecretFullAccess`         |
-| `list_storage_objects`                                                                                   | `StorageReadOnlyAccess`                        |
-| `insert_storage_object`, `update_storage_object`, `rename_storage_object`                                | `StorageFullAccess`                            |
-| `list_apikeys`, `list_identities`, `list_policies`, `list_users`                                         | The matching `…ReadOnlyAccess` policies        |
-| `insert_apikey`, `update_apikey`, `insert_identity`, `update_identity`, `insert_policy`, `update_policy` | The matching `…FullAccess` policies            |
-| `list_user_profile`                                                                                      | `UserFullAccess`                               |
-| `list_activities`                                                                                        | `ActivityReadOnlyAccess`                       |
-| `list_function_logs`                                                                                     | Any valid key                                  |
+| Tools                                                                                                    | Policies                                                                       |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `list_buckets`, `list_bucket_data`, `export_bucket_data`                                                 | `BucketReadOnlyAccess`                                                         |
+| `insert_bucket`, `update_bucket`, `save_bucket_data`, `import_bucket_data`, `list_bucket_data_profile`   | `BucketFullAccess`                                                             |
+| `list_functions`, `get_function_index`, `get_function_dependencies`                                      | `FunctionReadOnlyAccess`                                                       |
+| `insert_function`, `update_function`, `save_function_index`, `save_function_dependencies`                | `FunctionFullAccess`                                                           |
+| `list_env_vars`                                                                                          | `EnvVarReadOnlyAccess` (included in `FunctionReadOnlyAccess`)                  |
+| `list_secrets`                                                                                           | `SecretReadOnlyAccess`                                                         |
+| `insert_env_var`, `update_env_var`, `insert_secret`, `update_secret`                                     | `EnvVarFullAccess`, `SecretFullAccess` (both included in `FunctionFullAccess`) |
+| `list_storage_objects`                                                                                   | `StorageReadOnlyAccess`                                                        |
+| `insert_storage_object`, `update_storage_object`, `rename_storage_object`                                | `StorageFullAccess`                                                            |
+| `list_apikeys`, `list_identities`, `list_policies`, `list_users`                                         | The matching `…ReadOnlyAccess` policies                                        |
+| `insert_apikey`, `update_apikey`, `insert_identity`, `update_identity`, `insert_policy`, `update_policy` | The matching `…FullAccess` policies                                            |
+| `list_user_profile`                                                                                      | `UserFullAccess`                                                               |
+| `list_activities`                                                                                        | `ActivityReadOnlyAccess`                                                       |
+| `list_function_logs`                                                                                     | Any valid key                                                                  |
 
-A tool whose action the key doesn't allow returns the API's `403` error to the agent, and the rest keep working.
+A tool whose action the key doesn't allow returns the API's error to the agent, such as `Spica API 403: You do not have sufficient permissions to do passport:user:index on resource`, and the other tools keep working.
 
 <Callout type="warning" title="API keys bypass bucket rules">
 [Bucket rules](/buckets/rules) don't apply to API keys, so a key with `BucketReadOnlyAccess` reads every document, including private user data. Use a staging instance, or scope the policies to the buckets the agent should see.
@@ -136,7 +137,7 @@ Add the server to `.vscode/mcp.json`:
 
 To work with several instances, add one server per instance with its own name and key, for example `spica-staging` and `spica-production`.
 
-On startup the server loads the instance's function trigger options from `GET /function/information` and its database engine from `GET /status/engine`. If `SPICA_URL` or `SPICA_APIKEY` is missing, or the key is not valid, the server exits and your agent reports that it couldn't connect.
+On startup the server loads the instance's function trigger options from `GET /function/information` and its database engine from `GET /status/engine`. The tool schemas follow that information, so the agent sees the trigger types, options and collections your instance supports. If `SPICA_URL` or `SPICA_APIKEY` is missing, the URL can't be reached, or the key is not valid (`Spica API 401: Unauthorized`), the server exits and your agent reports that it couldn't connect.
 
 ## Tools
 
@@ -154,14 +155,14 @@ On startup the server loads the instance's function trigger options from `GET /f
 
 ### Development
 
-| Tool                                                      | Does                                                                                       |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `list_functions`                                          | List functions with their triggers.                                                        |
-| `insert_function`, `update_function`                      | Create or replace a function, its [triggers](/functions) and its env var and secret links. |
-| `get_function_index`, `save_function_index`               | Read or replace a function's code. Saving compiles it and returns diagnostics on errors.   |
-| `get_function_dependencies`, `save_function_dependencies` | Read or install npm packages.                                                              |
-| `list_env_vars`, `insert_env_var`, `update_env_var`       | Manage [environment variables](/platform/env-vars-and-secrets).                            |
-| `list_secrets`, `insert_secret`, `update_secret`          | Manage secrets.                                                                            |
+| Tool                                                      | Does                                                                                                                                                                            |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_functions`                                          | List functions with their triggers.                                                                                                                                             |
+| `insert_function`, `update_function`                      | Create or replace a function, its [triggers](/functions) and its env var and secret links.                                                                                      |
+| `get_function_index`, `save_function_index`               | Read or replace a function's code. TypeScript is compiled on save, and type or syntax errors come back as diagnostics with line and column. JavaScript is saved without checks. |
+| `get_function_dependencies`, `save_function_dependencies` | Read or install npm packages.                                                                                                                                                   |
+| `list_env_vars`, `insert_env_var`, `update_env_var`       | Manage [environment variables](/platform/env-vars-and-secrets).                                                                                                                 |
+| `list_secrets`, `insert_secret`, `update_secret`          | Manage secrets.                                                                                                                                                                 |
 
 ### Authentication
 
@@ -182,7 +183,14 @@ On startup the server loads the instance's function trigger options from `GET /f
 | `list_bucket_data_profile`, `list_user_profile`                           | Read the query profiler, to find slow queries and missing [indexes](/buckets/advanced#indexes). |
 | `list_activities`                                                         | Read the [activity](/platform/activity) log by identifier, action, resource and date.           |
 
-There are no delete tools. Deleting buckets, documents, functions or files stays a deliberate step in the panel, the CLI or the API.
+The server has 38 tools, and none of them delete anything. Deleting buckets, documents, functions or files stays a deliberate step in the panel, the CLI or the API.
+
+A few behaviors worth knowing:
+
+- `save_bucket_data` validates against the bucket schema like the API does. `import_bucket_data` keeps going when a row fails and returns each failure, for example `Spica API 400: .price must be number,null`.
+- `export_bucket_data` and `import_bucket_data` read and write files on the machine that runs the MCP server. Export only uses the base name of `fileName`, so it can't write outside `directory`.
+- `list_secrets` returns secret names with a salt and hash, never the values.
+- `insert_apikey` returns the new key once, in the tool result. Treat the agent's transcript as sensitive when it creates keys.
 
 ## MongoDB and PostgreSQL
 
@@ -194,7 +202,7 @@ The server adapts to the instance's database:
 | Document key   | `_id`              | The bucket's `primary` property                                                      |
 | Bucket filters | Expression or JSON | [Expression](/buckets/querying#expression-filters) only, such as `document.age > 18` |
 
-Tools accept either `_id` or `id` and return records with the engine's key.
+Tools accept either `_id` or `id` and return records with the engine's key. On PostgreSQL, `insert_bucket` requires `primary`, the property that becomes the primary key, usually a `uuid` with `options.generated: true`. JSON filters are rejected before they reach the API, with `JSON filters are not supported on PostgreSQL. Use an expression filter, e.g. document.age > 1.`
 
 ## What you can ask
 

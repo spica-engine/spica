@@ -45,7 +45,7 @@ Pin the devkit to the version of your Spica instance, and pin every other depend
 
 ## TypeScript
 
-Set `language: typescript` and write `index.ts`. Spica compiles it when you save:
+Set `language: typescript` and write `index.ts`. Spica compiles it when you save, and rejects code with type or syntax errors with `422` and a list of diagnostics with line and column. JavaScript is saved without checks, so a syntax error only shows up when the function runs:
 
 ```typescript title="function/greet/index.ts"
 import * as Bucket from "@spica-devkit/bucket";
