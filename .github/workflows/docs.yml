@@ -36,17 +36,10 @@ jobs:
           cache: yarn
           cache-dependency-path: yarn.lock
 
-      - name: Restore Node Modules Cache
-        uses: actions/cache@v4
-        with:
-          path: "**/node_modules"
-          key: ${{ runner.os }}-node-modules-${{ hashFiles('**/yarn.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-node-modules-${{ hashFiles('**/yarn.lock') }}
-            ${{ runner.os }}-node-modules-
-
+      # Dependency install scripts don't run here, so don't share the node_modules cache of the other
+      # workflows: they would restore packages that were never built.
       - name: Install dependencies
-        run: yarn install --frozen-lockfile --network-timeout 600000
+        run: yarn install --immutable --mode=skip-build
 
       - name: Test, type-check, build and check links
         run: yarn nx run-many -t test typecheck check-links -p docs
