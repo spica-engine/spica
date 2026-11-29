@@ -115,6 +115,7 @@ Use `/release <version>` (`.claude/commands/release.md`) to execute a full relea
 ### GitHub Actions workflows involved
 
 - **`.github/workflows/gh_release.yml`** — triggers on `push: tags: ["*"]`. Creates a **draft** GitHub Release with auto-generated notes (diff from previous tag).
+- **`.github/workflows/docs.yml`** — triggers on `release: types: [published]` (stable version tags only) and manually. Deploys `apps/docs` to GitHub Pages at https://docs.spicaengine.com.
 - **`.github/workflows/release.yml`** — triggers on `release: types: [published]`. Builds and pushes Docker images, publishes npm packages, syncs Helm chart. Uses `VERSION=$(git describe --tags --abbrev=0)` to resolve the version.
 
 ### Release steps (manual summary)

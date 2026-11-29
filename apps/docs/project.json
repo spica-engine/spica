@@ -14,6 +14,7 @@
     },
     "build": {
       "executor": "nx:run-commands",
+      "inputs": ["default", "^default", {"env": "DOCS_BASE_PATH"}, {"env": "VITE_DOCS_SITE_URL"}],
       "outputs": ["{projectRoot}/build"],
       "options": {
         "command": "react-router build",

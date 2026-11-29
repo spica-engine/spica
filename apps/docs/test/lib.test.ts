@@ -1,6 +1,7 @@
 import {describe, expect, it} from "vitest";
 import {absolutizeMarkdownLinks} from "../app/lib/markdown.ts";
 import {highlight} from "../app/lib/search.ts";
+import {canonicalUrl} from "../app/lib/seo.ts";
 
 describe("absolutizeMarkdownLinks", () => {
   it("prefixes root-relative links and images with the origin and base path", () => {
@@ -11,6 +12,13 @@ describe("absolutizeMarkdownLinks", () => {
 
   it("leaves protocol-relative links alone", () => {
     expect(absolutizeMarkdownLinks("[a](//cdn.io/x)", "https://d.io", "/")).toBe("[a](//cdn.io/x)");
+  });
+});
+
+describe("canonicalUrl", () => {
+  it("ends with exactly one slash", () => {
+    expect(canonicalUrl("https://d.io", "/")).toBe("https://d.io/");
+    expect(canonicalUrl("https://d.io/", "/buckets/rules")).toBe("https://d.io/buckets/rules/");
   });
 });
 

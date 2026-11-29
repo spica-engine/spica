@@ -108,6 +108,32 @@ a local project (`spica project start`) with realistic demo data.
 They are served by the dev server and written to the build output. The **Copy page** button fetches
 the page's `.md` file and turns root-relative links into absolute ones before copying.
 
+## Deployment
+
+The site is hosted on GitHub Pages at https://docs.spicaengine.com. `.github/workflows/docs.yml`
+tests, type-checks, builds and link-checks it, then deploys it:
+
+- **When a release is published.** Pre-releases and tags with a suffix, such as `0.20.9-show-token`,
+  are skipped, so custom builds don't replace the docs of the latest version.
+- **When you run the workflow manually.** It deploys the branch you select. `master` can contain docs
+  for unreleased changes, so to fix the live docs, branch from the latest release tag, apply the fix
+  there and on `master`, and run the workflow on that branch.
+
+The workflow copies `__spa-fallback.html` to `404.html`, which GitHub Pages serves for unknown URLs.
+GitHub Pages redirects `/page` to `/page/`, so canonical URLs end with a slash.
+
+One-time setup, by a repository admin:
+
+1. In **Settings → Pages**, set the source to **GitHub Actions** and the custom domain to
+   `docs.spicaengine.com`.
+2. Add a DNS `CNAME` record from `docs.spicaengine.com` to `spica-engine.github.io`.
+3. In **Settings → Environments → github-pages**, allow release tags (a tag rule such as `*.*.*`)
+   and the branches used for manual fixes. By default, only the default branch can deploy.
+4. When the certificate is ready, turn on **Enforce HTTPS** in **Settings → Pages**.
+
+To use another domain, change it in **Settings → Pages**, in DNS, in `VITE_DOCS_SITE_URL` in the
+workflow, and in the links to the docs in the root `README.md` and `apps/panel`.
+
 ## Keeping the docs current
 
 The docs describe what Spica does today, not what it should do. When you change behavior in the
@@ -137,13 +163,13 @@ describe today's behavior. When one is fixed, update the pages listed for it.
 
 ## Not done yet
 
-- **Deployment.** Nothing builds or publishes the site yet: there is no CI workflow, Docker image,
-  Helm chart entry or hosting setup. `yarn build:docs` writes a static site to `apps/docs/build/client`
-  that any static host can serve (GitHub Pages, Cloudflare Pages, Netlify, an S3 bucket or nginx).
-  Set `DOCS_BASE_PATH` when it's served under a sub-path, and `VITE_DOCS_SITE_URL` to the public
-  origin so that Copy page, `.md` files and `llms.txt` use absolute links. Unknown paths should
-  serve `__spa-fallback.html` with status 404, as `scripts/serve-static.ts` does.
-- **CI checks.** `test`, `typecheck` and `check-links` aren't run by any workflow yet.
+- **PR previews.** GitHub Pages hosts a single version of the site, so pull requests have no preview
+  deployment. Run `yarn nx preview docs` to check a branch.
+- **Redirects from the old docs.** Links to `spicaengine.com/docs/...` on other sites don't redirect
+  here. That needs a change to the main website, which is hosted separately. Webhook requests also
+  still send an old docs URL in their `User-Agent`.
+- **CI checks.** Pull requests run `build` and `test`. `typecheck` and `check-links` only run when
+  the site is deployed, so run them locally before you merge.
 - **Versioning.** The docs describe the latest release (0.22.1) only. There's no version switcher.
 - **Search analytics and feedback.** There's no "Was this page helpful?" widget or search analytics.
 - **Panel coverage.** The Diagram page has no screenshot, because the capture wasn't readable. A

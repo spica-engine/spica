@@ -276,7 +276,7 @@ const BucketRules = ({bucket, onClose}: BucketRulesProps) => {
               <div className={styles.header}>
                 <Text className={styles.headerText}>RULES</Text>
                 <a
-                  href="https://spicaengine.com/docs/concept/bucket#rules"
+                  href="https://docs.spicaengine.com/buckets/rules/"
                   target="_blank"
                   rel="noopener noreferrer"
                 >

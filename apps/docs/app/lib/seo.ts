@@ -7,6 +7,11 @@ interface PageMetaOptions {
   path: string;
 }
 
+// Static hosts such as GitHub Pages redirect /page to /page/, and a canonical URL must not redirect.
+export function canonicalUrl(siteUrl: string, path: string) {
+  return `${siteUrl.replace(/\/$/, "")}${path.replace(/\/$/, "")}/`;
+}
+
 export function pageMeta({
   title,
   description = SITE_DESCRIPTION,
@@ -27,8 +32,8 @@ export function pageMeta({
     {name: "twitter:card", content: "summary"},
     ...(siteUrl
       ? [
-          {property: "og:url", content: `${siteUrl}${path}`},
-          {tagName: "link", rel: "canonical", href: `${siteUrl}${path}`}
+          {property: "og:url", content: canonicalUrl(siteUrl, path)},
+          {tagName: "link", rel: "canonical", href: canonicalUrl(siteUrl, path)}
         ]
       : [])
   ];
