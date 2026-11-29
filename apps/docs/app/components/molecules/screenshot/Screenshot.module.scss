@@ -1,0 +1,24 @@
+.figure {
+  margin: var(--spacing-xl) 0;
+}
+
+.frame {
+  display: block;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+  background: var(--color-bg-subtle);
+
+  img {
+    width: 100%;
+    height: auto;
+  }
+}
+
+.caption {
+  margin-top: var(--spacing-sm);
+  font-size: var(--font-size-sm);
+  text-align: center;
+  color: var(--color-text-subtle);
+}

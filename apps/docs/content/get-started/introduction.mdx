@@ -1,0 +1,67 @@
+---
+title: Introduction
+description: Spica is an open-source backend development engine that gives you data APIs, cloud functions, identity and access management, storage and an admin panel out of the box.
+---
+
+Spica removes the repetitive parts of backend development. You describe your data, write the business logic that is unique to your product, and Spica takes care of the rest: REST, GraphQL and realtime APIs, authentication, authorization, file storage, background jobs and a back office for your team.
+
+It is free, open source (AGPL-3.0) and runs anywhere Docker runs, on MongoDB or PostgreSQL.
+
+<Diagram name="architecture" description="Your apps, the admin panel and the CLI talk to the Spica API through an ingress. The API runs function workers and stores data in MongoDB or PostgreSQL, and files on local disk, Amazon S3 or Google Cloud Storage." />
+
+## What you get
+
+<CardGroup>
+<Card title="Buckets" href="/buckets">
+Model your data with JSON schemas. Get validated REST, GraphQL and realtime APIs with filtering, relations, localization and history.
+</Card>
+<Card title="Functions" href="/functions">
+Run Node.js code on HTTP requests, data changes, schedules, system events, gRPC calls or RabbitMQ messages.
+</Card>
+<Card title="Authentication & access" href="/auth">
+Identities for your team, users for your product, API keys for services, policies and data rules for everyone.
+</Card>
+<Card title="Storage" href="/storage">
+Upload and serve files from local disk, Amazon S3 or Google Cloud Storage, including resumable uploads.
+</Card>
+<Card title="Admin panel" href="/panel">
+A back office where developers configure the backend and content editors manage data, with no extra code.
+</Card>
+<Card title="CLI & devkit" href="/cli">
+Run Spica locally, keep resources in git, plan and apply changes from CI, and call Spica from typed SDKs.
+</Card>
+</CardGroup>
+
+## Two ways to use Spica
+
+### As a backend engine
+
+1. Model your data in [buckets](/buckets/schema). The REST API is generated immediately.
+2. Protect the data with [bucket rules](/buckets/rules) and [policies](/auth/policies).
+3. Add sign-up and login for your end users with [Passport users](/auth/users).
+4. Put your business logic into [functions](/functions) and react to data changes with [triggers](/functions/bucket-and-database).
+5. Give your business team [dashboards](/platform/dashboards) and the [admin panel](/panel).
+
+### As a headless CMS
+
+1. Model your content types in buckets and turn on [translations](/buckets/schema#translations) for localized fields.
+2. Create [identities](/auth/identities) for your editors and give them policies that only expose content.
+3. Let editors manage entries, images and files in the [panel](/panel/buckets).
+4. Serve published content to your site through the [data API](/buckets/data-api) with an API key or user tokens.
+5. Notify other systems with [webhooks](/platform/webhooks) and automate publishing with functions.
+
+## How the docs are organized
+
+| Section                                | Read it when you want to                                                           |
+| -------------------------------------- | ---------------------------------------------------------------------------------- |
+| [Get started](/get-started/quickstart) | Run Spica for the first time, learn the vocabulary and connect AI agents.          |
+| [Build](/buckets)                      | Use the API: buckets, functions, authentication, storage and the platform modules. |
+| [Panel](/panel)                        | Learn your way around the admin panel.                                             |
+| [CLI](/cli)                            | Run local projects and manage resources as code.                                   |
+| [Devkit](/devkit)                      | Call Spica from functions, browsers, Node.js services and tests.                   |
+| [Self-hosting](/self-hosting)          | Deploy and operate Spica with Docker or Kubernetes.                                |
+| [Recipes](/recipes)                    | Follow end-to-end scenarios that combine several features.                         |
+
+<Callout type="tip" title="Using an AI assistant?">
+Connect it to your instance with the [Spica MCP server](/ai/mcp-server) so it can work with your buckets, functions and logs directly. Every page here also has a **Copy page** button, a `.md` version and an index in [`/llms.txt`](/llms.txt). See [Docs for AI agents](/ai/docs-for-agents).
+</Callout>

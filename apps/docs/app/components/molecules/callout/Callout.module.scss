@@ -1,0 +1,58 @@
+.callout {
+  display: flex;
+  gap: var(--spacing-md);
+  margin: var(--spacing-xl) 0;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: 1px solid color-mix(in srgb, var(--callout-color) 28%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--callout-bg);
+  font-size: var(--font-size-md);
+}
+
+.icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 0.3em;
+  color: var(--callout-color);
+}
+
+.body {
+  min-width: 0;
+  flex: 1;
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+}
+
+.title {
+  margin: 0 0 var(--spacing-xs);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.note,
+.info {
+  --callout-color: var(--color-note);
+  --callout-bg: var(--color-note-bg);
+}
+
+.tip {
+  --callout-color: var(--color-tip);
+  --callout-bg: var(--color-tip-bg);
+}
+
+.warning {
+  --callout-color: var(--color-warning);
+  --callout-bg: var(--color-warning-bg);
+}
+
+.danger {
+  --callout-color: var(--color-danger);
+  --callout-bg: var(--color-danger-bg);
+}

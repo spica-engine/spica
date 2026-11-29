@@ -1,0 +1,24 @@
+---
+title: Storage
+description: Upload, organize, preview and delete files in the panel's storage browser.
+---
+
+**Storage** (the tray icon in the navigation rail) is a file browser for the [storage module](/storage).
+
+<Screenshot src="/screenshots/panel/storage.webp" alt="The storage browser with an images folder and the files cover.png and hello.txt" />
+
+| Action                  | How                                                                  |
+| ----------------------- | -------------------------------------------------------------------- |
+| Upload                  | **Upload Files**.                                                    |
+| Move                    | Drag files between folders.                                          |
+| Create a folder         | **Create New Folder**. Folders are objects whose names end with `/`. |
+| Navigate                | Click folders. The sidebar shows where you are.                      |
+| Preview                 | Select a file to preview it.                                         |
+| Rename, replace, delete | Use the actions of the selected file.                                |
+| Find files              | **Search**, **Filter** and **Sort**.                                 |
+
+Files you upload here can be picked in bucket entries with `storage` properties, and vice versa.
+
+<Callout type="note">
+Editors need `StorageFullAccess` (or a custom storage policy) to upload. Exclude folders such as `private/*` in a policy to hide them.
+</Callout>

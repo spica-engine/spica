@@ -1,0 +1,23 @@
+[data-theme="light"] .shiki,
+[data-theme="light"] .shiki span {
+  color: var(--shiki-light);
+}
+
+[data-theme="dark"] .shiki,
+[data-theme="dark"] .shiki span {
+  color: var(--shiki-dark);
+}
+
+.shiki {
+  background: transparent !important;
+}
+
+.shiki .line.highlighted {
+  display: inline-block;
+  width: 100%;
+  margin: 0 calc(-1 * var(--spacing-lg));
+  padding: 0 var(--spacing-lg);
+  box-sizing: content-box;
+  background: var(--color-code-line-highlight);
+  box-shadow: inset 2px 0 0 var(--color-accent);
+}

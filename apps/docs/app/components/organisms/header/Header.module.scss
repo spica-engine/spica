@@ -1,0 +1,117 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--header-bg);
+  backdrop-filter: saturate(1.6) blur(14px);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xl);
+  max-width: var(--layout-max-width);
+  height: 56px;
+  margin: 0 auto;
+  padding: 0 var(--spacing-xl);
+}
+
+.start {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  flex: none;
+}
+
+.home {
+  display: inline-flex;
+  text-decoration: none;
+}
+
+.menuButton {
+  display: none !important;
+}
+
+.search {
+  flex: 1;
+  max-width: 420px;
+  margin-left: auto;
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.github {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+
+  &:hover {
+    background: var(--color-bg-muted);
+    color: var(--color-text);
+  }
+}
+
+.tabs {
+  display: flex;
+  gap: var(--spacing-xs);
+  max-width: var(--layout-max-width);
+  margin: 0 auto;
+  padding: 0 calc(var(--spacing-xl) - var(--spacing-md));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tab {
+  position: relative;
+  padding: var(--spacing-sm) var(--spacing-md) 10px;
+  font-size: var(--font-size-md);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+  transition: color var(--transition-fast);
+
+  &:hover {
+    color: var(--color-text);
+  }
+}
+
+.activeTab {
+  font-weight: 600;
+  color: var(--color-text);
+
+  &::after {
+    content: "";
+    position: absolute;
+    right: var(--spacing-md);
+    bottom: -1px;
+    left: var(--spacing-md);
+    height: 2px;
+    border-radius: 2px;
+    background: var(--color-accent);
+  }
+}
+
+@media (max-width: 960px) {
+  .menuButton {
+    display: inline-flex !important;
+  }
+
+  .tabs {
+    display: none;
+  }
+
+  .bar {
+    gap: var(--spacing-md);
+    padding: 0 var(--spacing-lg);
+  }
+}
