@@ -9,14 +9,12 @@ export function Hero() {
       <div className={styles.stars} aria-hidden="true" />
       <div className={styles.inner}>
         <div className={styles.copy}>
-          <p className={styles.eyebrow}>Spica documentation</p>
           <h1 className={styles.title}>
-            Build your backend, <span>skip the boilerplate</span>
+            Spica <span>documentation</span>
           </h1>
           <p className={styles.lead}>
-            Spica is an open-source backend engine. Model your data and get REST, GraphQL and
-            realtime APIs instantly, run cloud functions, manage identities and policies, store
-            files, and give your team a customizable admin panel.
+            Guides, API reference and examples for buckets, functions, authentication, storage, the
+            CLI, devkit and self-hosting.
           </p>
           <div className={styles.actions}>
             <Link to="/get-started/quickstart" className={styles.primary}>

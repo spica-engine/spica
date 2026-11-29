@@ -35,18 +35,6 @@
   padding: var(--spacing-4xl) var(--spacing-xl);
 }
 
-.eyebrow {
-  display: inline-block;
-  margin: 0 0 var(--spacing-lg);
-  padding: var(--spacing-2xs) var(--spacing-md);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.06);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  color: #cfd0ff;
-}
-
 .title {
   margin: 0;
   font-size: var(--font-size-hero);
