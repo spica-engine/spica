@@ -147,7 +147,7 @@ const FieldSecurityOverview: FC<FieldSecurityOverviewProps> = ({
                 </Text>
               </div>
               <a
-                href="https://spicaengine.com/docs/concept/bucket#rules"
+                href="https://docs.spicaengine.com/buckets/rules/#field-rules"
                 target="_blank"
                 rel="noopener noreferrer"
               >

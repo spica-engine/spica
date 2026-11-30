@@ -1,0 +1,84 @@
+---
+title: Spica CLI
+description: Install @spica/cli to run Spica locally with Docker, manage resources as code, and automate deployments from CI.
+sidebarTitle: Overview
+---
+
+`@spica/cli` is the command-line tool for working with Spica. It does three jobs:
+
+| Job                                                              | Commands                                                               |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Run Spica on your machine                                        | `spica project start`, `ls`, `upgrade`, `remove`                       |
+| Keep buckets, functions, policies, env vars and secrets in files | `spica fetch`, `plan`, `apply`, `dev`, `env`, `secret`, `guard`        |
+| Connect to instances and generate code                           | `spica context`, `bucket orm`, `function orm`, `asset`, `project sync` |
+
+## Install
+
+```bash
+npm install -g @spica/cli
+spica --version
+```
+
+Requirements:
+
+- Node.js 20 or newer.
+- Docker, for `spica project` commands.
+
+Use the CLI version that matches your Spica instances, for example `npm install -g @spica/cli@0.22.1`.
+
+## Getting help
+
+```bash
+spica --help
+spica help project start
+```
+
+Global options:
+
+| Option          | Effect                            |
+| --------------- | --------------------------------- |
+| `-h, --help`    | Show help.                        |
+| `-V, --version` | Show the version.                 |
+| `-v, --verbose` | Also print debug messages.        |
+| `--quiet`       | Only print warnings and errors.   |
+| `--silent`      | Print nothing. Use the exit code. |
+| `--no-color`    | Disable colors.                   |
+
+## A typical workflow
+
+```bash
+# 1. Run a local instance
+spica project start dev
+
+# 2. Point the CLI at it
+spica context set --name local --url http://localhost:4500/api --apikey <key>
+spica context switch local
+
+# 3. Export its resources into your repository
+spica fetch
+
+# 4. Edit files with live sync
+spica dev
+
+# 5. Review and deploy to another instance
+spica context switch production
+spica plan
+spica apply
+```
+
+## Next steps
+
+<CardGroup>
+<Card title="Contexts" href="/cli/contexts">
+Connect the CLI to your instances.
+</Card>
+<Card title="Local projects" href="/cli/local-projects">
+Run Spica with Docker on your machine.
+</Card>
+<Card title="Resources as code" href="/cli/resources-as-code">
+Fetch, plan, apply and live-sync your project.
+</Card>
+<Card title="Command reference" href="/cli/reference">
+Every command and option.
+</Card>
+</CardGroup>

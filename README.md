@@ -83,7 +83,7 @@ We can tell that the current roadmap:
 
 ## Documentation
 
-You can see full documentation on [spicaengine/docs](https://spicaengine.com/docs)
+You can see full documentation on [docs.spicaengine.com](https://docs.spicaengine.com)
 
 ## Alternatively, you can check out the example which is already up and running
 

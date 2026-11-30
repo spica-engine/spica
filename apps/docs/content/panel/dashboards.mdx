@@ -1,0 +1,17 @@
+---
+title: Dashboards
+description: Create dashboards in the panel and add charts, tables, statistics and cards backed by your functions.
+---
+
+Dashboards live at the top of the navigation rail. The sidebar lists them, and **Add New Dashboard** creates one.
+
+<Screenshot src="/screenshots/panel/dashboard.webp" alt="A dashboard with a line chart of daily views, a statistic tile and a New Component placeholder" />
+
+To add a component, click **New Component** and choose:
+
+1. A **name**.
+2. A **type**: `line`, `bar`, `radar`, `pie`, `doughnut`, `polarArea`, `bubble`, `scatter`, `table`, `card` or `statistic`.
+3. A **URL** that returns the component's data, usually an [HTTP function](/functions/http).
+4. A **size** on the grid.
+
+The panel requests the URL with your identity's token, so protect those functions with `authenticate: [IDENTITY]`. The data shape of each type is described in [Dashboards](/platform/dashboards#component-types-and-data).

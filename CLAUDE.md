@@ -10,6 +10,7 @@ Spica is an **open-source backend development engine** built as an Nx monorepo w
 - **`apps/spica/`** — Angular admin panel (separate build, not covered by backend tests).
 - **`apps/cli/`** — `@spica/cli` npm package for project management.
 - **`apps/migrate/`** — Database migration runner.
+- **`apps/docs/`** — Developer documentation site (React Router 7 + Vite + MDX, prerendered to static HTML). Pages live in `apps/docs/content/` and cover the API, panel, CLI, devkit and Helm chart. See `apps/docs/README.md`.
 - **`packages/`** — Shared libraries: `core` (pipes, schema, websocket, middleware), `database` (MongoDB wrapper), `filter`, `interface` (TypeScript interfaces per domain), `realtime`, `representative`, `transaction`.
 - **`packages/interface/`** — Pure TypeScript interfaces/types organized per domain. No logic—only contracts.
 
@@ -71,6 +72,17 @@ Tests require pre-built artifacts: function runtime bootstrap, typescript compil
 
 Jest timeout is 30 seconds globally. The `ci-cd` configuration runs with `--forceExit --runInBand --silent`.
 
+## Documentation
+
+The developer docs in `apps/docs` describe what Spica does today. They are the user-facing contract.
+
+- **When you change behavior, update the docs in the same change.** This covers API endpoints, request or response shapes, status codes, flags and env vars, Helm values, CLI commands and options, devkit APIs, panel screens and defaults. Search `apps/docs/content/` for the endpoint, flag, option or message you touched, and update every page that mentions it.
+- When you fix an issue listed under "Known issues" in `apps/docs/README.md`, apply the doc change listed there and remove the row.
+- New features need a page, or a section on an existing page. Add new pages to `apps/docs/app/content/navigation.ts`.
+- Pages focus on usage, configuration, examples and best practices, not implementation details. Document MongoDB and PostgreSQL equally where they differ.
+- Only use MDX components that have a Markdown exporter (see the README), so that "Copy page" and `llms.txt` stay complete.
+- Verify with `yarn nx test docs`, `yarn nx typecheck docs` and `yarn nx check-links docs`. Run the site with `yarn serve:docs`.
+
 ## Docker & Deployment
 
 - Dockerfile: multi-stage (`deps` → `build` → `test` → `runner`). Runner uses `node:22-slim`, entrypoint is `node ./dist/apps/api/src/main.js`.
@@ -103,6 +115,7 @@ Use `/release <version>` (`.claude/commands/release.md`) to execute a full relea
 ### GitHub Actions workflows involved
 
 - **`.github/workflows/gh_release.yml`** — triggers on `push: tags: ["*"]`. Creates a **draft** GitHub Release with auto-generated notes (diff from previous tag).
+- **`.github/workflows/docs.yml`** — triggers on `release: types: [published]` (stable version tags only) and manually. Deploys `apps/docs` to GitHub Pages at https://docs.spicaengine.com.
 - **`.github/workflows/release.yml`** — triggers on `release: types: [published]`. Builds and pushes Docker images, publishes npm packages, syncs Helm chart. Uses `VERSION=$(git describe --tags --abbrev=0)` to resolve the version.
 
 ### Release steps (manual summary)

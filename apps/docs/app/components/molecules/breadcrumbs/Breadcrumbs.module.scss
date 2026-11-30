@@ -1,0 +1,15 @@
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.separator {
+  width: 14px;
+  height: 14px;
+  color: var(--color-text-subtle);
+}

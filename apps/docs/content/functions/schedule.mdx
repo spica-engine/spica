@@ -1,0 +1,68 @@
+---
+title: Scheduled functions
+description: Run functions on a cron schedule in the time zone of your choice, for reports, cleanups, syncs and reminders.
+sidebarTitle: Schedule trigger
+---
+
+The `schedule` trigger runs a handler on a cron schedule.
+
+```yaml
+triggers:
+  nightlyReport:
+    type: schedule
+    active: true
+    options:
+      frequency: "0 3 * * *"
+      timezone: Europe/Istanbul
+```
+
+| Option      | Description                                                                               |
+| ----------- | ----------------------------------------------------------------------------------------- |
+| `frequency` | **Required.** A cron expression with 5 fields, or 6 fields when the first one is seconds. |
+| `timezone`  | **Required.** An IANA time zone such as `UTC`, `Europe/Istanbul` or `America/New_York`.   |
+
+The handler receives no arguments:
+
+```javascript
+export async function nightlyReport() {
+  const report = await buildReport();
+  console.info("Report ready", report.id);
+}
+```
+
+## Cron syntax
+
+```text
+┌───────────── second (optional, 0-59)
+│ ┌─────────── minute (0-59)
+│ │ ┌───────── hour (0-23)
+│ │ │ ┌─────── day of month (1-31)
+│ │ │ │ ┌───── month (1-12)
+│ │ │ │ │ ┌─── day of week (0-6, Sunday is 0)
+│ │ │ │ │ │
+* * * * * *
+```
+
+Each field accepts `*`, a number or a step such as `*/15`.
+
+| Expression       | Runs                                      |
+| ---------------- | ----------------------------------------- |
+| `* * * * *`      | Every minute.                             |
+| `*/5 * * * *`    | Every 5 minutes.                          |
+| `*/30 * * * * *` | Every 30 seconds.                         |
+| `0 */3 * * *`    | Every 3 hours, on the hour.               |
+| `0 9 * * 1`      | Every Monday at 09:00.                    |
+| `30 2 1 * *`     | At 02:30 on the first day of every month. |
+
+<Callout type="note">
+Ranges (`1-5`) and lists (`1,3,5`) aren't accepted. Since trigger names are handler names, export one small handler per schedule and let them call the same code, for example `mondayDigest` with `0 9 * * 1` and `wednesdayDigest` with `0 9 * * 3`.
+</Callout>
+
+## Good practices
+
+- **Make runs idempotent.** A slow run can overlap with the next one, and a failed run leaves partial work behind. Use flags or timestamps in your data to skip work that is already done.
+- **Process in batches.** Fetch and update documents page by page, and stay well under the function's `timeout`.
+- **Record progress.** Store a "last processed" marker in a bucket so the next run continues where the last one stopped.
+- **Mind multiple replicas.** With several API replicas, turn on `--replication` so that each scheduled run is claimed by exactly one replica.
+
+See the [Scheduled cleanup](/recipes/scheduled-cleanup) recipe for a complete example.

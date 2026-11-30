@@ -1,0 +1,57 @@
+---
+title: Authentication & access
+description: How Spica authenticates identities, users and API keys, and how policies and rules decide what each of them may do.
+sidebarTitle: Overview
+---
+
+Spica's authentication and authorization module is called **Passport**. It answers two questions for every request:
+
+1. **Who is calling?** An identity, a user or an API key, proven by the `Authorization` header.
+2. **What may they do?** Decided by the [policies](/auth/policies) attached to the caller, and for users also by [bucket rules](/buckets/rules).
+
+## Three kinds of callers
+
+<CardGroup cols="3">
+<Card title="Identities" href="/auth/identities">
+Your team: developers, editors and operators who use the panel and the management APIs.
+</Card>
+<Card title="Users" href="/auth/users">
+Your product's end users, with sign-up, verification, password reset and passwordless login.
+</Card>
+<Card title="API keys" href="/auth/api-keys">
+Servers, functions, scripts, CI pipelines and the CLI.
+</Card>
+</CardGroup>
+
+|                           | Identity                         | User                                            | API key                          |
+| ------------------------- | -------------------------------- | ----------------------------------------------- | -------------------------------- |
+| Credential                | Identifier and password, or SAML | Username and password, OTP, magic link or OAuth | A static key                     |
+| Header                    | `Authorization: IDENTITY <jwt>`  | `Authorization: USER <jwt>`                     | `Authorization: APIKEY <key>`    |
+| Expires                   | Yes, refreshable                 | Yes, refreshable                                | No, until deactivated or deleted |
+| Bucket rules applied      | No                               | Yes                                             | No                               |
+| Two-factor authentication | TOTP                             | TOTP                                            | No                               |
+
+## The request lifecycle
+
+```text
+Authorization header
+  → authenticate: verify the token or key            401 when it fails
+  → authorize: policies allow the action on the resource   403 when they don't
+  → rules: for USER requests on bucket data, filter or reject documents
+  → handler
+```
+
+Policies are evaluated on every request, so changes to policies take effect immediately, even for tokens that were issued earlier.
+
+## In this section
+
+| Page                                          | Covers                                                                  |
+| --------------------------------------------- | ----------------------------------------------------------------------- |
+| [Identities](/auth/identities)                | Creating team accounts, the default identity, logging in.               |
+| [Users](/auth/users)                          | Sign-up, login, verification, password reset, passwordless login, bans. |
+| [Tokens & sessions](/auth/tokens)             | JWT lifetimes, refresh tokens, verifying and revoking tokens.           |
+| [API keys](/auth/api-keys)                    | Creating keys, attaching policies, rotating keys.                       |
+| [Policies](/auth/policies)                    | Statements, actions, resources and the built-in policies.               |
+| [Strategies](/auth/strategies)                | SAML for identities, OAuth providers for users.                         |
+| [Two-factor authentication](/auth/two-factor) | TOTP setup and login challenges.                                        |
+| [Password & login security](/auth/security)   | Password policies, history, lockout and rate limits.                    |

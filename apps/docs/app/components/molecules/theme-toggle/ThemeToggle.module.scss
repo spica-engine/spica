@@ -1,0 +1,20 @@
+@use "../../../styles/menu" as menu;
+
+:global([data-theme="dark"]) .sun,
+:global([data-theme="light"]) .moon {
+  display: none;
+}
+
+.menu {
+  @include menu.surface;
+  min-width: 150px;
+}
+
+.item {
+  @include menu.item;
+}
+
+.indicator {
+  margin-left: auto;
+  display: inline-flex;
+}
