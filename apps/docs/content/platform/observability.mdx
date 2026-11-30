@@ -43,7 +43,11 @@ Log every HTTP request to stdout:
 | `--access-logs-statuscode-filter`       | `.*`           | Only log status codes matching this regular expression, for example `^5`. |
 | `--access-logs-proxy-request-id-header` | `x-request-id` | Header whose value is logged as `proxy_request_id`. Empty disables it.    |
 
-Each line ends with `spica_request_id`, `spica_hop_id`, `spica_parent_hop_id`, `proxy_request_id`, `started_at` and `duration_ms`. Every response carries an `x-spica-request-id` header, and requests that a function makes back to Spica share the same request id, so you can follow a request through functions.
+Each line ends with `spica_request_id`, `spica_hop_id`, `spica_parent_hop_id`, `proxy_request_id`, `started_at`, `duration_ms` and `trace_id`. `trace_id` is the OpenTelemetry trace id of the request, or `-` when the API doesn't export traces. Every response carries an `x-spica-request-id` header, and requests that a function makes back to Spica share the same request id, so you can follow a request through functions.
+
+## Tracing
+
+To see which database query or third-party call made a request slow, trace your functions with OpenTelemetry. The trace continues the request of the API inside the function, and `trace_id` in the access log links a log line to it. See [Tracing](/functions/tracing).
 
 ## Bucket observability
 
@@ -61,4 +65,5 @@ Function logs are stored by Spica and can also go to stdout. See [Function logs]
 - Turn on access logs with a status code filter such as `^[45]` and ship stdout to your log platform.
 - Send function worker logs to stdout with `--function-worker-log-output=database,stdout`.
 - Propagate your proxy's request id header and search logs by it.
+- Export OpenTelemetry traces from the API and trace the functions you care about. See [Tracing](/functions/tracing).
 - Watch `/status` for growth in documents and storage.

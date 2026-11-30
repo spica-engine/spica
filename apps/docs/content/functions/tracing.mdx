@@ -1,0 +1,161 @@
+---
+title: Tracing
+description: Trace what your functions do, such as database queries and calls to third-party services, as part of the request that triggered them, with OpenTelemetry.
+---
+
+Access logs tell you how long a request took. Tracing tells you where the time went: which database query, which call to a payment provider, which step of your own code.
+
+When your API exports OpenTelemetry traces, Spica continues the trace of an HTTP request inside the function that handles it. Spans your function creates become children of the request span, so one request is one trace from the API through your code to the services it calls.
+
+```text
+POST /fn-execute/rides/request                             960 ms
+├─ find drivers (MongoDB)                                      1 ms
+├─ insert rides (MongoDB)                                      4 ms
+├─ POST https://payments.example.com (your function)         260 ms
+└─ update rides (MongoDB)                                      4 ms
+```
+
+<Callout type="info" title="What you need">
+The API process must export traces, for example with the OpenTelemetry Operator's Node.js auto-instrumentation in Kubernetes, and a collector must receive them, for example Grafana Alloy sending to Tempo. Spica doesn't bundle an OpenTelemetry SDK or collector. If the API doesn't export traces, functions run as before and nothing is traced.
+</Callout>
+
+Tracing is opt-in per function. Functions that don't set it up pay almost nothing.
+
+## Turn it on for a function
+
+<Steps>
+<Step title="Install the packages">
+
+Add the dependencies to the function. See [Dependencies](/functions/dependencies).
+
+```json
+{"name": ["@opentelemetry/auto-instrumentations-node", "@opentelemetry/api"]}
+```
+
+</Step>
+<Step title="Set the environment variables">
+
+Create these [environment variables](/functions/environment) and attach them to the function:
+
+| Variable                              | Example                                    | Description                                                                              |
+| ------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`         | `http://alloy.observability:4318`          | Where spans are sent (OTLP over HTTP).                                                   |
+| `OTEL_SERVICE_NAME`                   | `shop-functions`                           | Name that groups the spans of your functions in the trace view.                          |
+| `OTEL_NODE_ENABLED_INSTRUMENTATIONS`  | `http,undici,mongodb`                      | Which libraries are traced. Leave it unset and all of them are enabled, which is slower. |
+
+</Step>
+<Step title="Load the instrumentation first">
+
+Add this line at the top of the function, before any other import:
+
+```javascript title="function/ride/index.mjs"
+import "@opentelemetry/auto-instrumentations-node/register";
+```
+
+</Step>
+</Steps>
+
+Workers read the variables when they start. A worker that is already running keeps the values it loaded, so restart the API after changing them.
+
+## What is traced
+
+The instrumentations you enable decide which calls get a span. Each span has the duration, the target and the result.
+
+| Name       | Traces                                                                                  |
+| ---------- | --------------------------------------------------------------------------------------- |
+| `http`     | Calls through Node's `http` and `https` modules, which includes axios and node-fetch.   |
+| `undici`   | The built-in `fetch()`.                                                                 |
+| `mongodb`  | MongoDB driver commands, such as `find drivers` or `insert rides`.                      |
+| `pg`, `mysql2`, `redis`, `ioredis` | PostgreSQL, MySQL and Redis queries.                                    |
+| `aws-sdk`  | AWS SDK calls.                                                                          |
+
+The package ships more than 40 instrumentations. Enable only what your function uses.
+
+Plain code isn't traced: a loop, a calculation or a `setTimeout` appears as time inside the function span. To see those steps, add your own spans.
+
+### Calls to third-party services
+
+An outbound HTTP call gets a client span named after the method, such as `GET`, with these attributes:
+
+| Attribute                   | Example                       |
+| --------------------------- | ----------------------------- |
+| `server.address`            | `payments.example.com`        |
+| `url.full`                  | `https://payments.example.com/v1/authorize` |
+| `http.response.status_code` | `200`                         |
+
+Its duration is the time your function waited for the other service.
+
+<Callout type="warning" title="Query strings in URLs">
+`url.full` contains the query string of the call. If your URLs carry tokens or personal data, remove them in your collector before spans are stored.
+</Callout>
+
+### MongoDB from ES modules
+
+The instrumentation patches modules loaded with `require`. If your function is an ES module, load the devkit through `createRequire` so its MongoDB driver is traced:
+
+```javascript title="function/ride/index.mjs"
+import "@opentelemetry/auto-instrumentations-node/register";
+import {createRequire} from "node:module";
+
+const {database} = createRequire(import.meta.url)("@spica-devkit/database");
+
+export default async function (req, res) {
+  const db = await database();
+  const drivers = await db.collection("drivers").find({status: "available"}).limit(5).toArray();
+  return res.status(200).send(drivers);
+}
+```
+
+## Your own spans
+
+Wrap any step you want to measure:
+
+```javascript title="function/ride/index.mjs"
+import "@opentelemetry/auto-instrumentations-node/register";
+import {trace} from "@opentelemetry/api";
+
+const tracer = trace.getTracer("ride-functions");
+
+export default async function (req, res) {
+  const fare = await tracer.startActiveSpan("calculate fare", async span => {
+    try {
+      span.setAttribute("ride.distance_km", 38);
+      return computeFare(38);
+    } finally {
+      span.end();
+    }
+  });
+  return res.status(200).send({fare});
+}
+```
+
+## Find the trace of a request
+
+Spans created by the API carry the request ids from the [access log](/platform/observability#access-logs):
+
+| Where                 | What                                                                  |
+| --------------------- | --------------------------------------------------------------------- |
+| Span attribute        | `spica.request_id` and `spica.hop_id` on the API span of the request. |
+| Access log line       | `trace_id=<id>` as the last field. Open this id in your trace viewer. |
+
+In Grafana Tempo, search by the request id from a response's `x-spica-request-id` header:
+
+```text
+{ span.spica.request_id = "11111111-2222-3333-4444-555555555555" }
+```
+
+Traces are usually sampled to save space. Keep slow and failed requests, which are the ones you want to look at, and sample a share of the rest. A request that was sampled out has a `trace_id` in its access log line but no trace.
+
+## Cost
+
+| Part                                        | Cost                                                                                                 |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Every function worker                       | About 9 KB of code and under 1 ms. Functions that don't opt in are not slowed down.                  |
+| A function with `auto-instrumentations-node` | Around 120 to 180 ms and 45 to 65 MB of memory each time a worker starts, and about 85 MB on disk. |
+
+Warm workers pay the startup cost once and then reuse it. Enabling only the instrumentations you need keeps both numbers down.
+
+## Limits
+
+- Only HTTP invocations continue the API trace. Other triggers start their own traces when your code creates spans.
+- A worker that is stopped because of a [timeout](/functions/runtime) can't send the spans it hasn't exported yet.

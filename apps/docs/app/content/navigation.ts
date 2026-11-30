@@ -61,6 +61,7 @@ export const navigation: NavSection[] = [
           "functions/dependencies",
           "functions/environment",
           "functions/logs",
+          "functions/tracing",
           "functions/runtime",
           "functions/best-practices"
         ]
