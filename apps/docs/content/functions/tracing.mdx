@@ -29,7 +29,7 @@ Tracing is opt-in per function. Functions that don't set it up pay almost nothin
 Add the dependencies to the function. See [Dependencies](/functions/dependencies).
 
 ```json
-{"name": ["@opentelemetry/auto-instrumentations-node", "@opentelemetry/api"]}
+{"name": ["@opentelemetry/auto-instrumentations-node"]}
 ```
 
 </Step>
@@ -108,7 +108,9 @@ export default async function (req, res) {
 
 ## Your own spans
 
-Wrap any step you want to measure:
+Wrap any step you want to measure. This is the only case that needs `@opentelemetry/api` in your own code. The auto-instrumentation package already installs it, but add it to the function's [dependencies](/functions/dependencies) as well when you import it.
+
+Wrap the step like this:
 
 ```javascript title="function/ride/index.mjs"
 import "@opentelemetry/auto-instrumentations-node/register";
