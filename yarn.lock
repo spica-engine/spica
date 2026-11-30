@@ -6275,6 +6275,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@opentelemetry/api@npm:^1.9.0":
+  version: 1.10.0
+  resolution: "@opentelemetry/api@npm:1.10.0"
+  checksum: 10c0/c666f89d882e2e3ea3780b4e419de3ba7e00a80bf334269c3c8507a5e2b4e453e2bc8368f6230f894d789b206c14dde313ea6f51fa7bc629f0eff8480b5d356b
+  languageName: node
+  linkType: hard
+
 "@oxc-resolver/binding-android-arm-eabi@npm:11.19.1":
   version: 11.19.1
   resolution: "@oxc-resolver/binding-android-arm-eabi@npm:11.19.1"
@@ -10652,6 +10659,8 @@ __metadata:
 "@spica-server/core-trace@workspace:*, @spica-server/core-trace@workspace:packages/core/trace":
   version: 0.0.0-use.local
   resolution: "@spica-server/core-trace@workspace:packages/core/trace"
+  dependencies:
+    "@opentelemetry/api": "npm:^1.9.0"
   languageName: unknown
   linkType: soft
 
@@ -11039,6 +11048,7 @@ __metadata:
     "@spica-server/core": "workspace:*"
     "@spica-server/core-http-tracker": "workspace:*"
     "@spica-server/core-testing": "workspace:*"
+    "@spica-server/core-trace": "workspace:*"
     "@spica-server/data": "workspace:*"
     "@spica-server/database-testing": "workspace:*"
     "@spica-server/function-queue": "workspace:*"

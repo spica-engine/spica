@@ -33,7 +33,7 @@ import {
 import {createRequire} from "module";
 import * as path from "path";
 
-import {installTracePropagation, traceRequest} from "@spica-server/core-trace";
+import {installTracePropagation, runWithTraceContext, traceRequest} from "@spica-server/core-trace";
 import {getLoggerConsole, logContext} from "@spica-server/function-runtime-logger";
 
 if (process.env.LOGGER) {
@@ -184,7 +184,8 @@ async function _process(ev: event.Event, queue: EventQueue) {
         return;
       }
 
-      invoke = call => traceRequest(request.headers, call);
+      invoke = call =>
+        traceRequest(request.headers, () => runWithTraceContext(request.headers, call));
 
       const response = new Response(
         (e: any) => {
