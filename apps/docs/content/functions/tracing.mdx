@@ -141,3 +141,5 @@ Collectors usually sample traces, so a request can have a `trace_id` in its acce
 ## Limits
 
 Only functions triggered over HTTP continue the API trace.
+
+If a function installs its own copy of `@opentelemetry/api`, keep it on the same major version (1.x). A different major version keeps its own global state, so its spans do not join the trace.

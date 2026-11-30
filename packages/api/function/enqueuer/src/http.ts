@@ -205,11 +205,16 @@ export class HttpEnqueuer extends Enqueuer<HttpOptions> {
         return acc;
       }, []);
 
-      for (const {key, value} of currentTraceContextHeaders()) {
-        const header = new Http.Header();
-        header.key = key;
-        header.value = value;
-        request.headers.push(header);
+      const traceHeaders = currentTraceContextHeaders();
+      if (traceHeaders.length) {
+        const injected = new Set(traceHeaders.map(({key}) => key));
+        request.headers = request.headers.filter(header => !injected.has(header.key));
+        for (const {key, value} of traceHeaders) {
+          const header = new Http.Header();
+          header.key = key;
+          header.value = value;
+          request.headers.push(header);
+        }
       }
 
       if (this.attachStatusTracker) {
