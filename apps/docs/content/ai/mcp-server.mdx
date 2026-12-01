@@ -43,7 +43,7 @@ Start with read-only policies and add write access when you need it:
 | `insert_apikey`, `update_apikey`, `insert_identity`, `update_identity`, `insert_policy`, `update_policy` | The matching `…FullAccess` policies                                            |
 | `list_user_profile`                                                                                      | `UserFullAccess`                                                               |
 | `list_activities`                                                                                        | `ActivityReadOnlyAccess`                                                       |
-| `list_function_logs`                                                                                     | Any valid key                                                                  |
+| `list_function_logs`                                                                                     | `FunctionReadOnlyAccess`                                                       |
 
 A tool whose action the key doesn't allow returns the API's error to the agent, such as `Spica API 403: You do not have sufficient permissions to do passport:user:index on resource`, and the other tools keep working.
 
