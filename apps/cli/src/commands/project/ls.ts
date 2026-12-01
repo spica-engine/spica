@@ -3,7 +3,7 @@ import docker from "dockerode";
 import duration from "pretty-ms";
 import {isDatabaseImage} from "./database";
 
-async function list() {
+export async function list() {
   const machine = new docker();
 
   const foundNetworks: docker.NetworkInspectInfo[] = await machine.listNetworks({
@@ -43,7 +43,7 @@ async function list() {
 
     if (api && spica && ingress) {
       instance.VERSION = api.Image.split(":")[1];
-      instance.AGE = duration(new Date(api.Created * 1000).getTime());
+      instance.AGE = duration(Date.now() - api.Created * 1000);
 
       if (ingress.State == "running" && ingress.Ports.length) {
         const [port] = ingress.Ports;
