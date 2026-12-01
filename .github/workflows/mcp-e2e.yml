@@ -40,7 +40,7 @@ jobs:
           cache: yarn
           cache-dependency-path: yarn.lock
       - name: Install dependencies
-        run: yarn install --frozen-lockfile --network-timeout 600000
+        run: yarn install --frozen-lockfile --mode=skip-build --network-timeout 600000
       - name: Run E2E tests
         run: yarn nx e2e mcp
         env:
