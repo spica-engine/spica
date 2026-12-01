@@ -1,0 +1,59 @@
+{
+  "name": "mcp",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/mcp/src",
+  "projectType": "application",
+  "tags": [],
+  "targets": {
+    "bundle": {
+      "executor": "@nx/esbuild:esbuild",
+      "outputs": ["{projectRoot}/dist"],
+      "options": {
+        "main": "apps/mcp/src/index.ts",
+        "tsConfig": "apps/mcp/tsconfig.json",
+        "outputPath": "apps/mcp/dist",
+        "outputFileName": "index.js",
+        "bundle": true,
+        "platform": "node",
+        "format": ["esm"],
+        "thirdParty": false,
+        "generatePackageJson": true,
+        "skipTypeCheck": true,
+        "declaration": false
+      }
+    },
+    "build": {
+      "executor": "nx:noop",
+      "dependsOn": ["bundle"]
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run",
+        "cwd": "apps/mcp",
+        "forwardAllArgs": false
+      },
+      "configurations": {
+        "ci-cd": {},
+        "local": {}
+      }
+    },
+    "coverage": {
+      "executor": "nx:run-commands",
+      "outputs": ["{projectRoot}/coverage"],
+      "options": {
+        "command": "vitest run --coverage",
+        "cwd": "apps/mcp"
+      }
+    },
+    "e2e": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "vitest run --config vitest.e2e.config.ts",
+        "cwd": "apps/mcp"
+      }
+    },
+    "set-version": {}
+  }
+}

@@ -450,6 +450,9 @@
     },
     {
       "path": "./packages/data/postgresql/orm"
+    },
+    {
+      "path": "./apps/mcp"
     }
   ]
 }

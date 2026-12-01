@@ -1,0 +1,37 @@
+{
+  "name": "@spica/mcp",
+  "version": "0.0.0-PLACEHOLDER",
+  "description": "MCP server for AI agents to interact with Spica servers — manage resources, databases, functions, storage, auditing, debugging and more.",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/spica-engine/spica.git",
+    "directory": "apps/mcp"
+  },
+  "type": "module",
+  "main": "index.js",
+  "bin": {
+    "spica-mcp": "index.js"
+  },
+  "keywords": [
+    "mcp",
+    "spica",
+    "model-context-protocol",
+    "ai",
+    "llm",
+    "agent"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.31.0",
+    "zod": "^3.24.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.10"
+  }
+}
