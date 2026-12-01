@@ -2,7 +2,7 @@ import {ActionParameters, Command, CreateCommandParameters, Program} from "@capo
 import axios from "axios";
 import {context} from "../../context";
 
-async function addContext({options}: ActionParameters) {
+export async function addContext({options}: ActionParameters) {
   const name = options.name as string;
   const apikey = options.apikey as string;
   const url = options.url as string;
@@ -21,6 +21,7 @@ async function addContext({options}: ActionParameters) {
     context.set(name, {url, authorization: `APIKEY ${apikey}`});
     console.info(`Context "${name}" is successfully ${exists ? "set" : "added"}.`);
   } catch (error) {
+    process.exitCode = 1;
     if (error.response) {
       console.error(
         `Error from server (${error.response.statusText}): ${error.response.data.message}`

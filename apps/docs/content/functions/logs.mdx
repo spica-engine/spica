@@ -37,6 +37,8 @@ Open **Functions → Logs** to see logs of every function on a timeline, filter 
 
 <Endpoint method="GET" path="/function-logs" />
 
+Reading logs requires the `function:logs:index` action, which `FunctionReadOnlyAccess` and `FunctionFullAccess` grant. Identities and API keys without it get `403`.
+
 | Query parameter | Description                                                            |
 | --------------- | ---------------------------------------------------------------------- |
 | `functions`     | Function ids. Repeat for several.                                      |

@@ -8,6 +8,7 @@ export default {
         "<rootDir>/test/authorization.spec.ts",
         "<rootDir>/test/service.spec.ts",
         "<rootDir>/test/log.controller.spec.ts",
+        "<rootDir>/test/log.policy.spec.ts",
         "<rootDir>/test/log-options.builder.spec.ts"
       ]
     },
