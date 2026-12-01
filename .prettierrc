@@ -10,3 +10,7 @@ singleQuote: false
 tabWidth: 2
 trailingComma: none
 useTabs: false
+overrides:
+  - files: "*.mdx"
+    options:
+      embeddedLanguageFormatting: "off"

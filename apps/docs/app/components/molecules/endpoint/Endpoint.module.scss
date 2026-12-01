@@ -1,0 +1,49 @@
+.endpoint {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  margin: var(--spacing-lg) 0;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  overflow-x: auto;
+}
+
+.method {
+  flex: none;
+  padding: 1px var(--spacing-sm);
+  border-radius: var(--spacing-xs);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--method-color, var(--color-text-muted));
+  background: color-mix(in srgb, var(--method-color, var(--color-text-muted)) 12%, transparent);
+}
+
+.get {
+  --method-color: var(--color-method-get);
+}
+
+.post {
+  --method-color: var(--color-method-post);
+}
+
+.put {
+  --method-color: var(--color-method-put);
+}
+
+.patch {
+  --method-color: var(--color-method-patch);
+}
+
+.delete {
+  --method-color: var(--color-method-delete);
+}
+
+.path {
+  font-size: var(--font-size-md);
+  white-space: nowrap;
+  color: var(--color-text);
+}

@@ -28,6 +28,7 @@
     "@nestjs/core": "^11.2.12",
     "@nestjs/platform-express": "^11.2.12",
     "@nestjs/testing": "^11.2.12",
+    "@opentelemetry/api": "^1.9.0",
     "@spica-server/core-http-tracker": "workspace:*",
     "@spica-server/core-trace": "workspace:*",
     "@types/body-parser": "^1.19.6",

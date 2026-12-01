@@ -1,0 +1,14 @@
+---
+title: Webhooks
+description: Create, pause and debug webhooks from the panel.
+---
+
+**Webhooks** (the hook icon in the navigation rail) lists your [webhooks](/platform/webhooks). **New Webhook** opens a form with the title, target URL, the collection and operation that trigger it, and the body template.
+
+<Screenshot src="/screenshots/panel/webhook.webp" alt="A webhook detail page with its trigger, running toggle, body template and delivery logs filtered by success or error" />
+
+The detail page shows:
+
+- The trigger, as `<collection>/<operation>`, for example `bucket_6b0b.../INSERT`.
+- A **Running** toggle to pause and resume the webhook.
+- **Logs** of every delivery, filterable by success and error. Expand a log to see the request and the response.

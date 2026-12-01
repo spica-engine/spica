@@ -155,7 +155,7 @@ describe("HttpTracker access log", () => {
     expect(accessLog[0]).toContain(`spica_parent_hop_id=${VALID_PARENT_HOP_ID}`);
     expect(accessLog[0]).toContain(`proxy_request_id=${PROXY_ID} `);
     expect(accessLog[0]).toMatch(/started_at=\d{4}-\d{2}-\d{2}T[\d:.]+Z/);
-    expect(accessLog[0]).toMatch(/duration_ms=\d+$/);
+    expect(accessLog[0]).toMatch(/duration_ms=\d+ trace_id=-$/);
   });
 
   it("writes a dash for a proxy id that is missing or unsafe, never the value", async () => {

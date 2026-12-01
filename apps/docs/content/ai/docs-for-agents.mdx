@@ -1,0 +1,37 @@
+---
+title: Docs for AI agents
+description: Give AI coding agents accurate Spica context with Markdown pages, llms.txt and llms-full.txt, and combine them with the MCP server.
+---
+
+Every page of these docs is also available as clean Markdown, so you can hand exactly the context an agent needs to Claude, ChatGPT, Cursor or any other tool.
+
+## Copy a page
+
+Use **Copy page** at the top of any page to copy it as Markdown. Links become absolute, tabs become labeled sections and callouts become blockquotes, so nothing is lost when you paste it into a chat.
+
+The menu next to it can also:
+
+| Action                   | Use it to                                                         |
+| ------------------------ | ----------------------------------------------------------------- |
+| View as Markdown         | Open the Markdown version in a new tab.                           |
+| Copy Markdown link       | Copy the URL of the Markdown version, for agents that fetch URLs. |
+| Open in Claude / ChatGPT | Start a chat that asks the assistant to read the page.            |
+
+## Markdown URLs
+
+Add `.md` to any page URL to get its Markdown, for example [`/buckets/querying.md`](/buckets/querying.md). Agents that can fetch URLs can read pages this way without a browser.
+
+## llms.txt
+
+| File                               | Contains                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------- |
+| [`/llms.txt`](/llms.txt)           | An index of every page with its description and Markdown URL, by section.       |
+| [`/llms-full.txt`](/llms-full.txt) | Every page in one file, for agents that work best with all the context at once. |
+
+Point an agent at `llms.txt` and let it pick the pages it needs. Use `llms-full.txt` when the agent has a large context window and you want it to know the whole platform.
+
+## Tips
+
+- **Add Spica context to your project.** Put the pages your project relies on, or a link to `llms.txt`, in your agent's project instructions (for example `CLAUDE.md` or `.cursor/rules`).
+- **Prefer specific pages.** One or two relevant pages, such as [Querying](/buckets/querying) and [Rules](/buckets/rules), give better answers than the whole site.
+- **Combine docs with live access.** With the [MCP server](/ai/mcp-server), the agent can read your actual buckets and functions while the docs explain how they work.

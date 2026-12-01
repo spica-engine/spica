@@ -1,0 +1,49 @@
+.tabs {
+  margin: var(--spacing-xl) 0;
+}
+
+.list {
+  display: flex;
+  gap: var(--spacing-xs);
+  border-bottom: 1px solid var(--color-border);
+  overflow-x: auto;
+}
+
+.trigger {
+  position: relative;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 0;
+  background: transparent;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-text);
+  }
+
+  &[data-state="active"] {
+    color: var(--color-accent);
+
+    &::after {
+      content: "";
+      position: absolute;
+      right: var(--spacing-sm);
+      bottom: -1px;
+      left: var(--spacing-sm);
+      height: 2px;
+      border-radius: 2px;
+      background: currentColor;
+    }
+  }
+}
+
+.panel {
+  padding-top: var(--spacing-xs);
+
+  > :first-child {
+    margin-top: var(--spacing-lg);
+  }
+}

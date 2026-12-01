@@ -1,0 +1,188 @@
+---
+title: Functions
+description: Write Node.js functions in JavaScript or TypeScript, connect their handlers to triggers, and run your business logic next to your data.
+sidebarTitle: Overview
+---
+
+A function is a Node.js module. Each exported handler runs when its **trigger** fires: an HTTP request, a change in a bucket, a schedule, a system event, a firehose message, a gRPC call or a RabbitMQ message. Functions run on Node.js 22 in isolated worker processes managed by the API.
+
+<Screenshot src="/screenshots/panel/function.webp" alt="The function editor in the panel, with code on the left and triggers, dependencies and environment variables on the right" caption="A function in the panel: code, triggers, dependencies and environment." />
+
+## Anatomy of a function
+
+A function has a definition and an entry file.
+
+```yaml title="function/hello/schema.yaml"
+name: hello
+description: Greets the caller
+language: javascript
+timeout: 10
+triggers:
+  default:
+    type: http
+    active: true
+    options:
+      method: Get
+      path: /hello
+  onPost:
+    type: bucket
+    active: true
+    options:
+      bucket: 6b0b1968a5611972c29c25f7
+      type: INSERT
+env_vars: []
+secrets: []
+```
+
+```javascript title="function/hello/index.mjs"
+export default function (req, res) {
+  return {message: `Hello, ${req.query.name ?? "world"}!`};
+}
+
+export function onPost(change) {
+  console.log("New post created", change.documentKey);
+}
+```
+
+The keys of `triggers` are the names of exported handlers. `default` refers to the default export.
+
+## Definition fields
+
+| Field                  | Description                                                                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                 | **Required.** Letters, digits, `_` and `-`. Also the folder name in a CLI project and the import name for [other functions](#sharing-code-between-functions). |
+| `description`          | Shown in the panel.                                                                                                                                           |
+| `language`             | **Required.** `javascript` (entry file `index.mjs`) or `typescript` (entry file `index.ts`).                                                                  |
+| `timeout`              | **Required.** Seconds an event may run before it is aborted. Capped by the API's `--function-timeout`.                                                        |
+| `triggers`             | Handlers and the events that call them. See [Triggers](#triggers).                                                                                            |
+| `env_vars`, `secrets`  | Ids of the [environment variables and secrets](/functions/environment) the function can read.                                                                 |
+| `warmWorkers`          | Workers kept ready to skip cold starts. Default `0`. See [Runtime](/functions/runtime).                                                                       |
+| `concurrencyPerWorker` | Events one worker may run at the same time. Default `1`.                                                                                                      |
+| `category`, `order`    | Grouping and position in the panel.                                                                                                                           |
+
+## Triggers
+
+| Type                                                          | Fires on                                         | Handler receives            |
+| ------------------------------------------------------------- | ------------------------------------------------ | --------------------------- |
+| [`http`](/functions/http)                                     | An HTTP request to `/fn-execute/<path>`          | `(req, res)`                |
+| [`bucket`](/functions/bucket-and-database)                    | Insert, update or delete through the bucket APIs | `(change)`                  |
+| [`database`](/functions/bucket-and-database#database-trigger) | Any change in a database collection              | `(change)`                  |
+| [`schedule`](/functions/schedule)                             | A cron schedule                                  | `()`                        |
+| [`system`](/functions/other-triggers#system)                  | API lifecycle events such as `READY`             | `()`                        |
+| [`firehose`](/functions/other-triggers#firehose)              | WebSocket messages and connections               | `({socket, pool}, message)` |
+| [`grpc`](/functions/other-triggers#grpc)                      | A unary gRPC call                                | `(request)`                 |
+| [`rabbitmq`](/functions/other-triggers#rabbitmq)              | A RabbitMQ queue or stream message               | `(message, channel)`        |
+
+A trigger can be paused with `active: false` without removing it.
+
+## Create a function
+
+<Tabs>
+<Tab title="Panel">
+
+Open **Functions**, click **Add New Function**, choose a name and language, then add triggers in the sidebar and write the code in the editor. **Save** deploys it.
+
+</Tab>
+<Tab title="CLI">
+
+Create `function/<name>/schema.yaml` and `function/<name>/index.mjs` (or `index.ts`) in your project folder, then run:
+
+```bash
+spica plan
+spica apply
+```
+
+See [Resources as code](/cli/resources-as-code).
+
+</Tab>
+<Tab title="REST API">
+
+```bash
+curl -X POST https://api.example.com/api/function \
+  -H "Authorization: APIKEY <key>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "hello",
+    "language": "javascript",
+    "timeout": 10,
+    "triggers": {"default": {"type": "http", "active": true, "options": {"method": "Get", "path": "/hello"}}}
+  }'
+
+curl -X POST https://api.example.com/api/function/<functionId>/index \
+  -H "Authorization: APIKEY <key>" \
+  -H "Content-Type: application/json" \
+  -d '{"index": "export default function () { return {ok: true}; }"}'
+```
+
+</Tab>
+</Tabs>
+
+## Function API
+
+| Endpoint                                   | Action            | Purpose                                                |
+| ------------------------------------------ | ----------------- | ------------------------------------------------------ |
+| `GET /function`                            | `function:index`  | List functions.                                        |
+| `GET /function/:id`                        | `function:show`   | Get a function.                                        |
+| `POST /function`                           | `function:create` | Create a function.                                     |
+| `PUT /function/:id`, `PATCH /function/:id` | `function:update` | Change the definition.                                 |
+| `DELETE /function/:id`                     | `function:delete` | Delete a function.                                     |
+| `GET /function/:id/index`                  | `function:show`   | Read the source code.                                  |
+| `POST /function/:id/index`                 | `function:update` | Replace the source code, body `{"index": "<code>"}`.   |
+| `GET /function/:id/dependencies`           | `function:show`   | List npm dependencies.                                 |
+| `POST /function/:id/dependencies`          | `function:update` | Install packages, body `{"name": ["pkg@version"]}`.    |
+| `DELETE /function/:id/dependencies/:name`  | `function:update` | Uninstall a package.                                   |
+| `GET /function/information`                |                   | Available triggers, their option schemas and runtimes. |
+
+## Calling Spica from a function
+
+Inside a function, the [devkit](/devkit) packages find the API automatically. You only provide credentials, usually an API key stored as a [secret](/functions/environment):
+
+```javascript
+import * as Bucket from "@spica-devkit/bucket";
+
+export default async function (req, res) {
+  Bucket.initialize({apikey: process.env.SPICA_API_KEY});
+  const posts = await Bucket.data.getAll(process.env.POSTS_BUCKET_ID, {
+    queryParams: {filter: 'document.status == "published"', limit: 5}
+  });
+  return posts;
+}
+```
+
+## Sharing code between functions
+
+A function can import another function as a package named `@spica-fn/<name>`. Install it as a dependency, then import it:
+
+```bash
+curl -X POST https://api.example.com/api/function/<functionId>/dependencies \
+  -H "Authorization: APIKEY <key>" \
+  -H "Content-Type: application/json" \
+  -d '{"name": ["@spica-fn/text-utils"]}'
+```
+
+```javascript
+import * as TextUtils from "@spica-fn/text-utils";
+
+export default function (req) {
+  return {slug: TextUtils.slugify(req.query.title ?? "")};
+}
+```
+
+The panel's **Imported Functions** box does both steps for you. Keep shared helpers in functions without triggers.
+
+## Next steps
+
+<CardGroup>
+<Card title="HTTP functions" href="/functions/http">
+Build REST endpoints, webhooks receivers and streaming responses.
+</Card>
+<Card title="React to data changes" href="/functions/bucket-and-database">
+Run code when documents are inserted, updated or deleted.
+</Card>
+<Card title="Dependencies & builds" href="/functions/dependencies">
+Install npm packages and choose how code is built.
+</Card>
+<Card title="Best practices" href="/functions/best-practices">
+Keep functions fast, safe and easy to operate.
+</Card>
+</CardGroup>

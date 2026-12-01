@@ -1,0 +1,47 @@
+---
+title: Buckets & entries
+description: Design bucket schemas and manage entries in the panel, with tables, filters, translations, relations and history.
+sidebarTitle: Buckets & entries
+---
+
+## The data table
+
+Open **Buckets** in the navigation rail and pick a bucket from the sidebar. Its entries appear in a table with one column per property.
+
+<Screenshot src="/screenshots/panel/bucket.webp" alt="The Posts bucket table with id, title, slug, body, status and tags columns, and Filter, Sort, Column and New Entry buttons" />
+
+| Control       | Use it to                                                       |
+| ------------- | --------------------------------------------------------------- |
+| **Search**    | Find entries by text.                                           |
+| **Filter**    | Build filters on properties, the same filters the API accepts.  |
+| **Sort**      | Order by any column.                                            |
+| **Column**    | Show or hide columns.                                           |
+| **Refresh**   | Reload the entries.                                             |
+| **More**      | Bucket actions, such as editing the schema, rules and settings. |
+| **New Entry** | Open an empty form.                                             |
+| **New Field** | Add a property to the schema.                                   |
+
+Select rows with the checkboxes to delete several entries at once.
+
+## Editing an entry
+
+Click an entry's edit icon to open the form. Each property type has its own input: rich text editor, date picker, map, color picker, file picker for `storage` properties and a document picker for relations.
+
+<Screenshot src="/screenshots/panel/bucket-entry.webp" alt="The Edit Entry drawer with inputs for title, slug, rich text body, status, tags, author relation and cover image" />
+
+- **Translations.** Properties with translations get a language switch, so editors can fill in each language.
+- **Relations.** Pick related entries, or follow the link to open the related entry.
+- **Files.** Upload a new image or pick one from storage. Images can be edited in place.
+- **History.** When the bucket keeps history, open earlier versions of the entry and restore them.
+
+## Designing a schema
+
+Create a bucket with **New Bucket** in the sidebar, then add properties with **New Field**. For each property you choose a type, a title and the options that type supports: required, default, validation, translations, enum values, relation target and so on. The bucket's menu holds its settings: title, description, icon, category, history, read-only mode, document limits, indexes and [rules](/buckets/rules).
+
+<Callout type="tip">
+Keep schemas in git once a project grows: edit them in the panel on a development instance, then `spica fetch` them into your repository and apply them to other instances. See [Resources as code](/cli/resources-as-code).
+</Callout>
+
+## Giving editors access
+
+Editors only see the buckets their policies allow. Create a policy with the `bucket:data:*` actions of the content buckets, attach it to their identities, and add `StorageFullAccess` if they upload images. See the [content editor policy](/auth/policies#example-content-editor).

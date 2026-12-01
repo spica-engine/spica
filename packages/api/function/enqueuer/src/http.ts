@@ -1,4 +1,5 @@
 import {Middlewares} from "@spica-server/core";
+import {currentTraceContextHeaders} from "@spica-server/core-trace";
 import {EventQueue, HttpQueue} from "@spica-server/function-queue";
 import {event, Http} from "@spica-server/function-queue-proto";
 import {Enqueuer} from "./enqueuer.js";
@@ -203,6 +204,18 @@ export class HttpEnqueuer extends Enqueuer<HttpOptions> {
         acc.push(header);
         return acc;
       }, []);
+
+      const traceHeaders = currentTraceContextHeaders();
+      if (traceHeaders.length) {
+        const injected = new Set(traceHeaders.map(({key}) => key));
+        request.headers = request.headers.filter(header => !injected.has(header.key));
+        for (const {key, value} of traceHeaders) {
+          const header = new Http.Header();
+          header.key = key;
+          header.value = value;
+          request.headers.push(header);
+        }
+      }
 
       if (this.attachStatusTracker) {
         this.attachStatusTracker(req, res);

@@ -1,0 +1,60 @@
+{
+  "name": "docs",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/docs",
+  "projectType": "application",
+  "tags": [],
+  "targets": {
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "react-router dev",
+        "cwd": "apps/docs"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "inputs": ["default", "^default", {"env": "DOCS_BASE_PATH"}, {"env": "VITE_DOCS_SITE_URL"}],
+      "outputs": ["{projectRoot}/build"],
+      "options": {
+        "command": "react-router build",
+        "cwd": "apps/docs"
+      }
+    },
+    "preview": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node --experimental-strip-types scripts/serve-static.ts",
+        "cwd": "apps/docs"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "react-router typegen && tsc --noEmit",
+        "cwd": "apps/docs"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run",
+        "cwd": "apps/docs",
+        "forwardAllArgs": false
+      },
+      "configurations": {
+        "ci-cd": {},
+        "local": {}
+      }
+    },
+    "check-links": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node --experimental-strip-types scripts/check-links.ts",
+        "cwd": "apps/docs"
+      }
+    }
+  }
+}

@@ -372,7 +372,7 @@ const Login = () => {
           <div className={styles.cardFoot}>
             <a
               className={styles.footLink}
-              href="https://spicaengine.com/docs/start/getting-started"
+              href="https://docs.spicaengine.com/get-started/quickstart/"
               target="_blank"
               rel="noreferrer"
             >

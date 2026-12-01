@@ -1,0 +1,69 @@
+---
+title: Admin panel
+description: A tour of Spica's admin panel, the back office where developers configure the backend and content teams manage data.
+sidebarTitle: Overview
+---
+
+The panel is a web app served next to the API. Developers use it to design buckets, write functions and manage access. Editors and operators use it to manage content, files and users. Everything you can do in the panel is also available through the [API](/buckets/data-api) and the [CLI](/cli).
+
+## Logging in
+
+Open the panel's URL, `http://localhost:4500` for a local project, and log in with an [identity](/auth/identities). A new instance has the identity `spica` with the password `spica`. SAML [strategies](/auth/strategies) appear as extra login buttons.
+
+<Screenshot src="/screenshots/panel/login.webp" alt="The panel login page with identifier and password fields and a button to log in with a Spica account" />
+
+## Layout
+
+<Screenshot src="/screenshots/panel/home.webp" alt="The panel home with the navigation rail on the left, the dashboards sidebar and the resource overview" />
+
+| Area                   | What you find there                                                                                                                          |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Navigation rail (left) | Dashboards, buckets, functions, access management, configuration, webhooks, observability and storage. At the bottom: theme switch and home. |
+| Sidebar                | The items of the selected area, such as buckets or functions, with search and "new" buttons.                                                 |
+| Top bar                | Your current token (handy for API calls) and your profile.                                                                                   |
+| Content                | The selected page.                                                                                                                           |
+
+What each person sees depends on their policies. An editor with access to two buckets only sees those buckets.
+
+## Home
+
+The home page summarizes the instance: the current release, the number of buckets, documents, functions and users, storage used, usage against configured limits and API traffic over time.
+
+## Tour
+
+<CardGroup>
+<Card title="Buckets & entries" href="/panel/buckets">
+Design schemas and manage data in tables and forms.
+</Card>
+<Card title="Functions" href="/panel/functions">
+Write code, configure triggers, dependencies and environment, read logs.
+</Card>
+<Card title="Access management" href="/panel/access">
+Identities, users, policies, strategies, API keys and sessions.
+</Card>
+<Card title="Storage" href="/panel/storage">
+Upload, organize and preview files.
+</Card>
+<Card title="Dashboards" href="/panel/dashboards">
+Charts, tables and statistics for your team.
+</Card>
+<Card title="Webhooks" href="/panel/webhooks">
+Outgoing notifications and their delivery logs.
+</Card>
+<Card title="Secrets & variables" href="/panel/secrets-and-variables">
+Configuration and credentials for functions.
+</Card>
+<Card title="Configuration" href="/panel/config">
+Password policies, verification and rate limits.
+</Card>
+<Card title="Observability" href="/panel/observability">
+Bucket health, query profiling and activity.
+</Card>
+<Card title="Diagram" href="/panel/diagram">
+A map of your buckets and their relations.
+</Card>
+</CardGroup>
+
+## Hosting the panel
+
+The panel is published as the `spicaengine/panel` image and calls the API at `/api` on its own origin. Serve both behind the same host, with `/` routed to the panel and `/api` to the API. The [CLI](/cli/local-projects) and the [Helm chart](/self-hosting/kubernetes) do this for you.

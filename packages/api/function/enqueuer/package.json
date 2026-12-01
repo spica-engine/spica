@@ -14,6 +14,7 @@
     "@grpc/proto-loader": "^0.8.1",
     "@nestjs/common": "^11.2.12",
     "@spica-server/core": "workspace:*",
+    "@spica-server/core-trace": "workspace:*",
     "@spica-server/function-queue": "workspace:*",
     "@spica-server/function-queue-proto": "workspace:*",
     "@spica-server/interface-core": "workspace:*",
@@ -33,6 +34,7 @@
     "ws": "^8.18.3"
   },
   "devDependencies": {
+    "@opentelemetry/api": "^1.9.0",
     "@spica-server/core-http-tracker": "workspace:*",
     "@spica-server/core-testing": "workspace:*",
     "@spica-server/data": "workspace:*",

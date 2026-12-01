@@ -1,0 +1,26 @@
+.heading {
+  position: relative;
+
+  &:hover .anchor,
+  .anchor:focus-visible {
+    opacity: 1;
+  }
+}
+
+.anchor {
+  display: inline-flex;
+  margin-left: var(--spacing-sm);
+  vertical-align: middle;
+  color: var(--color-text-subtle);
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+
+  &:hover {
+    color: var(--color-accent);
+  }
+
+  svg {
+    width: 0.8em;
+    height: 0.8em;
+  }
+}

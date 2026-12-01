@@ -1,0 +1,27 @@
+.notFound {
+  padding: var(--spacing-4xl) 0;
+}
+
+.code {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--color-accent);
+}
+
+.title {
+  margin: var(--spacing-sm) 0;
+  font-size: var(--font-size-3xl);
+  line-height: var(--line-height-tight);
+}
+
+.message {
+  margin: 0 0 var(--spacing-xl);
+  color: var(--color-text-muted);
+}
+
+.home {
+  font-weight: 600;
+  color: var(--color-accent);
+}

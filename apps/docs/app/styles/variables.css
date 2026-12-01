@@ -1,0 +1,158 @@
+:root {
+  --brand-navy: #1c1c50;
+  --brand-navy-light: #36369c;
+  --brand-indigo: #292c67;
+  --brand-cyan: #1abde7;
+  --brand-violet: #5b4bd6;
+
+  --font-sans: "DM Sans Variable", "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.8125rem;
+  --font-size-md: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.375rem;
+  --font-size-2xl: 1.75rem;
+  --font-size-3xl: 2.25rem;
+  --font-size-hero: clamp(2.25rem, 5vw, 3.75rem);
+
+  --line-height-tight: 1.25;
+  --line-height-base: 1.7;
+
+  --spacing-2xs: 2px;
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-xl: 24px;
+  --spacing-2xl: 32px;
+  --spacing-3xl: 48px;
+  --spacing-4xl: 72px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-full: 999px;
+
+  --header-height: 98px;
+  --sidebar-width: 272px;
+  --toc-width: 232px;
+  --content-max-width: 780px;
+  --layout-max-width: 1440px;
+
+  --transition-fast: 120ms ease;
+  --transition-base: 200ms ease;
+
+  --z-header: 30;
+  --z-overlay: 50;
+}
+
+:root,
+[data-theme="light"] {
+  --color-bg: #ffffff;
+  --color-bg-subtle: #f7f7fc;
+  --color-bg-muted: #efeff8;
+  --color-bg-elevated: #ffffff;
+  --color-bg-inverse: #12122e;
+  --color-border: #e3e3ef;
+  --color-border-strong: #cfcfe2;
+
+  --color-text: #17172e;
+  --color-text-muted: #55556f;
+  --color-text-subtle: #7a7a93;
+  --color-text-inverse: #ffffff;
+
+  --color-primary: var(--brand-navy);
+  --color-accent: var(--brand-navy-light);
+  --color-accent-hover: #2a2a80;
+  --color-accent-soft: rgba(54, 54, 156, 0.08);
+  --color-accent-softer: rgba(54, 54, 156, 0.04);
+  --color-highlight: #0e8db3;
+  --color-on-accent: #ffffff;
+
+  --color-code-bg: #f6f6fb;
+  --color-code-border: #e6e6f2;
+  --color-code-line-highlight: rgba(54, 54, 156, 0.08);
+  --color-inline-code-bg: rgba(54, 54, 156, 0.07);
+  --color-inline-code-text: #2a2a80;
+
+  --color-note: #2563c9;
+  --color-note-bg: rgba(37, 99, 201, 0.07);
+  --color-tip: #0f7b3e;
+  --color-tip-bg: rgba(15, 123, 62, 0.07);
+  --color-warning: #a35a00;
+  --color-warning-bg: rgba(243, 156, 18, 0.1);
+  --color-danger: #c0172b;
+  --color-danger-bg: rgba(244, 18, 18, 0.07);
+
+  --color-method-get: #0f7b3e;
+  --color-method-post: #2563c9;
+  --color-method-put: #a35a00;
+  --color-method-patch: #7c3aed;
+  --color-method-delete: #c0172b;
+
+  --shadow-sm: 0 1px 2px rgba(23, 23, 46, 0.06);
+  --shadow-md: 0 4px 16px rgba(23, 23, 46, 0.08);
+  --shadow-lg: 0 16px 48px rgba(23, 23, 46, 0.16);
+
+  --header-bg: rgba(255, 255, 255, 0.82);
+}
+
+[data-theme="dark"] {
+  --color-bg: #0c0c22;
+  --color-bg-subtle: #111130;
+  --color-bg-muted: #18183d;
+  --color-bg-elevated: #15153a;
+  --color-bg-inverse: #f7f7fc;
+  --color-border: #25254f;
+  --color-border-strong: #34346a;
+
+  --color-text: #ececf8;
+  --color-text-muted: #a9a9c8;
+  --color-text-subtle: #8282a6;
+  --color-text-inverse: #12122e;
+
+  --color-primary: #e5e5ff;
+  --color-accent: #a6a6ff;
+  --color-accent-hover: #c4c4ff;
+  --color-accent-soft: rgba(166, 166, 255, 0.12);
+  --color-accent-softer: rgba(166, 166, 255, 0.06);
+  --color-highlight: var(--brand-cyan);
+  --color-on-accent: #0c0c22;
+
+  --color-code-bg: #0f0f2a;
+  --color-code-border: #25254f;
+  --color-code-line-highlight: rgba(166, 166, 255, 0.1);
+  --color-inline-code-bg: rgba(166, 166, 255, 0.12);
+  --color-inline-code-text: #d0d0ff;
+
+  --color-note: #7fb0ff;
+  --color-note-bg: rgba(127, 176, 255, 0.08);
+  --color-tip: #5fd79a;
+  --color-tip-bg: rgba(95, 215, 154, 0.08);
+  --color-warning: #f5b955;
+  --color-warning-bg: rgba(245, 185, 85, 0.09);
+  --color-danger: #ff7b86;
+  --color-danger-bg: rgba(255, 123, 134, 0.09);
+
+  --color-method-get: #5fd79a;
+  --color-method-post: #7fb0ff;
+  --color-method-put: #f5b955;
+  --color-method-patch: #c4a5ff;
+  --color-method-delete: #ff7b86;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.5);
+
+  --header-bg: rgba(12, 12, 34, 0.78);
+}
+
+@media (max-width: 960px) {
+  :root {
+    --header-height: 57px;
+  }
+}
