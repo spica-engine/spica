@@ -47,7 +47,7 @@
     "shiki": "^4.6.0",
     "unified": "^11.0.5",
     "unist-util-visit": "^5.2.0",
-    "vitest": "^3.2.7",
+    "vitest": "^5.1.2",
     "yaml": "^2.7.1"
   }
 }
