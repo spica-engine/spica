@@ -2,13 +2,14 @@ import {ActionParameters, Command, CreateCommandParameters, Program} from "@capo
 import {context} from "../../context";
 import {config} from "../../config";
 
-async function switchContext({args}: ActionParameters) {
+export async function switchContext({args}: ActionParameters) {
   const name = args.name as string;
 
   if (!context.has(name)) {
     console.error(`Could not found the context "${name}". You can add it by running; `);
     console.log("");
-    console.log(`$ spica context add --name=${name} --url=URL_HERE --apikey=APIKEY_HERE`);
+    console.log(`$ spica context set --name=${name} --url=URL_HERE --apikey=APIKEY_HERE`);
+    process.exitCode = 1;
     return;
   }
 
