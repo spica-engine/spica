@@ -23,6 +23,7 @@ import apply from "./src/commands/sync/apply";
 import fetch from "./src/commands/sync/fetch";
 import dev from "./src/commands/sync/dev";
 import {envSet, secretSet} from "./src/commands/value/set";
+import {joinHelpCommandWords} from "./src/help-args";
 import {readPackageVersion} from "./src/version";
 
 export function run(argv?: string[]) {
@@ -55,5 +56,5 @@ export function run(argv?: string[]) {
   envSet(program);
   secretSet(program);
 
-  return program.run(argv);
+  return program.run(joinHelpCommandWords(argv ?? process.argv.slice(2)));
 }
