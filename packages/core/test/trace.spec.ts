@@ -273,8 +273,11 @@ describe("w3c trace context on outgoing calls", () => {
   });
 
   describe("when the function has its own OpenTelemetry propagator", () => {
+    const own = "00-11111111111111111111111111111111-2222222222222222-01";
+    let injected: string | undefined;
+
     const registered: TextMapPropagator = {
-      inject: () => {},
+      inject: (_, carrier, setter) => injected && setter.set(carrier, "traceparent", injected),
       extract: ctx => ctx,
       fields: () => ["traceparent"]
     };
@@ -282,10 +285,23 @@ describe("w3c trace context on outgoing calls", () => {
     beforeAll(() => propagation.setGlobalPropagator(registered));
     afterAll(() => propagation.disable());
 
-    it.each(calls)("leaves the trace context to it (%s)", async (_, call) => {
+    it.each(calls)("prefers the context of the propagator (%s)", async (_, call) => {
+      injected = own;
+
       const sent = await runWithTrace(trace, () => call());
 
-      expect(sent).toEqual({traceparent: [], tracestate: []});
+      expect(sent).toEqual({traceparent: [own], tracestate: []});
     });
+
+    it.each(calls)(
+      "falls back to the trace of the request when it has no context (%s)",
+      async (_, call) => {
+        injected = undefined;
+
+        const sent = await runWithTrace(trace, () => call());
+
+        expect(sent).toEqual({traceparent: [TRACEPARENT], tracestate: ["vendor=value"]});
+      }
+    );
   });
 });

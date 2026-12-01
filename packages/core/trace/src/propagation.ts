@@ -7,12 +7,18 @@ import {
   TRACESTATE_HEADER
 } from "./headers.js";
 import {RequestTrace, getCurrentTrace} from "./context.js";
+import {currentTraceContextHeaders} from "./otel.js";
 
 let installed = false;
 
 type SetHeader = (request: any, name: string, value: string) => void;
 type HasHeader = (request: any, name: string) => boolean;
 
+/*
+  Install after the function module has loaded. Subscribers run in the order they subscribed, so
+  this one then runs after the subscribers of a function's own OpenTelemetry instrumentation,
+  and can see the traceparent they added instead of adding a second one.
+*/
 export function installTracePropagation() {
   if (installed) {
     return;
@@ -50,14 +56,17 @@ function propagateTraceContext(
   setHeader: SetHeader,
   hasHeader: HasHeader
 ) {
-  // A function with its own OpenTelemetry setup has a propagator registered and sends a richer
-  // context of its own, so this one is only the fallback for functions without instrumentation.
-  if (!trace.traceparent || propagation.fields().length || hasHeader(request, TRACEPARENT_HEADER)) {
+  if (hasHeader(request, TRACEPARENT_HEADER)) {
     return;
   }
-  setHeader(request, TRACEPARENT_HEADER, trace.traceparent);
-  if (trace.tracestate) {
-    setHeader(request, TRACESTATE_HEADER, trace.tracestate);
+  const headers = propagation.fields().length ? currentTraceContextHeaders() : [];
+  if (headers.length) {
+    headers.forEach(({key, value}) => setHeader(request, key, value));
+  } else if (trace.traceparent) {
+    setHeader(request, TRACEPARENT_HEADER, trace.traceparent);
+    if (trace.tracestate) {
+      setHeader(request, TRACESTATE_HEADER, trace.tracestate);
+    }
   }
 }
 

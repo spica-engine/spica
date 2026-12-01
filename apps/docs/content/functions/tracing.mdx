@@ -142,7 +142,7 @@ Collectors usually sample traces, so a request can have a `trace_id` in its acce
 
 When a function calls another Spica API over HTTP, with `fetch`, `http` or a library built on them, the call carries the trace context of the request that triggered the function. The spans of the API it calls join the same trace, so a request that goes through several Spica instances is one trace. This needs nothing installed in the function.
 
-A function with its own OpenTelemetry setup, as described above, sends its own trace context instead, and a `traceparent` header you set on a call is sent as it is.
+A function with its own OpenTelemetry setup, as described above, sends its own trace context when the `http` and `undici` instrumentations are enabled. Without them, Spica sends the trace context of the request. A `traceparent` header you set on a call is sent as it is.
 
 ## Limits
 

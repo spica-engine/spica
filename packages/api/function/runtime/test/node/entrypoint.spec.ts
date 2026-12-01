@@ -750,6 +750,61 @@ describe("Entrypoint", () => {
       expect(received[0]["tracestate"]).toBe("vendor=value");
     });
 
+    it("should not add a second trace context when the function instrumentation already did", async () => {
+      const received: http.IncomingHttpHeaders[] = [];
+      const server = http.createServer((req, res) => {
+        received.push(req.headers);
+        res.end("ok");
+      });
+      await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+      const {port} = server.address() as AddressInfo;
+      const own = "00-11111111111111111111111111111111-2222222222222222-01";
+
+      await initializeFn(`
+      import diagnosticsChannel from "diagnostics_channel";
+      diagnosticsChannel.subscribe("undici:request:create", message => message.request.addHeader("traceparent", "${own}"));
+      export default async function() {
+        await fetch("http://127.0.0.1:${port}/");
+        process.exit(4);
+      }`);
+
+      const ev = new event.Event({
+        type: event.Type.HTTP,
+        target: new event.Target({
+          cwd: meta.cwd,
+          handler: "default",
+          context: new event.SchedulingContext({
+            env: [],
+            timeout: 60
+          })
+        })
+      });
+
+      queue.enqueue(ev);
+
+      const request = new Http.Request({
+        headers: [
+          new Http.Header({
+            key: "x-spica-request-id",
+            value: "11111111-2222-3333-4444-555555555555"
+          }),
+          new Http.Header({key: "x-spica-hop-id", value: "abcdef0123456789"}),
+          new Http.Header({
+            key: "traceparent",
+            value: "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
+          })
+        ]
+      });
+      httpQueue.enqueue(ev.id, request, undefined);
+
+      const exitCode = await spawn().catch(e => e);
+      server.close();
+
+      expect(exitCode).toBe(4);
+      expect(received).toHaveLength(1);
+      expect(received[0]["traceparent"]).toBe(own);
+    });
+
     it("should pass the ip resolved by the api to fn", async () => {
       await initializeFn(`
       export default function(req) {
