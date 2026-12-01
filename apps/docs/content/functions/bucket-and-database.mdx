@@ -40,7 +40,7 @@ The handler receives a change:
 | `documentKey` | Id of the document.                                      |
 | `previous`    | The document before the change, for updates and deletes. |
 | `current`     | The document after the change, for inserts and updates.  |
-| `kind`        | `"update"` or `"delete"`.                                |
+| `kind`        | `"insert"`, `"update"` or `"delete"`.                    |
 
 ```javascript
 export async function onPostCreated(change) {
@@ -48,10 +48,6 @@ export async function onPostCreated(change) {
   console.info("New post", change.documentKey, post.slug);
 }
 ```
-
-<Callout type="note">
-In the current release `kind` is left empty for inserts. Subscribe to `INSERT` with its own trigger, or treat a change without `previous` as an insert, when your handler must tell operations apart.
-</Callout>
 
 ### Example: keep a counter up to date
 

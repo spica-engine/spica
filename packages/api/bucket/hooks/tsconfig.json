@@ -10,6 +10,9 @@
       "path": "../../../interface/data"
     },
     {
+      "path": "proto/node"
+    },
+    {
       "path": "../../replication"
     },
     {
