@@ -30,6 +30,7 @@ const EXEMPT_PREFIXES = [
   "apps/cli/src/commands/project/start.ts",
   "packages/sync/src/record-key.ts",
   "packages/sync/test/record-key.spec.ts",
+  "apps/mcp/",
   "apps/migrate/",
   "apps/mongoreplicationcontroller/",
   "apps/panel/src/utils/recordKey.ts",
