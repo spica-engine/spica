@@ -698,6 +698,58 @@ describe("Entrypoint", () => {
       expect(received[0]["x-spica-parent-hop-id"]).toBe("abcdef0123456789");
     });
 
+    it("should add the trace context of the request to the calls fn makes", async () => {
+      const received: http.IncomingHttpHeaders[] = [];
+      const server = http.createServer((req, res) => {
+        received.push(req.headers);
+        res.end("ok");
+      });
+      await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+      const {port} = server.address() as AddressInfo;
+
+      await initializeFn(`
+      export default async function() {
+        await fetch("http://127.0.0.1:${port}/");
+        process.exit(4);
+      }`);
+
+      const ev = new event.Event({
+        type: event.Type.HTTP,
+        target: new event.Target({
+          cwd: meta.cwd,
+          handler: "default",
+          context: new event.SchedulingContext({
+            env: [],
+            timeout: 60
+          })
+        })
+      });
+
+      queue.enqueue(ev);
+
+      const traceparent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
+      const request = new Http.Request({
+        headers: [
+          new Http.Header({
+            key: "x-spica-request-id",
+            value: "11111111-2222-3333-4444-555555555555"
+          }),
+          new Http.Header({key: "x-spica-hop-id", value: "abcdef0123456789"}),
+          new Http.Header({key: "traceparent", value: traceparent}),
+          new Http.Header({key: "tracestate", value: "vendor=value"})
+        ]
+      });
+      httpQueue.enqueue(ev.id, request, undefined);
+
+      const exitCode = await spawn().catch(e => e);
+      server.close();
+
+      expect(exitCode).toBe(4);
+      expect(received).toHaveLength(1);
+      expect(received[0]["traceparent"]).toBe(traceparent);
+      expect(received[0]["tracestate"]).toBe("vendor=value");
+    });
+
     it("should pass the ip resolved by the api to fn", async () => {
       await initializeFn(`
       export default function(req) {

@@ -138,8 +138,14 @@ To search by the request id from a response's `x-spica-request-id` header, filte
 
 Collectors usually sample traces, so a request can have a `trace_id` in its access log line and no stored trace.
 
+## Calls to other Spica instances
+
+When a function calls another Spica API over HTTP, with `fetch`, `http` or a library built on them, the call carries the trace context of the request that triggered the function. The spans of the API it calls join the same trace, so a request that goes through several Spica instances is one trace. This needs nothing installed in the function.
+
+A function with its own OpenTelemetry setup, as described above, sends its own trace context instead, and a `traceparent` header you set on a call is sent as it is.
+
 ## Limits
 
-Only functions triggered over HTTP continue the API trace.
+Only functions triggered over HTTP continue the API trace and pass it on.
 
-If a function installs its own copy of `@opentelemetry/api`, keep it on the same major version (1.x). A different major version keeps its own global state, so its spans do not join the trace.
+If a function installs its own copy of `@opentelemetry/api`, use the latest 1.x. A copy older than the one Spica bundles doesn't share the trace context, so the function's spans do not join the trace.
