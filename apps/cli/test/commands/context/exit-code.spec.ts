@@ -67,6 +67,17 @@ describe("context exit codes", () => {
       expect(process.exitCode).toBe(1);
     });
 
+    it("suggests the existing `context set` command when the context does not exist", async () => {
+      contextHas.mockReturnValue(false);
+      const log = jest.spyOn(console, "log");
+
+      await switchContext({args: {name: "missing"}} as unknown as ActionParameters);
+
+      const hint = log.mock.calls.map(args => args.join(" ")).join("\n");
+      expect(hint).toContain("spica context set --name=missing");
+      expect(hint).not.toContain("context add");
+    });
+
     it("exits 0 and activates the context when it exists", async () => {
       contextHas.mockReturnValue(true);
 
