@@ -21,7 +21,7 @@ export class Change<T = unknown> {
   current?: Partial<T>;
 
   constructor(change: hooks.Change) {
-    if (change.kind) {
+    if (change.kind !== undefined) {
       this.kind = getChangeKind(change.kind);
     }
 
