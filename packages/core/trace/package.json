@@ -8,5 +8,8 @@
       "types": "./index.ts",
       "default": "./dist/index.js"
     }
+  },
+  "dependencies": {
+    "@opentelemetry/api": "^1.9.0"
   }
 }

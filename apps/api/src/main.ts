@@ -664,7 +664,7 @@ Example: http(s)://doomed-d45f1.spica.io/api`
   .option("access-logs", {
     boolean: true,
     description:
-      "Enable/disable http access logs. Every line ends with spica_request_id, spica_hop_id, spica_parent_hop_id, proxy_request_id, started_at and duration_ms; requests share one spica_request_id across the spica instances a function calls",
+      "Enable/disable http access logs. Every line ends with spica_request_id, spica_hop_id, spica_parent_hop_id, proxy_request_id, started_at, duration_ms and trace_id; requests share one spica_request_id across the spica instances a function calls",
     default: false
   })
   .option("access-logs-url-filter", {
