@@ -147,6 +147,7 @@ jobs:
           - devkit:testing
           - devkit:sync
           - cli
+          - mcp
 
     steps:
       - name: Checkout

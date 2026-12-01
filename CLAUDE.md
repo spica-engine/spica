@@ -10,6 +10,7 @@ Spica is an **open-source backend development engine** built as an Nx monorepo w
 - **`apps/spica/`** — Angular admin panel (separate build, not covered by backend tests).
 - **`apps/cli/`** — `@spica/cli` npm package for project management.
 - **`apps/migrate/`** — Database migration runner.
+- **`apps/mcp/`** — `@spica/mcp` npm package: a Model Context Protocol server that lets AI agents manage a Spica instance. Bundled with esbuild, tested with vitest (`yarn nx test mcp`), published on release.
 - **`apps/docs/`** — Developer documentation site (React Router 7 + Vite + MDX, prerendered to static HTML). Pages live in `apps/docs/content/` and cover the API, panel, CLI, devkit and Helm chart. See `apps/docs/README.md`.
 - **`packages/`** — Shared libraries: `core` (pipes, schema, websocket, middleware), `database` (MongoDB wrapper), `filter`, `interface` (TypeScript interfaces per domain), `realtime`, `representative`, `transaction`.
 - **`packages/interface/`** — Pure TypeScript interfaces/types organized per domain. No logic—only contracts.
@@ -106,11 +107,11 @@ Use `/release <version>` (`.claude/commands/release.md`) to execute a full relea
 
 ### What gets published on each release
 
-| Artifact      | Where                                                                                    | Tag format  |
-| ------------- | ---------------------------------------------------------------------------------------- | ----------- |
-| Docker images | Docker Hub `spicaengine/{api,panel,migrate,mongoreplicationcontroller,postgres}`         | `<version>` (`postgres`: `18-<version>`) |
-| npm packages  | npmjs.com `@spica/cli` + `@spica-devkit/{auth,bucket,database,identity,storage,sync,testing}` | `<version>` |
-| Helm chart    | GCS bucket `gs://spica-charts` / `https://spica-charts.storage.googleapis.com`           | `<version>` |
+| Artifact      | Where                                                                                                        | Tag format                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
+| Docker images | Docker Hub `spicaengine/{api,panel,migrate,mongoreplicationcontroller,postgres}`                             | `<version>` (`postgres`: `18-<version>`) |
+| npm packages  | npmjs.com `@spica/cli` + `@spica/mcp` + `@spica-devkit/{auth,bucket,database,identity,storage,sync,testing}` | `<version>`                              |
+| Helm chart    | GCS bucket `gs://spica-charts` / `https://spica-charts.storage.googleapis.com`                               | `<version>`                              |
 
 ### GitHub Actions workflows involved
 
@@ -130,7 +131,7 @@ Use `/release <version>` (`.claude/commands/release.md`) to execute a full relea
 
 ### GitHub credentials required
 
-- npm — no secret. Each of the 8 packages has an npm trusted publisher for `spica-engine/spica`, workflow `release.yml`, environment `release` (OIDC).
+- npm — no secret. Each of the 9 packages has an npm trusted publisher for `spica-engine/spica`, workflow `release.yml`, environment `release` (OIDC).
 - GCS — no secret. `vars.GCP_PROJECT_ID` + `vars.GCP_WORKLOAD_IDENTITY_PROVIDER` point at a Workload Identity Federation provider that trusts the `release` environment (OIDC).
 - `DOCKERHUB_TOKEN` + `DOCKERHUB_USERNAME` (var) — Docker Hub credentials for `spicaengine` org
 

@@ -1,0 +1,48 @@
+name: MCP End-to-End Tests
+
+on:
+  pull_request:
+    branches: ["master"]
+    paths:
+      - "apps/mcp/**"
+      - ".github/workflows/mcp-e2e.yml"
+  push:
+    branches: ["master"]
+    paths:
+      - "apps/mcp/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: MCP End-to-End Tests (${{ matrix.engine }})
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [mongodb, postgresql]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: mcp-e2e-shared-spica-${{ matrix.engine }}
+      cancel-in-progress: false
+    env:
+      NX_NO_CLOUD: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: yarn
+          cache-dependency-path: yarn.lock
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile --mode=skip-build --network-timeout 600000
+      - name: Run E2E tests
+        run: yarn nx e2e mcp
+        env:
+          SPICA_URL: ${{ matrix.engine == 'mongodb' && secrets.SPICA_URL || secrets.SPICA_PG_URL }}
+          SPICA_APIKEY: ${{ matrix.engine == 'mongodb' && secrets.SPICA_APIKEY || secrets.SPICA_PG_APIKEY }}
