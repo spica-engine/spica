@@ -65,9 +65,8 @@ jobs:
           SPICA_VALUE_STRIPE_KEY: ${{ secrets.STRIPE_KEY }}
         run: |
           set +e
-          spica plan --detailed --detailed-exitcode > plan.txt
+          spica plan --no-color --detailed --detailed-exitcode > plan.txt
           code=$?
-          sed -i 's/\x1b\[[0-9;]*m//g' plan.txt
           set -e
           { echo '```diff'; cat plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           if [ "$code" -ne 0 ] && [ "$code" -ne 2 ]; then exit "$code"; fi

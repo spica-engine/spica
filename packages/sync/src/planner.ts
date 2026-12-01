@@ -1,4 +1,4 @@
-import {bold, cyan, green, red, yellow} from "colorette";
+import {bold, cyan, dim, green, red, yellow} from "colorette";
 import isEqual from "lodash/isEqual.js";
 import {createTwoFilesPatch} from "diff";
 import yaml from "yaml";
@@ -313,10 +313,6 @@ function summaryBadges(c: number, u: number, d: number): string {
   if (u) parts.push(yellow(`~${u}`));
   if (d) parts.push(red(`-${d}`));
   return parts.join("  ");
-}
-
-function dim(s: string): string {
-  return `\x1b[2m${s}\x1b[0m`;
 }
 
 function renderUnifiedDiff(diff: string, reversed = false): void {
