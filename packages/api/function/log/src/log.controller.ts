@@ -24,7 +24,7 @@ export class LogController {
   ) {}
 
   @Get()
-  @UseGuards(AuthGuard(["IDENTITY", "APIKEY"]))
+  @UseGuards(AuthGuard(["IDENTITY", "APIKEY"]), ActionGuard("function:logs:index", "function/logs"))
   logs(
     @Query("limit", NUMBER) limit: number,
     @Query("skip", NUMBER) skip: number,
