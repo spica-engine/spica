@@ -1,3 +1,4 @@
+import {dim} from "colorette";
 import {
   buildPlan,
   applyPlan,
@@ -327,6 +328,19 @@ describe("renderPlan", () => {
     const parsed = JSON.parse(jsonStr);
     expect(parsed[0].module).toBe("test");
     expect(parsed[0].creates[0].slug).toBe("new-item");
+  });
+
+  it("renders dim text through colorette so NO_COLOR and --no-color apply", async () => {
+    const consolelog = jest.spyOn(console, "log");
+    const locals: LocalResource[] = [{slug: "item", data: {name: "item", value: "new"}}];
+    const remotes: RemoteResource[] = [
+      {slug: "item", id: "id-1", data: {name: "item", value: "old"}}
+    ];
+    const plan = await buildPlan([makeMockModule("test", locals, remotes)], {} as any, "/tmp");
+    renderPlan(plan);
+
+    const output = consolelog.mock.calls.map(c => c.join("")).join("\n");
+    expect(output).toContain(dim("Run with --detailed to see full diffs."));
   });
 });
 
