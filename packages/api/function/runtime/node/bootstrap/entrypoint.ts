@@ -59,8 +59,6 @@ const bucketChangeQueue = new BucketChangeQueue();
 const rabbitmqQueue = new RabbitMQQueue();
 const grpcQueue = new GrpcQueueNode();
 
-installTracePropagation();
-
 (async () => {
   const queue = new EventQueue();
   const pop = new event.Pop({
@@ -131,6 +129,7 @@ async function preload() {
   } catch (e) {
     console.error(e);
   }
+  installTracePropagation();
 }
 
 let workerContextInitialized = false;
@@ -339,6 +338,7 @@ async function _process(ev: event.Event, queue: EventQueue) {
   }
 
   let module = await import(path.join(ev.target.cwd, ".build", process.env.ENTRYPOINT!));
+  installTracePropagation();
 
   if ("default" in module && module.default.__esModule) {
     module = module.default; // Do not ask me why

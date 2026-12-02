@@ -1,9 +1,19 @@
 import {AsyncLocalStorage} from "async_hooks";
-import {HOP_ID_HEADER, REQUEST_ID_HEADER, isValidTraceId} from "./headers.js";
+import {
+  HOP_ID_HEADER,
+  REQUEST_ID_HEADER,
+  TRACEPARENT_HEADER,
+  TRACESTATE_HEADER,
+  isValidTraceId,
+  isValidTraceparent,
+  isValidTracestate
+} from "./headers.js";
 
 export interface RequestTrace {
   requestId: string;
   hopId: string;
+  traceparent?: string;
+  tracestate?: string;
 }
 
 const currentTrace = new AsyncLocalStorage<RequestTrace | undefined>();
@@ -21,7 +31,19 @@ export function readRequestTrace(
 ): RequestTrace | undefined {
   const requestId = headers.find(header => header.key == REQUEST_ID_HEADER)?.value;
   const hopId = headers.find(header => header.key == HOP_ID_HEADER)?.value;
-  return isValidTraceId(requestId) && isValidTraceId(hopId) ? {requestId, hopId} : undefined;
+  if (!isValidTraceId(requestId) || !isValidTraceId(hopId)) {
+    return undefined;
+  }
+  const trace: RequestTrace = {requestId, hopId};
+  const traceparent = headers.find(header => header.key == TRACEPARENT_HEADER)?.value;
+  if (isValidTraceparent(traceparent)) {
+    trace.traceparent = traceparent;
+    const tracestate = headers.find(header => header.key == TRACESTATE_HEADER)?.value;
+    if (isValidTracestate(tracestate)) {
+      trace.tracestate = tracestate;
+    }
+  }
+  return trace;
 }
 
 export function traceRequest<T>(headers: {key: string; value: string}[], fn: () => T): T {
