@@ -11,7 +11,7 @@ describe("formattedMatchesEntry", () => {
   });
 
   it("matches a populated related document by its key", () => {
-    expect(formattedMatchesEntry({_id: "a", name: "x"}, {value: "a", label: "x"}, "_id")).toBe(true);
+    expect(formattedMatchesEntry({pk: "a", name: "x"}, {value: "a", label: "x"}, "pk")).toBe(true);
   });
 
   it("compares onetomany values as ordered id lists", () => {
