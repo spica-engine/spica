@@ -22,6 +22,7 @@ import ObjectFieldInput from "../../atoms/object-field-input/ObjectFieldInput";
 import ErrorBoundary from "../../atoms/error-boundary/ErrorBoundary";
 import { idOf, keyOf, omitKey, DEFAULT_KEY_FIELD } from "../../../utils/recordKey";
 import { useKeyField } from "../../../hooks/useKeyField";
+import {formattedMatchesEntry} from "./relationLabelFreshness";
 
 // oziko <Drawer size> is a raw px number with no design token; 1.25× the previous 380px baseline.
 const DRAWER_WIDTH_PX = 475;
@@ -78,7 +79,9 @@ const BucketEntryDrawer = ({
   const [updateBucketEntry, {isLoading: isUpdating, error: updateError}] = useUpdateBucketEntryMutation();
 
   const formContainerRef = useRef<HTMLDivElement>(null);
-  // Guards a single re-apply of entry values after async relation labels load
+  // Guards a single re-apply of entry values after async relation labels load.
+  // Labels cached for the previously opened document must not satisfy it, or the new
+  // document ends up showing the old document's relation.
   const labelReadyReappliedRef = useRef(false);
 
   const apiClient: IBucketApiClient = useMemo(
@@ -159,7 +162,12 @@ const BucketEntryDrawer = ({
     };
     const allReady = relationEntries.every(([key, p]) => {
       const state = (p as any)?.relationState;
-      return state?.stateInitialized === true && (!hasValue(key) || state.initialFormattedValues !== undefined);
+      if (state?.stateInitialized !== true) return false;
+      if (!hasValue(key)) return true;
+      return (
+        state.initialFormattedValues !== undefined &&
+        formattedMatchesEntry(entry[key], state.initialFormattedValues, state.keyField)
+      );
     });
     if (!allReady) return;
 
@@ -172,7 +180,7 @@ const BucketEntryDrawer = ({
     const overrides: Record<string, any> = {};
     for (const [key, p] of relationEntries) {
       const formatted = (p as any).relationState?.initialFormattedValues;
-      if (formatted === undefined) continue;
+      if (formatted === undefined || !hasValue(key)) continue;
 
       // onetomany feeds oziko a `.map`-ed value, so it must always be an array;
       // onetoone stays a single { value, label } object.
