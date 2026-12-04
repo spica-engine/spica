@@ -162,27 +162,12 @@ describe("GCloud", () => {
   });
 
   describe("rename", () => {
-    it("should move files matching the old prefix to the new prefix", async () => {
-      const mockFile = {name: "old_prefix/file.txt", move: jest.fn(() => Promise.resolve())};
-      Bucket.getFiles.mockResolvedValueOnce([[mockFile]]);
+    it("should move a single file without listing the bucket", async () => {
+      await service.rename("old.txt", "new.txt");
 
-      await service.rename("old_prefix", "new_prefix");
-
-      expect(Bucket.getFiles).toHaveBeenCalledWith({prefix: "old_prefix"});
-      expect(mockFile.move).toHaveBeenCalledWith("new_prefix/file.txt");
-    });
-
-    it("should handle multiple files during rename", async () => {
-      const mockFiles = [
-        {name: "dir/a.txt", move: jest.fn(() => Promise.resolve())},
-        {name: "dir/b.txt", move: jest.fn(() => Promise.resolve())}
-      ];
-      Bucket.getFiles.mockResolvedValueOnce([mockFiles]);
-
-      await service.rename("dir", "new_dir");
-
-      expect(mockFiles[0].move).toHaveBeenCalledWith("new_dir/a.txt");
-      expect(mockFiles[1].move).toHaveBeenCalledWith("new_dir/b.txt");
+      expect(Bucket.file).toHaveBeenCalledWith("old.txt");
+      expect(File.move).toHaveBeenCalledWith("new.txt");
+      expect(Bucket.getFiles).not.toHaveBeenCalled();
     });
   });
 

@@ -1,4 +1,5 @@
 import fs from "fs";
+import path from "path";
 import etag from "etag";
 import {FileStore} from "@tus/file-store";
 import {BaseStrategy} from "./base-strategy.js";
@@ -103,7 +104,13 @@ export class Default extends BaseStrategy {
     const oldPath = this.buildPath(oldName);
     const newPath = this.buildPath(newName);
     try {
-      await fs.promises.rename(oldPath, newPath);
+      await fs.promises.mkdir(path.dirname(newPath), {recursive: true});
+      await fs.promises.rename(oldPath, newPath).catch(async err => {
+        if (this.isDirectory(oldName) && ["ENOTEMPTY", "EEXIST"].includes(err.code)) {
+          return fs.promises.rmdir(oldPath);
+        }
+        throw err;
+      });
     } catch (err) {
       this.logger.error(
         `Error renaming file from ${oldName} to ${newName}:`,

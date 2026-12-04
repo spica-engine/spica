@@ -169,78 +169,36 @@ describe("AWSS3", () => {
   });
 
   describe("rename", () => {
-    it("should copy objects to new prefix and delete originals", async () => {
-      sendMock
-        .mockResolvedValueOnce({
-          Contents: [{Key: "old/file.txt"}],
-          IsTruncated: false
-        })
-        .mockResolvedValueOnce({}) // copy
-        .mockResolvedValueOnce({}); // delete
+    it("should copy the object to the new key and delete the original", async () => {
+      sendMock.mockResolvedValue({});
 
-      await service.rename("old", "new");
+      await service.rename("old/file.txt", "new/file.txt");
 
-      expect(sendMock).toHaveBeenCalledTimes(3);
-
-      const copyCommand = sendMock.mock.calls[1][0];
-      expect(copyCommand.input).toEqual({
+      expect(sendMock).toHaveBeenCalledTimes(2);
+      expect(sendMock.mock.calls[0][0].input).toEqual({
         Bucket: "test-bucket",
         CopySource: `test-bucket/${encodeURIComponent("old/file.txt")}`,
         Key: "new/file.txt"
       });
-
-      const deleteCommand = sendMock.mock.calls[2][0];
-      expect(deleteCommand.input).toEqual({
+      expect(sendMock.mock.calls[1][0].input).toEqual({
         Bucket: "test-bucket",
         Key: "old/file.txt"
       });
     });
 
-    it("should handle multiple files during rename", async () => {
-      sendMock
-        .mockResolvedValueOnce({
-          Contents: [{Key: "old/a.txt"}, {Key: "old/b.txt"}],
-          IsTruncated: false
-        })
-        .mockResolvedValueOnce({}) // copy a
-        .mockResolvedValueOnce({}) // delete a
-        .mockResolvedValueOnce({}) // copy b
-        .mockResolvedValueOnce({}); // delete b
+    it("should not require listing the bucket", async () => {
+      sendMock.mockResolvedValue({});
 
-      await service.rename("old", "new");
+      await service.rename("a", "b");
 
-      // 1 list + 2 copies + 2 deletes = 5
-      expect(sendMock).toHaveBeenCalledTimes(5);
+      const commands = sendMock.mock.calls.map(([command]) => command.constructor.name);
+      expect(commands).not.toContain("ListObjectsV2Command");
     });
 
-    it("should paginate through all objects when renaming", async () => {
-      sendMock
-        .mockResolvedValueOnce({
-          Contents: [{Key: "old/x.txt"}],
-          IsTruncated: true,
-          NextContinuationToken: "tok"
-        })
-        .mockResolvedValueOnce({}) // copy
-        .mockResolvedValueOnce({}) // delete
-        .mockResolvedValueOnce({
-          Contents: [{Key: "old/y.txt"}],
-          IsTruncated: false
-        })
-        .mockResolvedValueOnce({}) // copy
-        .mockResolvedValueOnce({}); // delete
+    it("should not delete the original when the copy fails", async () => {
+      sendMock.mockRejectedValueOnce(new Error("copy failed"));
 
-      await service.rename("old", "new");
-
-      expect(sendMock).toHaveBeenCalledTimes(6);
-    });
-
-    it("should handle empty listing gracefully", async () => {
-      sendMock.mockResolvedValueOnce({
-        Contents: undefined,
-        IsTruncated: false
-      });
-
-      await service.rename("nonexistent", "target");
+      await expect(service.rename("a", "b")).rejects.toThrow("copy failed");
 
       expect(sendMock).toHaveBeenCalledTimes(1);
     });

@@ -189,6 +189,21 @@ contractSuite("Storage Service", engine => {
       expect(result).toEqual(["ENOENT", "ENOENT", "ENOENT"]);
     });
 
+    it("should rename a folder together with the objects under it", async () => {
+      const folder = withId({name: "docs/", content: {data: Buffer.from(""), type: "inode/directory", size: 0}}, newId());
+      const child = withId({name: "docs/a.txt", content: {data: Buffer.from("abc"), type: "text/plain", size: 3}}, newId());
+      await storageService.insert([folder, child]);
+
+      await storageService.updateMeta(idOf(folder), "papers/");
+
+      expect(await strategyInstance.read("papers/a.txt")).toEqual(Buffer.from("abc"));
+      expect(await strategyInstance.read("docs/a.txt").catch(e => e.code)).toBe("ENOENT");
+      expect((await repository.findByNamePrefix("papers/")).map(o => o.name).sort()).toEqual([
+        "papers/",
+        "papers/a.txt"
+      ]);
+    });
+
     it("should revert updateMeta when the rename of the names fails", async () => {
       await storageService.insert([storageObject]);
       const originalName = storageObject.name;

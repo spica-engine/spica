@@ -6,8 +6,7 @@ import {
   GetObjectCommandInput,
   PutObjectCommand,
   DeleteObjectCommand,
-  CopyObjectCommand,
-  ListObjectsV2Command
+  CopyObjectCommand
 } from "@aws-sdk/client-s3";
 import {readFileSync} from "fs";
 import {S3Store} from "@tus/s3-store";
@@ -160,42 +159,20 @@ export class AWSS3 extends BaseStrategy {
     }
   }
 
-  async rename(oldPrefix: string, newPrefix: string): Promise<void> {
-    let continuationToken: string | undefined = undefined;
-    do {
-      const listResponse = await this.s3.send(
-        new ListObjectsV2Command({
-          Bucket: this.bucketName,
-          Prefix: oldPrefix,
-          ContinuationToken: continuationToken
-        })
-      );
+  async rename(oldKey: string, newKey: string): Promise<void> {
+    await this.s3.send(
+      new CopyObjectCommand({
+        Bucket: this.bucketName,
+        CopySource: `${this.bucketName}/${encodeURIComponent(oldKey)}`,
+        Key: newKey
+      })
+    );
 
-      const objects = listResponse.Contents ?? [];
-
-      await Promise.all(
-        objects.map(async obj => {
-          const oldKey = obj.Key!;
-          const newKey = oldKey.replace(oldPrefix, newPrefix);
-
-          await this.s3.send(
-            new CopyObjectCommand({
-              Bucket: this.bucketName,
-              CopySource: `${this.bucketName}/${encodeURIComponent(oldKey)}`,
-              Key: newKey
-            })
-          );
-
-          await this.s3.send(
-            new DeleteObjectCommand({
-              Bucket: this.bucketName,
-              Key: oldKey
-            })
-          );
-        })
-      );
-
-      continuationToken = listResponse.IsTruncated ? listResponse.NextContinuationToken : undefined;
-    } while (continuationToken);
+    await this.s3.send(
+      new DeleteObjectCommand({
+        Bucket: this.bucketName,
+        Key: oldKey
+      })
+    );
   }
 }

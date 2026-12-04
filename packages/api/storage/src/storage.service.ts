@@ -212,12 +212,25 @@ export class StorageService {
     if (oldName !== name) {
       const tx = new TransactionExecutor(this.transactions);
 
+      const renamed: Array<{from: string; to: string}> = [];
+
       tx.add({
         execute: async () => {
-          await this.service.rename(oldName, name);
+          const affected = await this.objects.findByNamePrefix(oldName);
+          const descendantsFirst = [
+            ...affected.filter(object => object.name !== oldName),
+            ...affected.filter(object => object.name === oldName)
+          ];
+          for (const {name: from} of descendantsFirst) {
+            const to = name + from.slice(oldName.length);
+            await this.service.rename(from, to);
+            renamed.push({from, to});
+          }
         },
         rollback: async () => {
-          await this.service.rename(name, oldName);
+          for (const {from, to} of [...renamed].reverse()) {
+            await this.service.rename(to, from);
+          }
         }
       });
 
