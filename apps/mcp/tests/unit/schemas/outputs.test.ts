@@ -3,7 +3,13 @@ import {z} from "zod";
 import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import {Client} from "@modelcontextprotocol/sdk/client/index.js";
 import {InMemoryTransport} from "@modelcontextprotocol/sdk/inMemory.js";
-import {FunctionOutputSchema, FunctionListOutputSchema} from "../../../src/schemas/outputs.js";
+import {
+  FunctionOutputSchema,
+  FunctionListOutputSchema,
+  BucketDocumentListOutputSchema,
+  UserListOutputSchema,
+  StorageObjectListOutputSchema
+} from "../../../src/schemas/outputs.js";
 
 describe("FunctionOutputSchema", () => {
   const base = {
@@ -100,5 +106,18 @@ describe("list_functions output validation through the MCP SDK", () => {
       }
     ]);
     expect(result.isError).toBeFalsy();
+  });
+});
+
+describe("paginated list output schemas", () => {
+  it.each([
+    ["documents", BucketDocumentListOutputSchema],
+    ["users", UserListOutputSchema],
+    ["objects", StorageObjectListOutputSchema]
+  ])("accepts %s with and without meta", (key, shape) => {
+    const schema = z.object(shape);
+    expect(schema.safeParse({[key]: []}).success).toBe(true);
+    expect(schema.safeParse({[key]: [], meta: {total: 3}}).success).toBe(true);
+    expect(schema.safeParse({[key]: {meta: {total: 3}, data: []}}).success).toBe(false);
   });
 });

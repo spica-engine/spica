@@ -61,13 +61,11 @@ export function buildOutputSchemas(systemKey: SystemKey) {
     ...systemId
   };
 
-  const BucketDocumentListOutputSchema = {
-    documents: z.array(z.record(z.any()))
-  };
+  const PaginationMetaSchema = z.object({total: z.number()});
 
-  const PaginatedBucketDataOutputSchema = {
-    meta: z.object({total: z.number()}),
-    data: z.array(z.record(z.any()))
+  const BucketDocumentListOutputSchema = {
+    documents: z.array(z.record(z.any())),
+    meta: PaginationMetaSchema.optional()
   };
 
   const ExportBucketDataOutputSchema = {
@@ -245,7 +243,8 @@ export function buildOutputSchemas(systemKey: SystemKey) {
   };
 
   const UserListOutputSchema = {
-    users: z.array(z.object(UserOutputSchema).passthrough())
+    users: z.array(z.object(UserOutputSchema).passthrough()),
+    meta: PaginationMetaSchema.optional()
   };
 
   // ─── Storage ──────────────────────────────────────────────────────────────────
@@ -265,7 +264,8 @@ export function buildOutputSchemas(systemKey: SystemKey) {
   };
 
   const StorageObjectListOutputSchema = {
-    objects: z.array(z.object(StorageObjectOutputSchema).passthrough())
+    objects: z.array(z.object(StorageObjectOutputSchema).passthrough()),
+    meta: PaginationMetaSchema.optional()
   };
 
   // ─── Activity ─────────────────────────────────────────────────────────────────
@@ -319,7 +319,6 @@ export function buildOutputSchemas(systemKey: SystemKey) {
     BucketListOutputSchema,
     BucketDocumentOutputSchema,
     BucketDocumentListOutputSchema,
-    PaginatedBucketDataOutputSchema,
     ExportBucketDataOutputSchema,
     ImportBucketDataOutputSchema,
     EnvVarOutputSchema,
@@ -354,7 +353,6 @@ export const {
   BucketListOutputSchema,
   BucketDocumentOutputSchema,
   BucketDocumentListOutputSchema,
-  PaginatedBucketDataOutputSchema,
   ExportBucketDataOutputSchema,
   ImportBucketDataOutputSchema,
   EnvVarOutputSchema,

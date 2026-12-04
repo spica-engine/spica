@@ -114,6 +114,17 @@ describe("registerAuthTools", () => {
     });
   });
 
+  describe("list_users pagination", () => {
+    it("unwraps the {meta, data} response when paginate is true", async () => {
+      const users = [{_id: "u1", username: "a"}];
+      mockClient.get.mockResolvedValue({meta: {total: 1}, data: users});
+      const result = (await handlers["list_users"]({paginate: true})) as {
+        structuredContent: unknown;
+      };
+      expect(result.structuredContent).toEqual({users, meta: {total: 1}});
+    });
+  });
+
   describe("update_apikey", () => {
     it("calls PUT /passport/apikey/{id} with name and active", async () => {
       mockClient.put.mockResolvedValue({_id: "k1", name: "Updated Key", active: false});

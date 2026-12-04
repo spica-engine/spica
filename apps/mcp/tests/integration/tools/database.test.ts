@@ -93,6 +93,15 @@ describe("registerDatabaseTools", () => {
       );
     });
 
+    it("unwraps the {meta, data} response when paginate is true", async () => {
+      const docs = [{_id: "d1"}];
+      mockClient.get.mockResolvedValue({meta: {total: 5}, data: docs});
+      const result = (await handlers["list_bucket_data"]({bucketId: "b1", paginate: true})) as {
+        structuredContent: unknown;
+      };
+      expect(result.structuredContent).toEqual({documents: docs, meta: {total: 5}});
+    });
+
     it("sets accept-language header when language param is provided", async () => {
       mockClient.get.mockResolvedValue([]);
       await handlers["list_bucket_data"]({bucketId: "b1", language: "tr_TR"});
