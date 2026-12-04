@@ -26,6 +26,6 @@ export class DatabaseException extends BadRequestException {
 
 export class ForbiddenException extends HttpException {
   constructor(message: string) {
-    super({status: 401, message});
+    super({status: 403, message});
   }
 }

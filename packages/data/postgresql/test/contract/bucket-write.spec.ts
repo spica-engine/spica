@@ -350,7 +350,7 @@ contractSuite("bucket write: insert", engine => {
 
       await expect(
         writer.insert(bucket, {title: "other"}, {applyAcl: true, user})
-      ).rejects.toMatchObject({status: 401, message: "ACL rules has rejected this operation."});
+      ).rejects.toMatchObject({status: 403, message: "ACL rules has rejected this operation."});
       expect(await writer.store.find(bucket)).toEqual([]);
 
       await writer.insert(bucket, {title: "allowed"}, {applyAcl: true, user});
@@ -372,7 +372,7 @@ contractSuite("bucket write: insert", engine => {
           options,
           secrets
         )
-      ).rejects.toMatchObject({status: 401});
+      ).rejects.toMatchObject({status: 403});
 
       await writer.insert(
         bucket,
@@ -401,7 +401,7 @@ contractSuite("bucket write: insert", engine => {
 
       await expect(
         writer.insert(posts, {title: "p", author: bob[writer.keyField]}, options, secrets)
-      ).rejects.toMatchObject({status: 401});
+      ).rejects.toMatchObject({status: 403});
 
       const saved = plain(
         await writer.insert(posts, {title: "p", author: ann[writer.keyField]}, options, secrets)
@@ -434,7 +434,7 @@ contractSuite("bucket write: insert", engine => {
 
       await expect(
         writer.insert(posts, {title: "p", author: bob}, {applyAcl: true, user})
-      ).rejects.toMatchObject({status: 401});
+      ).rejects.toMatchObject({status: 403});
 
       const saved = plain(
         await writer.insert(posts, {title: "p", author: ann}, {applyAcl: true, user})
@@ -643,7 +643,7 @@ contractSuite("bucket write: replace and patch", engine => {
 
       await expect(
         writer.replace(guarded, {[writer.keyField]: key, title: "other"}, {applyAcl: true, user})
-      ).rejects.toMatchObject({status: 401});
+      ).rejects.toMatchObject({status: 403});
 
       expect((await writer.store.read(guarded, key)).title).toBe("allowed");
     });
@@ -732,7 +732,7 @@ contractSuite("bucket write: replace and patch", engine => {
           {title: "other"},
           {applyAcl: true, user}
         )
-      ).rejects.toMatchObject({status: 401});
+      ).rejects.toMatchObject({status: 403});
 
       expect((await writer.store.read(guarded, key)).title).toBe("allowed");
     });
@@ -813,7 +813,7 @@ contractSuite("bucket write: delete", engine => {
 
       await expect(
         writer.delete(guarded, String(key), {applyAcl: true, user})
-      ).rejects.toMatchObject({status: 401});
+      ).rejects.toMatchObject({status: 403});
 
       expect((await writer.store.read(guarded, key)).title).toBe("protected");
     });
@@ -842,7 +842,7 @@ contractSuite("bucket write: delete", engine => {
 
       await expect(
         writer.delete(posts, String(byBob), {applyAcl: true, user})
-      ).rejects.toMatchObject({status: 401});
+      ).rejects.toMatchObject({status: 403});
       expect((await writer.delete(posts, String(byAnn), {applyAcl: true, user})).title).toBe("a");
     });
   });

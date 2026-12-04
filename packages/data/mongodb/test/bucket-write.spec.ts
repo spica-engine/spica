@@ -109,7 +109,7 @@ describe("MongoBucketWriteFacade", () => {
           {applyAcl: true, user: {_id: "y"}},
           context()
         )
-      ).rejects.toMatchObject({status: 401, message: "ACL rules has rejected this operation."});
+      ).rejects.toMatchObject({status: 403, message: "ACL rules has rejected this operation."});
       expect(await documents()).toEqual([]);
 
       await facade.insert(
@@ -260,7 +260,7 @@ describe("MongoBucketWriteFacade", () => {
     const insert = (document: object) => facade.insert(bucket, document, options, ruleContext());
 
     const allowed = () => expect(documents()).resolves.toHaveLength(1);
-    const denied = {status: 401, message: "ACL rules has rejected this operation."};
+    const denied = {status: 403, message: "ACL rules has rejected this operation."};
 
     it("should evaluate a rule on the related document of a one-to-one relation", async () => {
       withRule("document.author.name == 'ann'");
