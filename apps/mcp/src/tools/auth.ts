@@ -4,6 +4,7 @@ import type {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import type {SpicaClient} from "../client";
 import type {ApiKey, Identity, PolicyBase} from "../types";
 import {buildOutputSchemas} from "../schemas/outputs";
+import {listStructuredContent} from "./pagination";
 
 // ── Resource primitive validators ─────────────────────────────────────────────
 // Plain resource id: no forward-slash, no asterisk, no whitespace
@@ -528,7 +529,7 @@ export function registerAuthTools(
       });
       return {
         content: [{type: "text" as const, text: JSON.stringify(data, null, 2)}],
-        structuredContent: {users: data}
+        structuredContent: listStructuredContent("users", data)
       };
     }
   );

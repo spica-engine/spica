@@ -6,6 +6,7 @@ import type {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import type {SpicaClient} from "../client";
 import {bucketHints, buildBucketPropertySchema} from "../schemas/bucket";
 import {buildOutputSchemas} from "../schemas/outputs";
+import {listStructuredContent} from "./pagination";
 
 // ── CSV helpers ───────────────────────────────────────────────────────────────
 
@@ -322,7 +323,7 @@ export function registerDatabaseTools(
       const data = await client.get(`/bucket/${bucketId}/data`, query, headers);
       return {
         content: [{type: "text" as const, text: JSON.stringify(data, null, 2)}],
-        structuredContent: {documents: data}
+        structuredContent: listStructuredContent("documents", data)
       };
     }
   );

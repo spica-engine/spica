@@ -4,6 +4,7 @@ import type {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import type {SpicaClient} from "../client";
 import type {StorageObject} from "../types";
 import {buildOutputSchemas} from "../schemas/outputs";
+import {listStructuredContent} from "./pagination";
 
 // ── Shared storage object field schema ────────────────────────────────────────────
 const StorageObjectInputBase = z.object({
@@ -46,7 +47,7 @@ export function registerStorageTools(
       });
       return {
         content: [{type: "text" as const, text: JSON.stringify(data, null, 2)}],
-        structuredContent: {objects: data}
+        structuredContent: listStructuredContent("objects", data)
       };
     }
   );

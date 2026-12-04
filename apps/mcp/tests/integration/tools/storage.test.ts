@@ -63,6 +63,17 @@ describe("registerStorageTools", () => {
     });
   });
 
+  describe("list_storage_objects pagination", () => {
+    it("unwraps the {meta, data} response when paginate is true", async () => {
+      const objects = [{_id: "s1", name: "file.txt"}];
+      mockClient.get.mockResolvedValue({meta: {total: 1}, data: objects});
+      const result = (await handlers["list_storage_objects"]({paginate: true})) as {
+        structuredContent: unknown;
+      };
+      expect(result.structuredContent).toEqual({objects, meta: {total: 1}});
+    });
+  });
+
   describe("insert_storage_object", () => {
     it("calls POST /storage with the object wrapped in an array", async () => {
       const stored = [{_id: "s1", name: "logo.png"}];
