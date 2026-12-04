@@ -12,7 +12,6 @@ function isPaginatedResponse(value: unknown): value is PaginatedResponse {
   );
 }
 
-// With paginate=true the API answers {meta, data} instead of a bare array.
 export function listStructuredContent(key: string, response: unknown): Record<string, unknown> {
   if (isPaginatedResponse(response)) {
     return {[key]: response.data, meta: response.meta};
