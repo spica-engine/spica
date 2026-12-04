@@ -150,8 +150,8 @@ Combine several requests into one round trip with the [batch endpoint](/platform
 | Status | When                                                                                     | Example message                                                                         |
 | ------ | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | `400`  | The document doesn't match the schema, or a unique index is violated.                    | `.slug must match pattern "^[a-z0-9-]+$"`                                               |
-| `401`  | The `Authorization` header is missing or invalid, or a write rule rejects the operation. | `No auth token`, `ACL rules has rejected this operation.`                               |
-| `403`  | A policy denies the operation.                                                           | `You do not have sufficient permissions to do bucket:data:index on resource <bucketId>` |
+| `401`  | The `Authorization` header is missing or invalid.                                        | `No auth token`                                                                         |
+| `403`  | A policy denies the operation, or a write rule rejects it.                               | `You do not have sufficient permissions to do bucket:data:index on resource <bucketId>`, `ACL rules has rejected this operation.` |
 | `404`  | The bucket or document doesn't exist.                                                    | `Could not find the schema with id <bucketId>`                                          |
 
 ## Engine differences

@@ -71,7 +71,7 @@ contractSuite("Expression Write Rule Type Construction", engine => {
         {name: "bob", password: "pass2", secret: "sec2", created: BOB_DATE},
         {Authorization: "USER test"}
       );
-      expect(res.statusCode).toBe(401);
+      expect(res.statusCode).toBe(403);
       expect(res.body.message).toBe("ACL rules has rejected this operation.");
     });
 
@@ -107,7 +107,7 @@ contractSuite("Expression Write Rule Type Construction", engine => {
         {name: "bob-updated", password: "pass2", secret: "sec2", created: BOB_DATE},
         {Authorization: "USER test"}
       );
-      expect(res.statusCode).toBe(401);
+      expect(res.statusCode).toBe(403);
     });
 
     it("should allow delete when document date matches the rule", async () => {
@@ -137,7 +137,7 @@ contractSuite("Expression Write Rule Type Construction", engine => {
       const res = await req.delete(`/bucket/${bucketId}/data/${docId}`, undefined, {
         Authorization: "USER test"
       });
-      expect(res.statusCode).toBe(401);
+      expect(res.statusCode).toBe(403);
     });
   });
 
@@ -165,7 +165,7 @@ contractSuite("Expression Write Rule Type Construction", engine => {
         {name: "bob", password: "pass_bob", secret: "sec2", created: BOB_DATE},
         {Authorization: "USER test"}
       );
-      expect(res.statusCode).toBe(401);
+      expect(res.statusCode).toBe(403);
       expect(res.body.message).toBe("ACL rules has rejected this operation.");
     });
 
@@ -200,7 +200,7 @@ contractSuite("Expression Write Rule Type Construction", engine => {
         {name: "alice-updated", password: "wrong_password", secret: "sec1", created: ALICE_DATE},
         {Authorization: "USER test"}
       );
-      expect(res.statusCode).toBe(401);
+      expect(res.statusCode).toBe(403);
     });
 
     it("should allow delete when document hash matches the rule", async () => {
@@ -230,7 +230,7 @@ contractSuite("Expression Write Rule Type Construction", engine => {
       const res = await req.delete(`/bucket/${bucketId}/data/${docId}`, undefined, {
         Authorization: "USER test"
       });
-      expect(res.statusCode).toBe(401);
+      expect(res.statusCode).toBe(403);
     });
   });
 
@@ -258,7 +258,7 @@ contractSuite("Expression Write Rule Type Construction", engine => {
         {name: "bob", password: "pass2", secret: "sec_bob", created: BOB_DATE},
         {Authorization: "USER test"}
       );
-      expect(res.statusCode).toBe(401);
+      expect(res.statusCode).toBe(403);
       expect(res.body.message).toBe("ACL rules has rejected this operation.");
     });
 
@@ -293,7 +293,7 @@ contractSuite("Expression Write Rule Type Construction", engine => {
         {name: "alice-updated", password: "pass1", secret: "wrong_secret", created: ALICE_DATE},
         {Authorization: "USER test"}
       );
-      expect(res.statusCode).toBe(401);
+      expect(res.statusCode).toBe(403);
     });
 
     it("should allow delete when document encrypted value matches the rule", async () => {
@@ -323,7 +323,7 @@ contractSuite("Expression Write Rule Type Construction", engine => {
       const res = await req.delete(`/bucket/${bucketId}/data/${docId}`, undefined, {
         Authorization: "USER test"
       });
-      expect(res.statusCode).toBe(401);
+      expect(res.statusCode).toBe(403);
     });
   });
 });
