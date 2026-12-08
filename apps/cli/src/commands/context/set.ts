@@ -4,8 +4,16 @@ import {context} from "../../context";
 
 export async function addContext({options}: ActionParameters) {
   const name = options.name as string;
-  const apikey = options.apikey as string;
+  const apikey = (options.apikey as string | undefined) || process.env.SPICA_APIKEY;
   const url = options.url as string;
+
+  if (!apikey) {
+    process.exitCode = 1;
+    console.error(
+      "Error: provide the API key with --apikey or the SPICA_APIKEY environment variable."
+    );
+    return;
+  }
 
   const rest = axios.create({
     baseURL: url,
@@ -41,6 +49,9 @@ export default function (program: Program): Command {
     .command("context set", "Set context")
     .option("--name <name>", "Name of the context.")
     .option("--url <url>", "Url of the API.", {required: true})
-    .option("-a <apikey>, --apikey <apikey>", "Authorize via an API Key.", {required: true})
+    .option(
+      "-a <apikey>, --apikey <apikey>",
+      "Authorize via an API Key. Defaults to the SPICA_APIKEY environment variable, which keeps the key out of the process list."
+    )
     .action(addContext);
 }

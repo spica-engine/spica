@@ -26,7 +26,9 @@ Context has been changed to "local".
 | -------------- | --------------------------------------------------------------------------------------------- |
 | `--name`       | Name of the context.                                                                          |
 | `--url`        | **Required.** Public URL of the API, including `/api` when the API is served under that path. |
-| `-a, --apikey` | **Required.** The API key.                                                                    |
+| `-a, --apikey` | The API key. If omitted, the `SPICA_APIKEY` environment variable is used.                     |
+
+Prefer the environment variable in scripts and CI. A key passed with `--apikey` is visible in the process list while the command runs, and a key in the environment is not.
 
 ## List and remove contexts
 
@@ -55,7 +57,7 @@ Contexts are saved in `~/.spicactx` as JSON, with the key in plain text:
 Keep that file private. In CI, create the context from secrets at the start of the job:
 
 ```bash
-spica context set --name ci --url "$SPICA_URL" --apikey "$SPICA_API_KEY"
+SPICA_APIKEY="$SPICA_API_KEY" spica context set --name ci --url "$SPICA_URL"
 spica context switch ci
 ```
 
