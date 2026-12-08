@@ -23,3 +23,4 @@ export {envVarModule} from "./modules/env-var";
 export {functionModule} from "./modules/function";
 export {policyModule} from "./modules/policy";
 export {secretModule} from "./modules/secret";
+export * from "./markdown";

@@ -84,6 +84,7 @@ All commands take an optional `[dir]`, the project directory (default: the curre
 | `--detailed`          | `false` |
 | `--detailed-exitcode` | `false` |
 | `--json`              | `false` |
+| `--format <format>`   | `text`  |
 | `--module <name>`     | All     |
 | `--concurrency <n>`   | `10`    |
 
@@ -92,6 +93,7 @@ All commands take an optional `[dir]`, the project directory (default: the curre
 | Option               | Default |
 | -------------------- | ------- |
 | `-y, --auto-approve` | `false` |
+| `--format <format>`  | `text`  |
 | `--detailed`         | `false` |
 | `--module <name>`    | All     |
 | `--concurrency <n>`  | `5`     |
@@ -105,6 +107,8 @@ All commands take an optional `[dir]`, the project directory (default: the curre
 | `--concurrency <n>` | `10`    |
 
 `--module` accepts `policy`, `bucket`, `env-var`, `secret` or `function`.
+
+`--format` accepts `text` or `markdown`. See [Exit codes and output formats](/cli/resources-as-code#exit-codes-and-output-formats).
 
 ### `spica env <key> <value>`
 

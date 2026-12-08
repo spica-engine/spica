@@ -709,3 +709,30 @@ describe("planExitCode", () => {
     expect(countChanges(planWith(1, 2, 3))).toBe(6);
   });
 });
+
+describe("renderPlan --json output", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("keeps the documented shape", async () => {
+    const log = jest.spyOn(console, "log").mockImplementation(() => {});
+    const locals: LocalResource[] = [
+      {slug: "new", data: {name: "new"}},
+      {slug: "same", data: {name: "same", v: 2}}
+    ];
+    const remotes: RemoteResource[] = [
+      {slug: "same", id: "1", data: {name: "same", v: 1}},
+      {slug: "old", id: "2", data: {name: "old"}}
+    ];
+    const plan = await buildPlan([makeMockModule("test", locals, remotes)], {} as any, "/tmp");
+    renderPlan(plan, {json: true});
+
+    expect(JSON.parse(log.mock.calls[0][0])).toEqual([
+      {
+        module: "test",
+        creates: [{slug: "new", summary: "new"}],
+        updates: [{slug: "same", summary: "same", changedFields: ["v"]}],
+        deletes: [{slug: "old", summary: "old"}]
+      }
+    ]);
+  });
+});
