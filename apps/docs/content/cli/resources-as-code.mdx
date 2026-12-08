@@ -110,6 +110,7 @@ Plan:  +2 to create   ~1 to update   -0 to delete
 | --------------------- | ---------------------------------------------------------------------------------------- |
 | `--detailed`          | Show unified diffs instead of field names.                                               |
 | `--json`              | Print the plan as JSON for scripts.                                                      |
+| `--format <format>`   | `text` (default) or `markdown`. Cannot be combined with `--json`.                        |
 | `--detailed-exitcode` | Exit with `0` when there are no changes, `1` on errors and `2` when changes are planned. |
 | `--module <name>`     | Limit to one module.                                                                     |
 | `--concurrency <n>`   | Parallel requests (default 10).                                                          |
@@ -123,6 +124,27 @@ The JSON plan lists creates, updates and deletes per module:
 <Callout type="danger" title="Deleting a folder deletes the resource">
 The folder is the desired state. A bucket, function or policy that exists on the instance but not in the folder appears as `-` in the plan and is **deleted** by `apply`, including all documents of a bucket. Always read the plan, and use `--module` when you only manage part of a project.
 </Callout>
+
+## Exit codes and output formats
+
+| Command | Exit code | Meaning                                                                                            |
+| ------- | --------- | -------------------------------------------------------------------------------------------------- |
+| `plan`  | `0`       | No changes. Also used when there are changes and `--detailed-exitcode` is not set.                 |
+| `plan`  | `1`       | The plan could not be built, or the options are invalid.                                           |
+| `plan`  | `2`       | Changes are planned. Only with `--detailed-exitcode`.                                              |
+| `apply` | `0`       | Nothing to apply, or every operation succeeded.                                                    |
+| `apply` | `1`       | Setup failed, an operation failed, `--abort-on-error` stopped the run, or you declined the prompt. |
+
+Output formats of `plan` and `apply`:
+
+- **Text** (default) is for terminals. Colors are removed with `--no-color` or the `NO_COLOR` environment variable.
+- **`--json`** (`plan` only) prints the array shown above. Its shape is stable.
+- **`--format markdown`** prints a Markdown document that you can post as it is, for example as a pull request comment. Only the document goes to stdout. Progress and warnings go to stderr, and the output never contains color codes. The plan puts the totals (`+x ~y -z`) first and lists the changes in a `diff` block, where `+` is a create, `!` an update and `-` a delete. `apply --format markdown` reports the result of the run, including every failure, and exits with `1` when something failed.
+
+```bash
+spica plan --format markdown --detailed > plan.md
+spica apply --format markdown --auto-approve > apply.md
+```
 
 ## Apply
 
@@ -141,13 +163,14 @@ Applying changes…
 ✓ Apply completed.  +2 created  ~1 updated  -0 deleted
 ```
 
-| Option               | Description                      |
-| -------------------- | -------------------------------- |
-| `-y, --auto-approve` | Apply without asking. Use in CI. |
-| `--module <name>`    | Limit to one module.             |
-| `--detailed`         | Show full diffs before applying. |
-| `--concurrency <n>`  | Parallel requests (default 5).   |
-| `--abort-on-error`   | Stop at the first failure.       |
+| Option               | Description                                                           |
+| -------------------- | --------------------------------------------------------------------- |
+| `-y, --auto-approve` | Apply without asking. Use in CI.                                      |
+| `--format <format>`  | `text` (default) or `markdown`. `markdown` requires `--auto-approve`. |
+| `--module <name>`    | Limit to one module.                                                  |
+| `--detailed`         | Show full diffs before applying.                                      |
+| `--concurrency <n>`  | Parallel requests (default 5).                                        |
+| `--abort-on-error`   | Stop at the first failure.                                            |
 
 After you create new resources, run `spica fetch` once. The server fills in defaults (such as `acl`, `icon` and `indexes`) and ids, and fetching them keeps the next plan clean.
 

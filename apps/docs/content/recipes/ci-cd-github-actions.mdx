@@ -34,7 +34,7 @@ The API keys need the full-access policies of the modules you manage: buckets, f
 
 ## Workflow
 
-````yaml title=".github/workflows/spica.yml"
+```yaml title=".github/workflows/spica.yml"
 name: Spica
 
 on:
@@ -65,10 +65,10 @@ jobs:
           SPICA_VALUE_STRIPE_KEY: ${{ secrets.STRIPE_KEY }}
         run: |
           set +e
-          spica plan --no-color --detailed --detailed-exitcode > plan.txt
+          spica plan --format markdown --detailed --detailed-exitcode > plan.md
           code=$?
           set -e
-          { echo '```diff'; cat plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cat plan.md >> "$GITHUB_STEP_SUMMARY"
           if [ "$code" -ne 0 ] && [ "$code" -ne 2 ]; then exit "$code"; fi
 
   deploy:
@@ -94,9 +94,9 @@ jobs:
         env:
           SPICA_VALUE_STRIPE_KEY: ${{ secrets.STRIPE_KEY }}
         run: spica apply --auto-approve --abort-on-error
-````
+```
 
-`spica plan --detailed-exitcode` exits with `2` when there are changes. The plan step above accepts `0` and `2` and fails on real errors, removes terminal color codes, and writes the plan to the job summary for reviewers.
+`spica plan --detailed-exitcode` exits with `2` when there are changes. The plan step above accepts `0` and `2` and fails on real errors. `--format markdown` prints a document without color codes, so the step writes it to the job summary as it is.
 
 ## Practices that keep deployments safe
 

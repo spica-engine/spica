@@ -9,8 +9,11 @@ import {
   renderPlan,
   DEFAULT_CONCURRENCY,
   MODULE_NAMES,
+  OUTPUT_FORMATS,
+  OutputFormat,
   PLAN_EXIT_CODE,
-  planExitCode
+  planExitCode,
+  renderPlanMarkdown
 } from "@spica-server/sync";
 import {cliReporter} from "./reporter";
 import {guard} from "../../guard";
@@ -21,6 +24,10 @@ async function plan({args, options}: ActionParameters) {
     guard.assert(rootDir);
     const detailed = !!options.detailed;
     const json = !!options.json;
+    const format = options.format as OutputFormat;
+    if (json && format === "markdown") {
+      throw new Error("--json and --format markdown cannot be used together.");
+    }
     const concurrency = options.concurrency as number;
     const moduleFilter = options.module
       ? (Array.isArray(options.module) ? options.module : [options.module]).map(String)
@@ -34,7 +41,11 @@ async function plan({args, options}: ActionParameters) {
       reporter: cliReporter,
       concurrency
     });
-    renderPlan(p, {detailed, json});
+    if (format === "markdown") {
+      process.stdout.write(renderPlanMarkdown(p, {detailed}));
+    } else {
+      renderPlan(p, {detailed, json});
+    }
 
     process.exitCode = options.detailedExitcode ? planExitCode(p) : PLAN_EXIT_CODE.NoChanges;
   } catch (err: unknown) {
@@ -57,6 +68,11 @@ export default function (program: Program): Command {
       {default: false}
     )
     .option("--json", "Output the plan as JSON (machine-readable).", {default: false})
+    .option(
+      "--format <format>",
+      "Output format: text (default) or markdown, ready to post as is. Progress goes to stderr.",
+      {default: "text", validator: OUTPUT_FORMATS}
+    )
     .option(
       "--detailed-exitcode",
       "Exit with 0 when there are no changes, 1 on error and 2 when changes are planned.",
