@@ -5,6 +5,7 @@ import {
   createConditionEvaluator,
   getConditionError
 } from "@spica-server/passport-guard";
+import {withId} from "@spica-server/data";
 import {PolicyResolver} from "@spica-server/interface-passport-guard";
 
 describe("statement conditions", () => {
@@ -22,7 +23,7 @@ describe("statement conditions", () => {
       method: "GET",
       ip: "10.0.0.5",
       strategyType: "USER",
-      user: {_id: "user1", policies: ["Testing"]},
+      user: withId({policies: ["Testing"]}, "user1"),
       ...overrides
     };
   }
@@ -175,7 +176,7 @@ describe("statement conditions", () => {
 
   describe("auth", () => {
     const user = {
-      _id: {toString: () => "abc123"},
+      ...withId({}, {toString: () => "abc123"} as any),
       username: "jane",
       email_verified_at: "2024-01-01",
       policies: ["Testing"],
