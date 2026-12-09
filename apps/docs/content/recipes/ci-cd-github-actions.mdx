@@ -32,7 +32,68 @@ Keep your project's resources in the repository (see [Resources as code](/cli/re
 
 The API keys need the full-access policies of the modules you manage: buckets, functions, policies, environment variables and secrets.
 
-## Workflow
+## Workflow with the action
+
+[`spica-engine/spica-ci-action`](https://github.com/spica-engine/spica-ci-action) installs the CLI, connects, runs `plan` or `apply`, and reports the result as one comment on the pull request, a commit status and the job summary. It works on the repository root, so keep the resource folders there.
+
+```yaml title=".github/workflows/spica.yml"
+name: Spica
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+  statuses: write
+
+jobs:
+  plan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: spica-engine/spica-ci-action@v1.0.0
+        env:
+          SPICA_URL: ${{ vars.SPICA_URL }}
+          SPICA_APIKEY: ${{ secrets.SPICA_API_KEY }}
+          SPICA_VALUE_STRIPE_KEY: ${{ secrets.STRIPE_KEY }}
+        with:
+          command: plan
+
+  deploy:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    strategy:
+      max-parallel: 1
+      matrix:
+        environment: [staging, production]
+    environment: ${{ matrix.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: spica-engine/spica-ci-action@<commit sha of the release>
+        env:
+          SPICA_URL: ${{ vars.SPICA_URL }}
+          SPICA_APIKEY: ${{ secrets.SPICA_API_KEY }}
+          SPICA_VALUE_STRIPE_KEY: ${{ secrets.STRIPE_KEY }}
+        with:
+          command: apply
+```
+
+- Set `SPICA_URL` and `SPICA_APIKEY` on the action's step, so no other step sees the key.
+- The apply job holds a key that can change your instance, so pin the action to a commit SHA there. Version tags such as `v1.0.0` can't be moved, and Dependabot can update the `uses:` line.
+- Pull requests from forks and Dependabot get no secrets. The action skips them with a notice. See the [action's README](https://github.com/spica-engine/spica-ci-action#readme) for the Dependabot setup.
+
+## Workflow without the action
 
 ```yaml title=".github/workflows/spica.yml"
 name: Spica
@@ -54,10 +115,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install -g @spica/cli@0.22.1
+      - run: npm install -g @spica/cli@0.23.2
       - name: Connect
+        env:
+          SPICA_APIKEY: ${{ secrets.SPICA_API_KEY }}
         run: |
-          spica context set --name ci --url "${{ vars.SPICA_URL }}" --apikey "${{ secrets.SPICA_API_KEY }}"
+          spica context set --name ci --url "${{ vars.SPICA_URL }}"
           spica context switch ci
       - name: Plan
         working-directory: spica
@@ -84,10 +147,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install -g @spica/cli@0.22.1
+      - run: npm install -g @spica/cli@0.23.2
       - name: Connect
+        env:
+          SPICA_APIKEY: ${{ secrets.SPICA_API_KEY }}
         run: |
-          spica context set --name ci --url "${{ vars.SPICA_URL }}" --apikey "${{ secrets.SPICA_API_KEY }}"
+          spica context set --name ci --url "${{ vars.SPICA_URL }}"
           spica context switch ci
       - name: Apply
         working-directory: spica
@@ -102,6 +167,7 @@ jobs:
 
 - **Review deletions.** A resource missing from the folder is deleted on apply, together with a bucket's documents. Treat `-` lines in the plan as red flags.
 - **Pin versions.** Use the same CLI version as your instances.
+- **Keep the key out of the command line.** `spica context set` reads the key from `SPICA_APIKEY`, so it doesn't show up in the process list.
 - **Protect production.** Require reviewers on the `production` environment, so `apply` waits for approval after staging succeeded.
 - **One source of truth.** Don't edit managed resources in the production panel. Changes made there are overwritten by the next apply, or show up in the next plan.
 - **Values outside git.** Pass secret values through `SPICA_VALUE_*` variables and never commit `.spica/`.
