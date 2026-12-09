@@ -1,4 +1,4 @@
-import {Mode} from "@spica-server/interface-bucket-expression";
+import {Mode} from "@spica-server/interface-expression";
 import {assertListAfterIn} from "./ast.js";
 import * as func from "./func.js";
 

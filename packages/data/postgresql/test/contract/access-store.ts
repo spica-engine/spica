@@ -5,7 +5,7 @@
  * through BUCKET_WRITE into buckets that are stored next to those tables.
  */
 import {Test, TestingModule} from "@nestjs/testing";
-import {aggregate} from "@spica-server/bucket-expression";
+import {aggregate} from "@spica-server/expression";
 import {
   applyVisibility,
   buckets,

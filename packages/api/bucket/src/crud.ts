@@ -4,7 +4,7 @@ import {findRelations} from "@spica-server/bucket-common";
 import {BucketService, bucketIds} from "@spica-server/bucket-services";
 import {CollectionQueryFacade, Id, ResourceFilterSpec} from "@spica-server/interface-data";
 import {HistoryRepository} from "@spica-server/interface-bucket-history";
-import * as expression from "@spica-server/bucket-expression";
+import * as expression from "@spica-server/expression";
 import {BadRequestException, NotFoundException} from "@nestjs/common";
 import {Bucket, BucketDataRepository, BucketRuleValidator} from "@spica-server/interface-bucket";
 import {idOf, stripId, assignId} from "@spica-server/data";

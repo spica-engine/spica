@@ -7,13 +7,13 @@
   "include": ["src/**/*.ts", "index.ts"],
   "references": [
     {
+      "path": "../../../interface/expression"
+    },
+    {
       "path": "../../../interface/data"
     },
     {
       "path": "../../../interface/core"
-    },
-    {
-      "path": "../../../interface/bucket/expression"
     },
     {
       "path": "../../../interface/bucket/common"
@@ -26,6 +26,9 @@
     },
     {
       "path": "../../../filter"
+    },
+    {
+      "path": "../../../expression"
     },
     {
       "path": "../../../data"
@@ -47,9 +50,6 @@
     },
     {
       "path": "../services"
-    },
-    {
-      "path": "../expression"
     },
     {
       "path": "../cache"

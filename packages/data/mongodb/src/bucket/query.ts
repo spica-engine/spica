@@ -1,5 +1,5 @@
 import {Inject, Injectable} from "@nestjs/common";
-import * as expression from "@spica-server/bucket-expression";
+import * as expression from "@spica-server/expression";
 import {
   ACLSyntaxException,
   buildExpressionReplacers,

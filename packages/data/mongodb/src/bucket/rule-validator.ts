@@ -1,5 +1,5 @@
 import {Injectable} from "@nestjs/common";
-import * as expression from "@spica-server/bucket-expression";
+import * as expression from "@spica-server/expression";
 import {Bucket, BucketRuleValidator} from "@spica-server/interface-bucket";
 
 @Injectable()

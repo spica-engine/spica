@@ -115,7 +115,7 @@
       "path": "../../core/differ"
     },
     {
-      "path": "../../api/bucket/expression"
+      "path": "../../expression"
     },
     {
       "path": "../../api/bucket/common"

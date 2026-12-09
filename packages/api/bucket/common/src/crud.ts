@@ -1,4 +1,4 @@
-import * as expression from "@spica-server/bucket-expression";
+import * as expression from "@spica-server/expression";
 import {assignId, idOf} from "@spica-server/data";
 
 export function applyFieldLevelAcl(

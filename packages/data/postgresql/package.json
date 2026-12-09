@@ -11,12 +11,12 @@
   },
   "dependencies": {
     "@nestjs/common": "^11.2.12",
-    "@spica-server/bucket-expression": "workspace:*",
     "@spica-server/core-differ": "workspace:*",
     "@spica-server/core-encryption": "workspace:*",
     "@spica-server/core-patch": "workspace:*",
     "@spica-server/data": "workspace:*",
     "@spica-server/data-postgresql-orm": "workspace:*",
+    "@spica-server/expression": "workspace:*",
     "@spica-server/interface-activity": "workspace:*",
     "@spica-server/interface-asset": "workspace:*",
     "@spica-server/interface-bucket": "workspace:*",

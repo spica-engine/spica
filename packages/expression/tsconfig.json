@@ -1,5 +1,5 @@
 {
-  "extends": "../../../../tsconfig.base.json",
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "rootDir": ".",
     "outDir": "dist"
@@ -10,10 +10,10 @@
   ],
   "references": [
     {
-      "path": "../../../interface/bucket/expression"
+      "path": "../interface/expression"
     },
     {
-      "path": "../../../database"
+      "path": "../database"
     }
   ]
 }

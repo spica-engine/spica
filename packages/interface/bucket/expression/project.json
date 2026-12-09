@@ -1,5 +1,0 @@
-{
-  "name": "interface/bucket/expression",
-  "sourceRoot": "packages/interface/bucket/expression/src",
-  "projectType": "library"
-}

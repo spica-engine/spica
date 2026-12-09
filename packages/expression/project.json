@@ -1,6 +1,6 @@
 {
-  "name": "api/bucket/expression",
-  "sourceRoot": "packages/api/bucket/expression/src",
+  "name": "expression",
+  "sourceRoot": "packages/expression/src",
   "projectType": "library",
   "targets": {
     "build": {

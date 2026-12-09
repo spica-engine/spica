@@ -1,4 +1,4 @@
-import * as expression from "@spica-server/bucket-expression";
+import * as expression from "@spica-server/expression";
 import {Bucket, BucketDocument} from "@spica-server/interface-bucket";
 import {
   BucketQueryFacade,
