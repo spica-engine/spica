@@ -11,6 +11,7 @@ export interface PolicyStatement {
     include: string[];
     exclude: string[];
   };
+  condition?: string;
 }
 
 export interface DisplayedAction {
@@ -24,6 +25,18 @@ export interface DisplayedAction {
 export interface DisplayedStatement {
   module: string;
   actions: DisplayedAction[];
+}
+
+export function splitConditionalStatements(statements: PolicyStatement[]): {
+  unconditional: PolicyStatement[];
+  conditional: PolicyStatement[];
+} {
+  const unconditional: PolicyStatement[] = [];
+  const conditional: PolicyStatement[] = [];
+  statements.forEach((statement) =>
+    (statement.condition ? conditional : unconditional).push(statement)
+  );
+  return {unconditional, conditional};
 }
 
 export function groupStatements(flatStatements: PolicyStatement[]): DisplayedStatement[] {
