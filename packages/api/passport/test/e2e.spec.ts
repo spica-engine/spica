@@ -204,7 +204,8 @@ contractSuite("E2E Tests", engine => {
           },
           passwordHistoryLimit: 2,
           userRealtime: false,
-          providerEncryptionSecret: "3fe2e8060da06c70906096b43db6de11"
+          providerEncryptionSecret: "3fe2e8060da06c70906096b43db6de11",
+          providerHashSecret: "a1b2c3d4e5f60718293a4b5c6d7e8f90"
         },
         identityOptions: {
           expiresIn: EXPIRES_IN,
@@ -1067,7 +1068,7 @@ contractSuite("E2E Tests", engine => {
 
         it("should request profile scope", async () => {
           const {body: strategy} = await req.get(`/passport/user/strategy/${strategyId}/url`);
-          expect(parseUrl(strategy.url).params.scope).toEqual("email profile");
+          expect(decodeURIComponent(parseUrl(strategy.url).params.scope)).toEqual("email profile");
         });
 
         it("should store profile as attributes and keep the id as username", async () => {
@@ -1075,11 +1076,28 @@ contractSuite("E2E Tests", engine => {
 
           const user = await getUser("108234567890");
           expect(user.attributes).toEqual({name: "Jane Doe", email: "jane@gmail.com"});
-          expect(user.email).toBeUndefined();
 
           const payload = await getTokenPayload(userToken);
           expect(payload.username).toEqual("108234567890");
           expect(payload.attributes).toEqual({name: "Jane Doe", email: "jane@gmail.com"});
+        });
+
+        it("should store the email as verified when Google verified it", async () => {
+          await loginWithGoogle();
+
+          const user = await getUser("108234567890");
+          expect(user.email).toEqual("jane@gmail.com");
+          expect(user.email_verified_at).toBeDefined();
+        });
+
+        it("should not store an email that Google did not verify", async () => {
+          googleProfile = {...googleProfile, verified_email: false};
+
+          await loginWithGoogle();
+
+          const user = await getUser("108234567890");
+          expect(user.email).toBeUndefined();
+          expect(user.email_verified_at).toBeUndefined();
         });
 
         it("should update attributes on next login while preserving the ones not received", async () => {

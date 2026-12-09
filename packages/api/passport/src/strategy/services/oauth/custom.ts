@@ -1,10 +1,11 @@
-import {Inject, Injectable} from "@nestjs/common";
+import {Inject, Injectable, Logger} from "@nestjs/common";
 import {ids, idOf} from "@spica-server/data";
 import {
   IncomingCustomOAuth,
   IncomingOAuthPreset,
   OAuthRequestDetails,
   OAuthStrategy,
+  VerifiedEmailOptions,
   OAuthStrategyService,
   Strategy,
   PassportOptions,
@@ -17,8 +18,27 @@ import {v4 as uuidv4} from "uuid";
 
 const STRATEGY_COLLECTION = "strategy";
 
+export function pickVerifiedEmail(
+  data: unknown,
+  options: VerifiedEmailOptions
+): string | undefined {
+  const isTrue = (value: unknown) => value === true || value === "true";
+  const entries = (Array.isArray(data) ? data : [data]).filter(
+    entry => entry && typeof entry == "object" && typeof entry[options.address] == "string"
+  );
+  const verified = entries.filter(entry => isTrue(entry[options.verified]));
+  const chosen = verified.find(entry => isTrue(entry.primary)) ?? verified[0];
+  return chosen?.[options.address];
+}
+
+// Stored params may already contain percent-escapes, so only unsafe characters are encoded.
+export function encodeQueryValue(value: unknown) {
+  return encodeURI(String(value)).replace(/%25([0-9a-f]{2})/gi, "%$1");
+}
+
 @Injectable()
 export class CustomOAuthService implements OAuthStrategyService {
+  private readonly logger = new Logger(CustomOAuthService.name);
   readonly type = "oauth";
 
   protected _idp = "custom";
@@ -45,15 +65,43 @@ export class CustomOAuthService implements OAuthStrategyService {
     return tokenResponse;
   }
 
-  getIdentifier(strategy: OAuthStrategy, tokenResponse) {
+  async getIdentifier(strategy: OAuthStrategy, tokenResponse) {
     strategy.options.identifier.headers = {
       ...(strategy.options.identifier.headers || {}),
       Authorization: `Bearer ${tokenResponse.access_token}`
     };
 
-    return this.sendRequest(strategy.options.identifier).then(user => {
-      return {user, attributes: this.pickAttributes(strategy, user)};
-    });
+    const user = await this.sendRequest(strategy.options.identifier);
+    const email = await this.getVerifiedEmail(strategy, tokenResponse, user);
+
+    return {user, attributes: this.pickAttributes(strategy, user), ...(email ? {email} : {})};
+  }
+
+  private async getVerifiedEmail(
+    strategy: OAuthStrategy,
+    tokenResponse,
+    user: unknown
+  ): Promise<string | undefined> {
+    const options = strategy.options.verified_email;
+    if (!options) {
+      return undefined;
+    }
+
+    try {
+      const data = options.request
+        ? await this.sendRequest({
+            ...options.request,
+            headers: {
+              ...(options.request.headers || {}),
+              Authorization: `Bearer ${tokenResponse.access_token}`
+            }
+          })
+        : user;
+      return pickVerifiedEmail(data, options);
+    } catch (error) {
+      this.logger.warn(`Could not read the verified email: ${error?.message ?? error}`);
+      return undefined;
+    }
   }
 
   protected getAttributeMapping(strategy: OAuthStrategy): Record<string, string> {
@@ -83,7 +131,7 @@ export class CustomOAuthService implements OAuthStrategyService {
     const params = [];
 
     for (const [param, value] of Object.entries(strategy.options.code.params)) {
-      params.push(`${param}=${value}`);
+      params.push(`${param}=${encodeQueryValue(value)}`);
     }
 
     const state = uuidv4();

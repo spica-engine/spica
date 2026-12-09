@@ -33,6 +33,8 @@ curl -X POST https://api.example.com/api/passport/strategy \
 
 `okta` and `auth0` also need `domain`, the domain of your tenant.
 
+The presets ask for `email profile` (`google`), `openid profile email` (`okta`, `auth0`) and `user:email` (`github`). Set `options.scope` to request something else.
+
 In your provider's console, register this redirect URI:
 
 ```text
@@ -112,14 +114,35 @@ Describe each step of the OAuth flow:
 }
 ```
 
-| Field          | Description                                                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `code`         | Where users authorize. Spica adds `redirect_uri` and `state`.                                                       |
-| `access_token` | Where the code is exchanged for an access token.                                                                    |
-| `identifier`   | Where user information is fetched with the access token.                                                            |
-| `attributes`   | Maps user attributes to top-level fields of the user information response. They are stored, encrypted, on the user. |
+| Field            | Description                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `code`           | Where users authorize. Spica adds `redirect_uri` and `state`.                                                       |
+| `access_token`   | Where the code is exchanged for an access token.                                                                    |
+| `identifier`     | Where user information is fetched with the access token.                                                            |
+| `attributes`     | Maps user attributes to top-level fields of the user information response. They are stored, encrypted, on the user. |
+| `verified_email` | Marks the user's email as verified when the provider says it is. See [Verified email](#verified-email).             |
 
 Each step accepts `base_url`, `params`, `headers` and `method` (`get` or `post`).
+
+### Verified email
+
+Providers know whether a user's address is verified. With `verified_email`, Spica stores the address as the user's `email` and sets `email_verified_at` on login, so the user doesn't have to confirm it with a code.
+
+```json
+"verified_email": {"address": "email", "verified": "email_verified"}
+```
+
+| Field      | Description                                                                                                                               |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `address`  | Field with the address.                                                                                                                   |
+| `verified` | Field that must be `true`. Anything else, or a missing field, is treated as unverified.                                                   |
+| `request`  | Optional. A request, in the same form as the steps above, that returns the addresses. Spica sends the access token like for `identifier`. |
+
+By default the fields are read from the `identifier` response. When `request` returns a list, Spica uses the first verified entry and prefers the one with `primary: true`.
+
+Spica only fills the email of a user that has none yet. It never replaces an address the user confirmed, and it skips an address that another user already verified. If the request fails, the login still succeeds without an email.
+
+The `google` and `github` presets set this up for new strategies: Google uses `verified_email` from its user information, GitHub reads `/user/emails` with the `user:email` scope. Strategies created earlier keep their current behavior.
 
 ## SAML for identities
 

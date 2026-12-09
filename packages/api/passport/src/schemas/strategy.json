@@ -81,6 +81,25 @@
             "description": "Maps user attribute names to the top-level fields of the user information response. Nested fields are not supported.",
             "propertyNames": {"pattern": "^[^.$][^.]*$"},
             "additionalProperties": {"type": "string", "minLength": 1}
+          },
+          "verified_email": {
+            "type": "object",
+            "title": "Verified email",
+            "description": "Marks the user's email as verified when the provider says it is. The address is read from the user information response, or from the response of the optional request. A list response uses the first entry whose verified field is true, preferring the one marked primary.",
+            "properties": {
+              "request": {
+                "$ref": "#/definitions/requestDetails",
+                "title": "Optional request that returns the email addresses"
+              },
+              "address": {"type": "string", "minLength": 1, "title": "Field with the address"},
+              "verified": {
+                "type": "string",
+                "minLength": 1,
+                "title": "Field that is true when the provider verified the address"
+              }
+            },
+            "required": ["address", "verified"],
+            "additionalProperties": false
           }
         },
         "required": ["code", "access_token", "identifier"],
@@ -100,6 +119,10 @@
           "domain": {
             "type": "string",
             "title": "Custom domain obtained from the identity provider"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scopes to request instead of the preset's default"
           }
         },
         "required": ["client_id", "client_secret"],

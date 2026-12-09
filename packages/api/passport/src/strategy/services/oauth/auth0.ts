@@ -20,7 +20,7 @@ export class Auth0OAuthService extends CustomOAuthService {
             client_id: strategy.options.client_id,
             response_type: "code",
             response_mode: "query",
-            scope: "openid profile email"
+            scope: strategy.options.scope ?? "openid profile email"
           },
           headers: {},
           method: "get"
