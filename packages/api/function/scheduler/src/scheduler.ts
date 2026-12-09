@@ -473,6 +473,11 @@ export class Scheduler implements OnModuleInit, OnModuleDestroy {
       const worker = this.workers.get(workerId);
       worker?.onComplete();
 
+      if (worker?.isIdle()) {
+        clearTimeout(this.timeouts.get(workerId));
+        this.timeouts.delete(workerId);
+      }
+
       const routers = this.logRouters.get(workerId);
       if (routers) {
         routers.stdout.unregister(id);

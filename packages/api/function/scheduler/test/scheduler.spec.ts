@@ -526,6 +526,16 @@ contractSuite("Scheduler", engine => {
       expect(scheduler.eventToWorker.has("ev1")).toBe(false);
     });
 
+    it("complete() clears the worker's timeout once its last event finished", () => {
+      enqueueOne("ev1");
+      const [workerId] = findWorkerFromEventId("1");
+      expect(scheduler.timeouts.has(workerId)).toBe(true);
+
+      scheduler.complete("ev1", true);
+
+      expect(scheduler.timeouts.has(workerId)).toBe(false);
+    });
+
     it("lostWorker() clears the worker's timeout, event mappings and log routers", () => {
       enqueueOne("ev1");
       const [workerId] = findWorkerFromEventId("1");
