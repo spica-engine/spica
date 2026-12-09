@@ -34,7 +34,7 @@ export class IdentityStrategy extends PassportStrategy(Strategy, "identity") {
     const jwtDeactivationTimestamp =
       typeof deactivateJwtsBefore === "number" ? deactivateJwtsBefore : 0;
 
-    if (iat < Math.floor(jwtDeactivationTimestamp)) {
+    if (iat < jwtDeactivationTimestamp) {
       throw new Error("Invalid JWT");
     }
 
