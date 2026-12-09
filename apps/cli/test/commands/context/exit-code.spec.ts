@@ -43,6 +43,68 @@ describe("context exit codes", () => {
       expect(process.exitCode).toBeUndefined();
     });
 
+    describe("api key source", () => {
+      const original = process.env.SPICA_APIKEY;
+      let get: jest.Mock;
+
+      beforeEach(() => {
+        get = jest.fn().mockResolvedValue({});
+        jest.spyOn(axios, "create").mockReturnValue({get} as any);
+      });
+
+      afterEach(() => {
+        if (original === undefined) delete process.env.SPICA_APIKEY;
+        else process.env.SPICA_APIKEY = original;
+      });
+
+      const withoutKey = {
+        options: {name: "ci", url: "http://localhost"}
+      } as unknown as ActionParameters;
+
+      it("reads the api key from SPICA_APIKEY when --apikey is not given", async () => {
+        process.env.SPICA_APIKEY = "env-key";
+
+        await addContext(withoutKey);
+
+        expect(axios.create).toHaveBeenCalledWith(
+          expect.objectContaining({headers: {Authorization: "APIKEY env-key"}})
+        );
+        expect(contextSet).toHaveBeenCalledWith("ci", {
+          url: "http://localhost",
+          authorization: "APIKEY env-key"
+        });
+        expect(process.exitCode).toBeUndefined();
+      });
+
+      it("prefers --apikey over SPICA_APIKEY", async () => {
+        process.env.SPICA_APIKEY = "env-key";
+
+        await addContext(setParams);
+
+        expect(contextSet).toHaveBeenCalledWith("ci", {
+          url: "http://localhost",
+          authorization: "APIKEY key"
+        });
+      });
+
+      it.each([
+        ["unset", undefined],
+        ["empty", ""]
+      ])(
+        "exits 1 without calling the server when --apikey is missing and SPICA_APIKEY is %s",
+        async (_, value) => {
+          if (value === undefined) delete process.env.SPICA_APIKEY;
+          else process.env.SPICA_APIKEY = value;
+
+          await addContext(withoutKey);
+
+          expect(get).not.toHaveBeenCalled();
+          expect(contextSet).not.toHaveBeenCalled();
+          expect(process.exitCode).toBe(1);
+        }
+      );
+    });
+
     it.each([
       ["a server error", {response: {statusText: "Unauthorized", data: {message: "bad key"}}}],
       ["a connection error", {request: {}, code: "ECONNREFUSED", message: "refused"}],
