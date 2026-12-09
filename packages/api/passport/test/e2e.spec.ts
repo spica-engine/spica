@@ -1067,7 +1067,7 @@ contractSuite("E2E Tests", engine => {
 
         it("should request profile scope", async () => {
           const {body: strategy} = await req.get(`/passport/user/strategy/${strategyId}/url`);
-          expect(parseUrl(strategy.url).params.scope).toEqual("email profile");
+          expect(decodeURIComponent(parseUrl(strategy.url).params.scope)).toEqual("email profile");
         });
 
         it("should store profile as attributes and keep the id as username", async () => {
