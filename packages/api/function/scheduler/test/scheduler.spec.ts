@@ -340,7 +340,35 @@ contractSuite("Scheduler", engine => {
 
     expect(kill).toHaveBeenCalledTimes(1);
     expect(write).toHaveBeenCalledWith(
-      "60 seconds timeout value has been reached for function 'default'. The worker is being shut down."
+      "Function 'default' did not finish within 60 seconds. The worker is being shut down."
+    );
+  });
+
+  it("should say the worker was idle when the event finished before the timeout", () => {
+    const [[id, worker]] = freeWorkers();
+    const kill = jest.spyOn(worker, "kill");
+
+    const stream = new PassThrough();
+    jest.spyOn(scheduler["outputs"][0], "create").mockReturnValue([stream, stream]);
+
+    const write = jest.spyOn(stream, "write");
+
+    const ev = new event.Event({
+      target: new event.Target({
+        cwd: meta.cwd,
+        handler: "default",
+        context: new event.SchedulingContext({env: [], timeout: 10})
+      }),
+      type: -1 as any
+    });
+    scheduler.enqueue(ev);
+    scheduler.complete(ev.id, true);
+
+    jest.advanceTimersByTime(10 * 1000);
+
+    expect(kill).toHaveBeenCalledTimes(1);
+    expect(write).toHaveBeenCalledWith(
+      "Worker for function 'default' was idle for 10 seconds and is being shut down."
     );
   });
 
@@ -370,7 +398,7 @@ contractSuite("Scheduler", engine => {
 
     expect(kill).toHaveBeenCalledTimes(1);
     expect(write).toHaveBeenCalledWith(
-      "10 seconds timeout value has been reached for function 'default'. The worker is being shut down."
+      "Function 'default' did not finish within 10 seconds. The worker is being shut down."
     );
   });
 

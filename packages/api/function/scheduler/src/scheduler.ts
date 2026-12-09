@@ -404,14 +404,15 @@ export class Scheduler implements OnModuleInit, OnModuleDestroy {
 
       const timeoutInMs = Math.min(this.options.timeout, event.target.context.timeout) * 1000;
 
-      const msg = `${timeoutInMs / 1000} seconds timeout value has been reached for function '${
-        event.target.handler
-      }'. The worker is being shut down.`;
-
-      const timeoutMsg = this.options.logger ? generateLog(msg, LogLevels.INFO) : msg;
+      const seconds = timeoutInMs / 1000;
+      const handler = event.target.handler;
       const channels = pairs.map(([stdout, stderr]) => (this.options.logger ? stdout : stderr));
 
       const timeoutFn = () => {
+        const msg = worker.isIdle()
+          ? `Worker for function '${handler}' was idle for ${seconds} seconds and is being shut down.`
+          : `Function '${handler}' did not finish within ${seconds} seconds. The worker is being shut down.`;
+        const timeoutMsg = this.options.logger ? generateLog(msg, LogLevels.INFO) : msg;
         worker.markAsTimeouted();
         for (const channel of channels) {
           if (channel.writable) {
