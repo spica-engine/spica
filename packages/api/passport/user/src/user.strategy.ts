@@ -7,13 +7,14 @@ import {
   USER_REPOSITORY,
   UserRepository
 } from "@spica-server/interface-passport-user";
-import {checkUserBan} from "./ban.js";
+import {UserService} from "./user.service.js";
 
 @Injectable()
 export class UserStrategy extends PassportStrategy(Strategy, "user") {
   constructor(
     @Inject(USER_REPOSITORY) private users: UserRepository,
-    @Inject(USER_OPTIONS) options: UserOptions
+    @Inject(USER_OPTIONS) options: UserOptions,
+    private userService: UserService
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderWithScheme("USER"),
@@ -39,7 +40,7 @@ export class UserStrategy extends PassportStrategy(Strategy, "user") {
       throw new Error("Invalid JWT");
     }
 
-    checkUserBan(user);
+    this.userService.checkUserBan(user);
 
     return user;
   }

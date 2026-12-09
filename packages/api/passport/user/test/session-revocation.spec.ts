@@ -85,7 +85,8 @@ describe("session revocation", () => {
     const strategy = (user: object) =>
       new UserStrategy(
         {findByUsername: jest.fn().mockResolvedValue({username: "u", ...user})} as any,
-        {secretOrKey: "secret"} as any
+        {secretOrKey: "secret"} as any,
+        new UserService({} as any, {} as any, {} as any, {} as any, {} as any, {} as any)
       );
     const request = {header: {username: "u"}, payload: {iat: Math.floor(now / 1000)}};
 
