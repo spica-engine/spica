@@ -10,6 +10,9 @@
       "path": "../../../interface/passport/guard"
     },
     {
+      "path": "../../../expression"
+    },
+    {
       "path": "../../../data"
     },
     {

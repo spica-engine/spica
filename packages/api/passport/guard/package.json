@@ -13,6 +13,7 @@
     "@nestjs/common": "^11.2.12",
     "@nestjs/passport": "^11.0.5",
     "@spica-server/data": "workspace:*",
+    "@spica-server/expression": "workspace:*",
     "@spica-server/interface-passport-guard": "workspace:*",
     "matcher": "^5.0.0",
     "passport": "^0.7.0",

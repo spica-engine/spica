@@ -28,11 +28,12 @@ A policy is a named list of statements. Every statement allows one **action** in
 
 ## Statements
 
-| Field      | Description                                                                                               |
-| ---------- | --------------------------------------------------------------------------------------------------------- |
-| `action`   | The operation, such as `bucket:data:index`.                                                               |
-| `module`   | The module the action belongs to, such as `bucket:data`.                                                  |
-| `resource` | Optional. `include` and `exclude` lists of resource ids. Leave it out for actions that have no resources. |
+| Field       | Description                                                                                               |
+| ----------- | --------------------------------------------------------------------------------------------------------- |
+| `action`    | The operation, such as `bucket:data:index`.                                                               |
+| `module`    | The module the action belongs to, such as `bucket:data`.                                                  |
+| `resource`  | Optional. `include` and `exclude` lists of resource ids. Leave it out for actions that have no resources. |
+| `condition` | Optional. An [expression](#conditions) that must be true for the statement to apply.                      |
 
 ### Resources
 
@@ -45,6 +46,49 @@ A policy is a named list of statements. Every statement allows one **action** in
 ```
 
 A statement whose resource doesn't fit the action's format makes requests fail with `409` and a message such as `Policy "Blog Reader" contains a statement [0] whose resource does not match the resource definition. Expected 1 arguments.`
+
+## Conditions
+
+A statement can have a `condition`. The condition is evaluated on every request. When it is true the statement works as usual. When it is anything else, the statement is ignored, as if it were not in the policy.
+
+```json
+{
+  "action": "bucket:data:index",
+  "module": "bucket:data",
+  "resource": {"include": ["*"], "exclude": []},
+  "condition": "startsWith(request.ip, \"203.0.113.\")"
+}
+```
+
+Conditions apply to identities, users and API keys, on every endpoint that checks policies, including realtime connections.
+
+### Variables
+
+| Variable         | Contents                                                                                 |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| `request.ip`     | The client address as seen by the API. IPv4 clients are always written as `203.0.113.7`. |
+| `request.method` | The HTTP method, such as `GET`.                                                          |
+| `request.time`   | The time of the request in UTC. Use `unixTime(request.time)` to get seconds since 1970.  |
+| `principal.kind` | `identity`, `user` or `apikey`.                                                          |
+| `principal.id`   | The id of the identity, user or API key.                                                 |
+
+Conditions use the same language as [bucket rules](/buckets/rules#available-variables) and [expression filters](/buckets/querying#expression-filters), including `in`, `startsWith`, `contains`, `regex` and `some`.
+
+### How conditions are evaluated
+
+- Only `true` applies the statement. `false`, a value that is not a boolean, a field that does not exist and an expression that fails to run all leave the statement ignored.
+- A condition only narrows the statement it is written on. It does not deny anything. If another policy of the same caller allows the action without a condition, the action is allowed.
+- A policy with a condition that has a syntax error, calls a function incorrectly or uses a variable that does not exist is rejected with `400` when you save it.
+- The same action can appear several times in a policy when the conditions differ. Two statements with the same action and the same condition are rejected.
+- Built-in policies can't be changed, so they have no conditions. Create your own policy to restrict an action.
+
+<Callout type="warning" title="Set --trust-proxy before you rely on request.ip">
+`request.ip` follows the [`--trust-proxy`](/self-hosting/configuration) option, which is `true` by default. In that mode the API takes the first address of the `X-Forwarded-For` header, and a client can send that header itself. Behind a reverse proxy, set `--trust-proxy` to the number of proxies in front of the API so that the address your proxy added is used. An IP condition on an API that is reachable without a proxy can't be trusted at all.
+</Callout>
+
+<Callout type="note" title="Panel">
+The panel's policy editor does not show conditions yet, and saving a policy from it removes them. Manage policies that have conditions with the API, the [CLI](/cli/resources-as-code) or the MCP server.
+</Callout>
 
 ## Actions by module
 
@@ -160,6 +204,69 @@ For HTTP triggers with `authorize: true`:
   "description": "Create orders",
   "statement": [
     {"action": "function:invoke", "module": "function:invoke", "resource": {"include": ["<functionId>/createOrder"], "exclude": []}}
+  ]
+}
+```
+
+### Example: office network only
+
+Lets a support identity read users only from the office network:
+
+```json
+{
+  "name": "Support From Office",
+  "description": "Read users from the office network",
+  "statement": [
+    {
+      "action": "passport:user:index",
+      "module": "passport:user",
+      "resource": {"include": ["*"], "exclude": []},
+      "condition": "startsWith(request.ip, \"203.0.113.\")"
+    }
+  ]
+}
+```
+
+### Example: working hours
+
+Allows reading buckets between 09:00 and 18:00 UTC. `unixTime(request.time) % 86400` is the number of seconds since midnight UTC:
+
+```json
+{
+  "name": "Reports During Working Hours",
+  "description": "Read bucket data between 09:00 and 18:00 UTC",
+  "statement": [
+    {
+      "action": "bucket:data:index",
+      "module": "bucket:data",
+      "resource": {"include": ["*"], "exclude": []},
+      "condition": "unixTime(request.time) % 86400 >= 32400 && unixTime(request.time) % 86400 < 64800"
+    }
+  ]
+}
+```
+
+### Example: different rules for the same action
+
+Identities can delete from anywhere. Other callers only from the office network:
+
+```json
+{
+  "name": "Delete Orders",
+  "description": "Delete orders, restricted for everyone but identities",
+  "statement": [
+    {
+      "action": "bucket:data:delete",
+      "module": "bucket:data",
+      "resource": {"include": ["<ordersId>"], "exclude": []},
+      "condition": "principal.kind == \"identity\""
+    },
+    {
+      "action": "bucket:data:delete",
+      "module": "bucket:data",
+      "resource": {"include": ["<ordersId>"], "exclude": []},
+      "condition": "startsWith(request.ip, \"203.0.113.\")"
+    }
   ]
 }
 ```

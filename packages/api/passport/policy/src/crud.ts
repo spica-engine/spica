@@ -3,7 +3,11 @@ import {Id} from "@spica-server/interface-data";
 import {PolicyService} from "./policy.service.js";
 import {changeFactory, Policy} from "@spica-server/interface-passport-policy";
 import {BadRequestException, NotFoundException} from "@nestjs/common";
-import {createDuplicatedActionsErrorMessage, getDuplicatedActionMaps} from "./utility.js";
+import {
+  createDuplicatedActionsErrorMessage,
+  getDuplicatedActionMaps,
+  getInvalidConditionMessages
+} from "./utility.js";
 
 export async function find(ps: PolicyService, filter: object, limit?: number, skip?: number) {
   return ps.paginate(filter, limit, skip);
@@ -15,13 +19,23 @@ export function findOne(ps: PolicyService, id: Id) {
   return ps.findById(id);
 }
 
-export async function insert(ps: PolicyService, body: Policy) {
-  const duplicatedActionMaps = getDuplicatedActionMaps(body);
+function assertValidStatements(policy: Policy) {
+  const duplicatedActionMaps = getDuplicatedActionMaps(policy);
 
   if (duplicatedActionMaps.length) {
     const message = createDuplicatedActionsErrorMessage(duplicatedActionMaps);
     throw new BadRequestException(message);
   }
+
+  const invalidConditions = getInvalidConditionMessages(policy);
+
+  if (invalidConditions.length) {
+    throw new BadRequestException(invalidConditions.join("\n"));
+  }
+}
+
+export async function insert(ps: PolicyService, body: Policy) {
+  assertValidStatements(body);
   if (idOf(body)) {
     assignId(body, policyIds().parse(idOf(body)));
   }
@@ -29,12 +43,7 @@ export async function insert(ps: PolicyService, body: Policy) {
 }
 
 export async function replace(ps: PolicyService, policy: Policy) {
-  const duplicatedActionMaps = getDuplicatedActionMaps(policy);
-
-  if (duplicatedActionMaps.length) {
-    const message = createDuplicatedActionsErrorMessage(duplicatedActionMaps);
-    throw new BadRequestException(message);
-  }
+  assertValidStatements(policy);
 
   const id = policyIds().parse(idOf(policy));
   stripId(policy);

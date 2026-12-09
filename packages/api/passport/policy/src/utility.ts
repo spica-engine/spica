@@ -1,25 +1,34 @@
 import {Policy, ActionMap} from "@spica-server/interface-passport-policy";
+import {getConditionError} from "@spica-server/passport-guard";
 
 export function getDuplicatedActionMaps(policy: Policy) {
-  const actionMaps: ActionMap[] = [];
+  const actionMaps = new Map<string, ActionMap>();
 
-  const actions = policy.statement.map(statement => statement.action);
+  for (const [index, {action, condition}] of policy.statement.entries()) {
+    const key = JSON.stringify([action, condition]);
+    const actionMap = actionMaps.get(key);
 
-  for (const [index, action] of actions.entries()) {
-    const actionMapIndex = actionMaps.findIndex(actionMap => actionMap.action == action);
-
-    // action has already exist
-    if (actionMapIndex != -1) {
-      actionMaps[actionMapIndex].indexes.push(index);
+    if (actionMap) {
+      actionMap.indexes.push(index);
     } else {
-      // first occurrence
-      const actionMap = {action: action, indexes: [index]};
-      actionMaps.push(actionMap);
+      actionMaps.set(key, {action, indexes: [index]});
     }
   }
 
-  // return only duplicateds
-  return actionMaps.filter(actionMap => actionMap.indexes.length >= 2);
+  return [...actionMaps.values()].filter(actionMap => actionMap.indexes.length >= 2);
+}
+
+export function getInvalidConditionMessages(policy: Policy) {
+  const messages: string[] = [];
+
+  for (const [index, {condition}] of policy.statement.entries()) {
+    const error = condition === undefined ? undefined : getConditionError(condition);
+    if (error) {
+      messages.push(`statement[${index}] has an invalid condition: ${error}`);
+    }
+  }
+
+  return messages;
 }
 
 export function createDuplicatedActionsErrorMessage(actionMaps: ActionMap[]) {

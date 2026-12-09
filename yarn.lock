@@ -11891,6 +11891,7 @@ __metadata:
     "@nestjs/passport": "npm:^11.0.5"
     "@spica-server/core-testing": "workspace:*"
     "@spica-server/data": "workspace:*"
+    "@spica-server/expression": "workspace:*"
     "@spica-server/interface-passport-guard": "workspace:*"
     matcher: "npm:^5.0.0"
     passport: "npm:^0.7.0"

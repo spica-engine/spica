@@ -19,6 +19,10 @@ export function run(expression: string, context: unknown, mode: Mode) {
   return rule(context);
 }
 
+export function compileExpression(expression: string, mode: Mode) {
+  return compile(parser.parse(expression), mode);
+}
+
 export function runWithReplacers(
   expression: string,
   context: unknown,
