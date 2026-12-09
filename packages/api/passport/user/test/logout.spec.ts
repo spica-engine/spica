@@ -1,3 +1,4 @@
+import {withId} from "@spica-server/data";
 import {BadRequestException, UnauthorizedException} from "@nestjs/common";
 import {PassportUserController} from "../../src/passport.user.controller";
 import {UserService} from "../src/user.service";
@@ -24,7 +25,7 @@ describe("logout", () => {
 
   describe("service", () => {
     it("should disable only the presented refresh token", async () => {
-      const {service, users, refreshTokens} = createService({_id: "t1", user: userId});
+      const {service, users, refreshTokens} = createService(withId({user: userId}, "t1"));
 
       await service.revokeSession("cookie", false);
 
@@ -33,7 +34,7 @@ describe("logout", () => {
     });
 
     it("should also stamp the deactivation time when logging out everywhere", async () => {
-      const {service, users, refreshTokens} = createService({_id: "t1", user: userId});
+      const {service, users, refreshTokens} = createService(withId({user: userId}, "t1"));
       const before = Date.now() / 1000;
 
       await service.revokeSession("cookie", true);
