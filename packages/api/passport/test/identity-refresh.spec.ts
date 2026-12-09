@@ -1,3 +1,4 @@
+import {withId} from "@spica-server/data";
 import {IdentityService} from "../identity/src/identity.service";
 
 describe("identity refresh", () => {
@@ -9,7 +10,7 @@ describe("identity refresh", () => {
       markUsed: jest.fn().mockResolvedValue(undefined)
     };
     const identities = {
-      findByIdentifier: jest.fn().mockResolvedValue({_id: "id-1", identifier: "i", ...identity})
+      findByIdentifier: jest.fn().mockResolvedValue(withId({identifier: "i", ...identity}, "id-1"))
     };
     const jwt = {
       verifyAsync: jest.fn().mockResolvedValue({}),
