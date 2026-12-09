@@ -12,6 +12,7 @@ export interface Statement {
     exclude: string[];
   };
   module: string;
+  condition?: string;
 }
 
 export interface PrepareUser {

@@ -183,7 +183,8 @@ export function buildOutputSchemas(systemKey: SystemKey) {
         include: z.array(z.string()),
         exclude: z.array(z.string()).optional()
       })
-      .optional()
+      .optional(),
+    condition: z.string().optional()
   });
 
   const PolicyOutputSchema = {

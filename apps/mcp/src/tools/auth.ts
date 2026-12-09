@@ -34,28 +34,42 @@ const TwoSegmentResource = z.union([
   z.object({include: z.array(StarSlashId).min(1), exclude: z.array(z.string()).max(0)})
 ]);
 
+const StatementCondition = z
+  .string()
+  .min(1)
+  .max(1000)
+  .optional()
+  .describe(
+    "Expression that must evaluate to true for the statement to apply, otherwise the statement is ignored. Variables: request.ip, request.method, request.time, auth.kind, auth.id and the fields of the identity, user or API key."
+  );
+
 function noRes<A extends string, M extends string>(action: A, module: M) {
-  return z.object({action: z.literal(action), module: z.literal(module)}).strict();
+  return z
+    .object({action: z.literal(action), module: z.literal(module), condition: StatementCondition})
+    .strict();
 }
 function singleRes<A extends string, M extends string>(action: A, module: M) {
   return z.object({
     action: z.literal(action),
     module: z.literal(module),
-    resource: SingleSegmentResource
+    resource: SingleSegmentResource,
+    condition: StatementCondition
   });
 }
 function twoRes<A extends string, M extends string>(action: A, module: M) {
   return z.object({
     action: z.literal(action),
     module: z.literal(module),
-    resource: TwoSegmentResource
+    resource: TwoSegmentResource,
+    condition: StatementCondition
   });
 }
 function globRes<A extends string, M extends string>(action: A, module: M) {
   return z.object({
     action: z.literal(action),
     module: z.literal(module),
-    resource: GlobSegmentResource
+    resource: GlobSegmentResource,
+    condition: StatementCondition
   });
 }
 

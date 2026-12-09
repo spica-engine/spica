@@ -4,6 +4,7 @@ export interface PolicyStatement {
   action: string;
   module: string;
   resource?: {include: string[]; exclude: string[]};
+  condition?: string;
 }
 
 export interface PolicyBase {

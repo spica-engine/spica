@@ -14,6 +14,7 @@ export interface PolicyStatement {
     include: string[];
     exclude: string[];
   };
+  condition?: string;
 }
 
 export interface Policy extends SystemRecord {

@@ -2,18 +2,20 @@
 import { useCallback, useRef } from 'react';
 import type { PolicyItem } from '../Policy';
 import type { DisplayedStatement, PolicyStatement } from '../policyStatements';
-import { groupStatements, flattenStatements } from '../policyStatements';
+import { groupStatements, flattenStatements, splitConditionalStatements } from '../policyStatements';
 import { pickId } from "../../../utils/recordKey";
 
 interface UsePolicyImportExportProps {
   name: string;
   description: string;
   displayedStatements: DisplayedStatement[];
+  conditionalStatements: PolicyStatement[];
   selectedPolicy: PolicyItem | null;
   onImport: (data: {
     name?: string;
     description?: string;
     statements: DisplayedStatement[];
+    conditionalStatements: PolicyStatement[];
   }) => void;
 }
 
@@ -21,6 +23,7 @@ export const usePolicyImportExport = ({
   name,
   description,
   displayedStatements,
+  conditionalStatements,
   selectedPolicy,
   onImport,
 }: UsePolicyImportExportProps) => {
@@ -30,7 +33,7 @@ export const usePolicyImportExport = ({
     const exportPolicy: Partial<PolicyItem> & Pick<PolicyItem, "name" | "description" | "statement"> = {
       name: name.trim(),
       description,
-      statement: flattenStatements(displayedStatements),
+      statement: [...flattenStatements(displayedStatements), ...conditionalStatements],
     };
 
     // Only include optional fields if they exist
@@ -52,7 +55,7 @@ export const usePolicyImportExport = ({
     link.click();
     
     URL.revokeObjectURL(url);
-  }, [description, displayedStatements, name, selectedPolicy]);
+  }, [conditionalStatements, description, displayedStatements, name, selectedPolicy]);
 
   const triggerImport = useCallback(() => {
     fileInputRef.current?.click();
@@ -67,6 +70,7 @@ export const usePolicyImportExport = ({
   const validateImportedData = useCallback(
     (imported: unknown): {
       statements: DisplayedStatement[];
+      conditionalStatements: PolicyStatement[];
       name?: string;
       description?: string;
     } | null => {
@@ -105,6 +109,7 @@ export const usePolicyImportExport = ({
       if (isDisplayedFormat) {
         return {
           statements: payload as DisplayedStatement[],
+          conditionalStatements: [],
           ...metadata,
         };
       }
@@ -119,8 +124,10 @@ export const usePolicyImportExport = ({
       );
 
       if (isFlatFormat) {
+        const {unconditional, conditional} = splitConditionalStatements(payload as PolicyStatement[]);
         return {
-          statements: groupStatements(payload as PolicyStatement[]),
+          statements: groupStatements(unconditional),
+          conditionalStatements: conditional,
           ...metadata,
         };
       }

@@ -19,6 +19,7 @@ import {
   ResourceFilterFunction,
   ResourceFilterOptions
 } from "@spica-server/interface-passport-guard";
+import {createConditionEvaluator} from "./statement-condition.js";
 
 export function wrapArray(val: string | string[]) {
   return Array.isArray(val) ? val : Array(val);
@@ -131,6 +132,8 @@ function createActionGuard(
         request = prepareUser(request);
       }
 
+      const conditionHolds = createConditionEvaluator(request);
+
       let policies: Array<{name: string; statement: Statement[]}> = await this.resolver(
         request.user.policies || []
       );
@@ -165,7 +168,7 @@ function createActionGuard(
             const actionMatch = action == statement.action;
             const moduleMatch = resourceAndModule.module == statement.module;
 
-            if (actionMatch && moduleMatch) {
+            if (actionMatch && moduleMatch && conditionHolds(statement)) {
               let match: boolean;
 
               function assertResourceAgainstDefinition(resource: string[]) {
@@ -365,10 +368,13 @@ function createSimpleActionGuard(actions: string | string[], format?: string): T
         }
       }
 
+      const conditionHolds = createConditionEvaluator(request);
       const allPolicyStatements = policies.flatMap(policy => policy.statement);
       const matchedStatements = allPolicyStatements.filter(
         statement =>
-          actionsArr.includes(statement.action) && resourceAndModule.module === statement.module
+          actionsArr.includes(statement.action) &&
+          resourceAndModule.module === statement.module &&
+          conditionHolds(statement)
       );
 
       const includedResources = [];

@@ -31,7 +31,7 @@ registerAllRenderers();
 export type PolicyItem = SystemRecord & {
   name: string;
   description: string;
-  statement: { action: string; module: string; resource?: { include: string[]; exclude: string[] } }[];
+  statement: { action: string; module: string; resource?: { include: string[]; exclude: string[] }; condition?: string }[];
   system?: boolean;
 };
 

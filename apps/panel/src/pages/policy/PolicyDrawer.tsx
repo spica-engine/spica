@@ -8,8 +8,14 @@ import { useEffect, useState } from "react";
 import styles from "./Policy.module.scss";
 import type { PolicyItem } from "./Policy";
 import Resource from "./Resource";
-import type { DisplayedStatement } from "./policyStatements";
-import { flattenStatements, groupStatements, validateStatements } from "./policyStatements";
+import type { DisplayedStatement, PolicyStatement } from "./policyStatements";
+import {
+  flattenStatements,
+  groupStatements,
+  splitConditionalStatements,
+  validateStatements,
+} from "./policyStatements";
+import ConditionalStatements from "./ConditionalStatements";
 import { usePolicyImportExport } from "./hook/usePolicyImportExport";
 import type { ModuleStatement } from "./hook/useStatement";
 import { idOf } from "../../utils/recordKey";
@@ -41,6 +47,7 @@ const PolicyDrawer = ({
   const [name, setName] = useState<string>("");
   const [description, setDescription] = useState<string>("");
   const [displayedStatements, setDisplayedStatements] = useState<DisplayedStatement[]>([]);
+  const [conditionalStatements, setConditionalStatements] = useState<PolicyStatement[]>([]);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const isEditMode = selectedPolicy !== null && !!idOf(selectedPolicy);
@@ -53,15 +60,14 @@ const PolicyDrawer = ({
       setName(selectedPolicy.name ?? "");
       setDescription(selectedPolicy.description ?? "");
 
-      if (selectedPolicy.statement && selectedPolicy.statement.length > 0) {
-        setDisplayedStatements(groupStatements(selectedPolicy.statement));
-      } else {
-        setDisplayedStatements([]);
-      }
+      const {unconditional, conditional} = splitConditionalStatements(selectedPolicy.statement ?? []);
+      setDisplayedStatements(groupStatements(unconditional));
+      setConditionalStatements(conditional);
     } else {
       setName("");
       setDescription("");
       setDisplayedStatements([]);
+      setConditionalStatements([]);
     }
   }, [isOpen, selectedPolicy]);
 
@@ -73,7 +79,7 @@ const PolicyDrawer = ({
     if (!isValid) return;
     setSaveError(null);
 
-    const flatStatements = flattenStatements(displayedStatements);
+    const flatStatements = [...flattenStatements(displayedStatements), ...conditionalStatements];
 
     onSave({
       name: name.trim(),
@@ -86,8 +92,14 @@ const PolicyDrawer = ({
     name,
     description,
     displayedStatements,
+    conditionalStatements,
     selectedPolicy,
-    onImport: ({ name: importedName, description: importedDescription, statements }) => {
+    onImport: ({
+      name: importedName,
+      description: importedDescription,
+      statements,
+      conditionalStatements: importedConditional,
+    }) => {
       if (typeof importedName === "string") {
         setName(importedName);
       }
@@ -95,6 +107,7 @@ const PolicyDrawer = ({
         setDescription(importedDescription);
       }
       setDisplayedStatements(statements);
+      setConditionalStatements(importedConditional);
     },
   });
 
@@ -144,6 +157,13 @@ const PolicyDrawer = ({
             moduleData={moduleData}
             onExport={handleExport}
             onImport={handleImport}
+          />
+
+          <ConditionalStatements
+            statements={conditionalStatements}
+            onRemove={index =>
+              setConditionalStatements(current => current.filter((_, i) => i !== index))
+            }
           />
 
           <input

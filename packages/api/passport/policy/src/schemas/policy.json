@@ -34,6 +34,13 @@
             "type": "string",
             "title": "Target module of the statement"
           },
+          "condition": {
+            "type": "string",
+            "title": "Condition of the statement",
+            "description": "An expression that must evaluate to true for the statement to apply. Otherwise the statement is ignored.",
+            "minLength": 1,
+            "maxLength": 1000
+          },
           "resource": {
             "required": ["include", "exclude"],
             "type": "object",
