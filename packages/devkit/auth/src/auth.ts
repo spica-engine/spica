@@ -252,6 +252,24 @@ export async function refreshAccessToken(accessToken: string, headers?: object):
   return response.token;
 }
 /**
+ * Log the user out by disabling the refresh token in the cookie.
+ * This function is designed for browser usage, wont be working in Node.js environment due to cookie handling.
+ * The access token stays valid until it expires, unless `all` is true.
+ *
+ * @param options.all - End every session of the user, including access tokens
+ * @param headers - Optional headers to include in the request
+ */
+export async function logout(options?: {all?: boolean}, headers?: object): Promise<void> {
+  checkInitialized(authorization, service, {skipAuthCheck: true});
+
+  await service.post(
+    `${userSegment}/session/logout`,
+    {all: !!options?.all},
+    {headers, withCredentials: true}
+  );
+}
+
+/**
  * Update a user's username.
  * Requires prior initialization call with appropriate authorization.
  *
@@ -568,9 +586,7 @@ export namespace policy {
         })
     );
 
-    return Promise.all(promises).then(results =>
-      policyIds.filter((_, i) => results[i])
-    );
+    return Promise.all(promises).then(results => policyIds.filter((_, i) => results[i]));
   }
 
   /**
@@ -598,8 +614,6 @@ export namespace policy {
         })
     );
 
-    return Promise.all(promises).then(results =>
-      policyIds.filter((_, i) => results[i])
-    );
+    return Promise.all(promises).then(results => policyIds.filter((_, i) => results[i]));
   }
 }

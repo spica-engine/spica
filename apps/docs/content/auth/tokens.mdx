@@ -66,6 +66,30 @@ const {token} = await response.json();
 
 Without the cookie the endpoint returns `401` with `Refresh token does not exist.`
 
+### Log out
+
+Users end their own session with `POST /passport/user/session/logout`. It needs only the refresh cookie, so it works after the access token has expired:
+
+```javascript
+await fetch(`${API}/passport/user/session/logout`, {
+  method: "POST",
+  credentials: "include",
+  headers: {"Content-Type": "application/json"},
+  body: JSON.stringify({all: true})
+});
+```
+
+| Body            | Effect                                                                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| none            | Disables this device's refresh token. The current access token stays valid until it expires, so also discard it in your client.              |
+| `{"all": true}` | Also sets `deactivateJwtsBefore` to now, which ends every session of the user, including access tokens. See [Revoke access](#revoke-access). |
+
+The response is `204`, and `401` without the cookie. The refresh token is disabled on the server, so it stops working even if the browser keeps the cookie.
+
+<Callout type="warning">
+Logging out one device stops it from renewing its session, but its current access token keeps working until it expires. Access tokens aren't tracked per device, so Spica can't reject just one. Discard the token in your client, keep access tokens short, or use `{"all": true}` to end every access token at once.
+</Callout>
+
 | Option                                         | Default                                                                |
 | ---------------------------------------------- | ---------------------------------------------------------------------- |
 | `--passport-identity-refresh-token-expires-in` | 3 days                                                                 |
@@ -112,13 +136,13 @@ Inside functions, use `Auth.verifyToken` from [`@spica-devkit/auth`](/devkit/aut
 
 ## Revoke access
 
-| Goal                                        | How                                                                                                                                                        |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| End one session                             | Disable or delete its refresh token. The current access token stays valid until it expires.                                                                |
-| End every session of a user or identity now | Set `deactivateJwtsBefore` on it to the current Unix time. Access tokens stop working immediately, and refresh tokens issued before that time are refused. |
-| Lock a user out                             | Set `bannedUntil` on the user. Login, access tokens and refresh are refused until it passes.                                                               |
-| Change what a token can do                  | Edit or detach policies. Changes apply to existing tokens immediately.                                                                                     |
-| Invalidate every token of the instance      | Rotate `passport-secret`. All users and identities must log in again.                                                                                      |
+| Goal                                        | How                                                                                                                                                              |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| End one session                             | A user logs out with `POST /passport/user/session/logout`. Otherwise disable or delete its refresh token. The current access token stays valid until it expires. |
+| End every session of a user or identity now | Set `deactivateJwtsBefore` on it to the current Unix time. Access tokens stop working immediately, and refresh tokens issued before that time are refused.       |
+| Lock a user out                             | Set `bannedUntil` on the user. Login, access tokens and refresh are refused until it passes.                                                                     |
+| Change what a token can do                  | Edit or detach policies. Changes apply to existing tokens immediately.                                                                                           |
+| Invalidate every token of the instance      | Rotate `passport-secret`. All users and identities must log in again.                                                                                            |
 
 A password change or reset sets `deactivateJwtsBefore`, so it also ends the other sessions, including the one you changed it from: log in again afterwards.
 
