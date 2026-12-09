@@ -7,6 +7,7 @@ import {
   USER_REPOSITORY,
   UserRepository
 } from "@spica-server/interface-passport-user";
+import {checkUserBan} from "./ban.js";
 
 @Injectable()
 export class UserStrategy extends PassportStrategy(Strategy, "user") {
@@ -37,6 +38,8 @@ export class UserStrategy extends PassportStrategy(Strategy, "user") {
     if (iat < jwtDeactivationTimestamp) {
       throw new Error("Invalid JWT");
     }
+
+    checkUserBan(user);
 
     return user;
   }

@@ -112,13 +112,15 @@ Inside functions, use `Auth.verifyToken` from [`@spica-devkit/auth`](/devkit/aut
 
 ## Revoke access
 
-| Goal                                   | How                                                                                         |
-| -------------------------------------- | ------------------------------------------------------------------------------------------- |
-| End one session                        | Disable or delete its refresh token. The current access token stays valid until it expires. |
-| End every session of a user now        | Set `deactivateJwtsBefore` on the user to the current Unix time.                            |
-| Lock a user out                        | Set `bannedUntil` on the user.                                                              |
-| Change what a token can do             | Edit or detach policies. Changes apply to existing tokens immediately.                      |
-| Invalidate every token of the instance | Rotate `passport-secret`. All users and identities must log in again.                       |
+| Goal                                        | How                                                                                                                                                        |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| End one session                             | Disable or delete its refresh token. The current access token stays valid until it expires.                                                                |
+| End every session of a user or identity now | Set `deactivateJwtsBefore` on it to the current Unix time. Access tokens stop working immediately, and refresh tokens issued before that time are refused. |
+| Lock a user out                             | Set `bannedUntil` on the user. Login, access tokens and refresh are refused until it passes.                                                               |
+| Change what a token can do                  | Edit or detach policies. Changes apply to existing tokens immediately.                                                                                     |
+| Invalidate every token of the instance      | Rotate `passport-secret`. All users and identities must log in again.                                                                                      |
+
+A password change or reset sets `deactivateJwtsBefore`, so it also ends the other sessions, including the one you changed it from: log in again afterwards.
 
 ## Best practices
 

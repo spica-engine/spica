@@ -133,6 +133,14 @@ export class IdentityService {
       return Promise.reject("Refresh and access token identifiers are mismatched");
     }
 
+    const deactivatedBefore = identity["deactivateJwtsBefore"];
+    if (
+      typeof deactivatedBefore == "number" &&
+      new Date(refreshTokenData.created_at).getTime() < deactivatedBefore * 1000
+    ) {
+      return Promise.reject("Refresh token was issued before the sessions were deactivated");
+    }
+
     return Promise.resolve();
   }
 

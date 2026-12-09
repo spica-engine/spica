@@ -18,6 +18,7 @@ import {
 import {Validator} from "@spica-server/core-schema";
 import {Default} from "@spica-server/interface-core";
 import {hash, compare} from "./hash.js";
+import {checkUserBan, formatRemainingDuration} from "./ban.js";
 import {JwtService, JwtSignOptions} from "@nestjs/jwt";
 import {
   REFRESH_TOKEN_REPOSITORY,
@@ -150,6 +151,16 @@ export class UserService {
 
     if (refreshTokenData.user !== String(idOf(user))) {
       return Promise.reject("Refresh and access token usernames are mismatched");
+    }
+
+    checkUserBan(user);
+
+    const deactivatedBefore = user["deactivateJwtsBefore"];
+    if (
+      typeof deactivatedBefore == "number" &&
+      new Date(refreshTokenData.created_at).getTime() < deactivatedBefore * 1000
+    ) {
+      return Promise.reject("Refresh token was issued before the sessions were deactivated");
     }
 
     return Promise.resolve();
@@ -303,38 +314,11 @@ export class UserService {
   }
 
   checkUserBan(user: User) {
-    if (!user.bannedUntil) {
-      return;
-    }
-    const bannedUntilDate = new Date(user.bannedUntil);
-    if (!isNaN(bannedUntilDate.getTime()) && new Date() < bannedUntilDate) {
-      const remainingSeconds = (bannedUntilDate.getTime() - new Date().getTime()) / 1000;
-      throw new UnauthorizedException(
-        `User is banned. Try again after ${this.formatRemainingDuration(remainingSeconds)}.`
-      );
-    }
+    checkUserBan(user);
   }
 
   formatRemainingDuration(remainingSeconds: number) {
-    let result = [];
-
-    const hours = Math.floor(remainingSeconds / (60 * 60));
-    if (hours) {
-      result.push(`${hours} hours`);
-      remainingSeconds = remainingSeconds - hours * (60 * 60);
-    }
-
-    const minutes = Math.floor(remainingSeconds / 60);
-    if (minutes) {
-      result.push(`${minutes} minutes`);
-      remainingSeconds = remainingSeconds - minutes * 60;
-    }
-
-    if (remainingSeconds) {
-      result.push(`${Math.floor(remainingSeconds)} seconds`);
-    }
-
-    return result.join(" ");
+    return formatRemainingDuration(remainingSeconds);
   }
 
   encryptField(value: string) {
