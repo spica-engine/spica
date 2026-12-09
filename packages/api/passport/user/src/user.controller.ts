@@ -479,7 +479,11 @@ export class UserController {
   @UseGuards(
     RateLimitGuard("providerVerification"),
     AuthGuard(),
-    ActionGuard("passport:user:update", "passport/user/:id")
+    ActionGuard(
+      "passport:user:update",
+      "passport/user/:id",
+      registerPolicyAttacher("UserFullAccess")
+    )
   )
   startAuthProviderVerification(
     @Param("id", ID(USER_COLLECTION)) id: Id,
@@ -501,7 +505,11 @@ export class UserController {
   @UseGuards(
     RateLimitGuard("providerVerification"),
     AuthGuard(),
-    ActionGuard("passport:user:update", "passport/user/:id")
+    ActionGuard(
+      "passport:user:update",
+      "passport/user/:id",
+      registerPolicyAttacher("UserFullAccess")
+    )
   )
   async verifyProvider(
     @Param("id", ID(USER_COLLECTION)) id: Id,
