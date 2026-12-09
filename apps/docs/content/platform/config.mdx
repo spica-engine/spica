@@ -37,7 +37,7 @@ curl -X PUT https://api.example.com/api/config/user \
     "resetPasswordProvider": [{"provider": "email", "strategy": "Otp"}],
     "passwordlessLogin": {"passwordlessLoginProvider": [{"provider": "email", "strategy": "MagicLink"}]},
     "verificationProcessMaxAttempt": 5,
-    "rateLimits": {"login": {"limit": 10, "ttl": 60}}
+    "rateLimits": {"login": {"limit": 10, "ttl": 60000}}
   }'
 ```
 
@@ -47,14 +47,14 @@ curl -X PUT https://api.example.com/api/config/user \
 
 ### `user` settings
 
-| Setting                                       | Description                                                                                                                 |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `password`                                    | `minLength`, `minLowercase`, `minUppercase`, `minNumber`, `minSpecialCharacter`.                                            |
-| `providerVerificationConfig`                  | Channels users can verify: `[{provider: "email" or "phone", strategy: "Otp" or "MagicLink"}]`.                              |
-| `resetPasswordProvider`                       | Channels allowed for password reset.                                                                                        |
-| `passwordlessLogin.passwordlessLoginProvider` | Channels allowed for passwordless login.                                                                                    |
-| `verificationProcessMaxAttempt`               | Attempts allowed for a verification process.                                                                                |
-| `rateLimits`                                  | `login`, `providerVerification`, `forgotPassword`, `refreshToken`, `createUser`, each `{limit, ttl}` with `ttl` in seconds. |
+| Setting                                       | Description                                                                                                                      |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `password`                                    | `minLength`, `minLowercase`, `minUppercase`, `minNumber`, `minSpecialCharacter`.                                                 |
+| `providerVerificationConfig`                  | Channels users can verify: `[{provider: "email" or "phone", strategy: "Otp" or "MagicLink"}]`.                                   |
+| `resetPasswordProvider`                       | Channels allowed for password reset.                                                                                             |
+| `passwordlessLogin.passwordlessLoginProvider` | Channels allowed for passwordless login.                                                                                         |
+| `verificationProcessMaxAttempt`               | Attempts allowed for a verification process.                                                                                     |
+| `rateLimits`                                  | `login`, `providerVerification`, `forgotPassword`, `refreshToken`, `createUser`, each `{limit, ttl}` with `ttl` in milliseconds. |
 
 See [Users](/auth/users) and [Password & login security](/auth/security) for how these are used.
 

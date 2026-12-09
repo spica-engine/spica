@@ -171,7 +171,7 @@ export class UserModule {
                   },
                   ttl: {
                     type: "integer",
-                    description: "Time-to-live (TTL) in seconds for the rate limit window.",
+                    description: "Time-to-live (TTL) in milliseconds for the rate limit window.",
                     minimum: 1
                   }
                 },
@@ -190,7 +190,7 @@ export class UserModule {
                   ttl: {
                     type: "integer",
                     description:
-                      "Time-to-live (TTL) in seconds for the provider verification rate limit window.",
+                      "Time-to-live (TTL) in milliseconds for the provider verification rate limit window.",
                     minimum: 1
                   }
                 },
@@ -209,7 +209,7 @@ export class UserModule {
                   ttl: {
                     type: "integer",
                     description:
-                      "Time-to-live (TTL) in seconds for the forgot password rate limit window.",
+                      "Time-to-live (TTL) in milliseconds for the forgot password rate limit window.",
                     minimum: 1
                   }
                 },
@@ -228,7 +228,7 @@ export class UserModule {
                   ttl: {
                     type: "integer",
                     description:
-                      "Time-to-live (TTL) in seconds for the refresh token rate limit window.",
+                      "Time-to-live (TTL) in milliseconds for the refresh token rate limit window.",
                     minimum: 1
                   }
                 },
@@ -247,7 +247,7 @@ export class UserModule {
                   ttl: {
                     type: "integer",
                     description:
-                      "Time-to-live (TTL) in seconds for the create user rate limit window.",
+                      "Time-to-live (TTL) in milliseconds for the create user rate limit window.",
                     minimum: 1
                   }
                 },
