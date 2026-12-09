@@ -33,16 +33,18 @@ session.username;
 const me = await session.get();
 await session.updatePassword("anEvenStrongerPassword2");
 const freshToken = await session.refreshAccessToken();
+await session.logout();
 ```
 
 `signUp` calls `POST /passport/user`, which needs an API key or an identity with `passport:user:create`. Run it on your server or in a [function](/recipes/user-signup-verification), not in the browser.
 
-| Function                                               | Description                                                         |
-| ------------------------------------------------------ | ------------------------------------------------------------------- |
-| `signUp({username, password}, headers?)`               | Create a user.                                                      |
-| `signIn(username, password, tokenLifeSpan?, headers?)` | Log in. Returns a `UserSession`.                                    |
-| `verifyToken(token, headers?)`                         | Verify a user token and return its payload.                         |
-| `refreshAccessToken(accessToken, headers?)`            | Exchange an expired token for a new one (needs the refresh cookie). |
+| Function                                               | Description                                                                                                           |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `signUp({username, password}, headers?)`               | Create a user.                                                                                                        |
+| `signIn(username, password, tokenLifeSpan?, headers?)` | Log in. Returns a `UserSession`.                                                                                      |
+| `verifyToken(token, headers?)`                         | Verify a user token and return its payload.                                                                           |
+| `refreshAccessToken(accessToken, headers?)`            | Exchange an expired token for a new one (needs the refresh cookie).                                                   |
+| `logout({all}?, headers?)`                             | End this session, or every session with `{all: true}`. Needs the refresh cookie, see [Log out](/auth/tokens#log-out). |
 
 ## Verification, reset and passwordless login
 

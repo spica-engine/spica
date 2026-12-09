@@ -86,6 +86,10 @@ await fetch(`${API}/passport/user/session/logout`, {
 
 The response is `204`, and `401` without the cookie. The refresh token is disabled on the server, so it stops working even if the browser keeps the cookie.
 
+<Callout type="warning">
+Logging out one device stops it from renewing its session, but its current access token keeps working until it expires. Access tokens aren't tracked per device, so Spica can't reject just one. Discard the token in your client, keep access tokens short, or use `{"all": true}` to end every access token at once.
+</Callout>
+
 | Option                                         | Default                                                                |
 | ---------------------------------------------- | ---------------------------------------------------------------------- |
 | `--passport-identity-refresh-token-expires-in` | 3 days                                                                 |

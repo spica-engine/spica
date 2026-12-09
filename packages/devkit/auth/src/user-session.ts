@@ -90,6 +90,18 @@ export class UserSession {
   }
 
   /**
+   * Log out of this session by disabling the refresh token in the cookie.
+   * With `all`, every session of the user ends, including access tokens.
+   */
+  async logout(all = false, headers?: object): Promise<void> {
+    await this._service.post(
+      `${userSegment}/session/logout`,
+      {all},
+      {headers: this.getAuthHeaders(headers), withCredentials: true}
+    );
+  }
+
+  /**
    * Start email verification for the current user.
    */
   addEmail(

@@ -142,6 +142,26 @@ describe.each(KEY_FIELDS)("@spica-devkit/auth (%s records)", key => {
       );
     });
 
+    it("should log out this device", async () => {
+      await Auth.logout();
+
+      expect(postSpy).toHaveBeenCalledWith(
+        "passport/user/session/logout",
+        {all: false},
+        {headers: undefined, withCredentials: true}
+      );
+    });
+
+    it("should log out everywhere", async () => {
+      await Auth.logout({all: true}, {Cookie: "refreshToken=value"});
+
+      expect(postSpy).toHaveBeenCalledWith(
+        "passport/user/session/logout",
+        {all: true},
+        {headers: {Cookie: "refreshToken=value"}, withCredentials: true}
+      );
+    });
+
     it("should add email", () => {
       Auth.addEmail("user_id", "test@test.com", "Otp");
 
