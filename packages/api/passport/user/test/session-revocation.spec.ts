@@ -1,3 +1,4 @@
+import {withId} from "@spica-server/data";
 import {UnauthorizedException} from "@nestjs/common";
 import {UserService} from "../src/user.service";
 import {UserStrategy} from "../src/user.strategy";
@@ -8,7 +9,7 @@ describe("session revocation", () => {
 
   const create = (user: object, tokenRecord: object | null) => {
     const users = {
-      findByUsername: jest.fn().mockResolvedValue({_id: userId, username: "u", ...user})
+      findByUsername: jest.fn().mockResolvedValue(withId({username: "u", ...user}, userId))
     };
     const refreshTokens = {
       findByToken: jest.fn().mockResolvedValue(tokenRecord),
