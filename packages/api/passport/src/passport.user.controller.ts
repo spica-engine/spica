@@ -379,6 +379,26 @@ export class PassportUserController {
     res.status(200).json(tokenSchema);
   }
 
+  @Post("user/session/logout")
+  @UseGuards(RateLimitGuard("refreshToken"))
+  async logout(@Req() req: any, @Res() res: any, @Body() body?: {all?: boolean}) {
+    const {refreshToken} = req.cookies || {};
+
+    if (!refreshToken) {
+      throw new UnauthorizedException("Refresh token does not exist.");
+    }
+
+    if (body?.all !== undefined && typeof body.all != "boolean") {
+      throw new BadRequestException("all must be a boolean.");
+    }
+
+    await this.userService.revokeSession(refreshToken, !!body?.all);
+
+    const {maxAge, ...options} = this.userService.getCookieOptions("passport/user/session/refresh");
+    res.clearCookie("refreshToken", options);
+    res.status(204).send();
+  }
+
   @Get("user/strategies")
   async strategies() {
     return this.queries.find(STRATEGY_COLLECTION, {

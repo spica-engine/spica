@@ -33,7 +33,7 @@ import {
   isEncryptedData
 } from "@spica-server/core-encryption";
 import {AuthFactor} from "@spica-server/passport-authfactor";
-import {DuplicateKeyError, idOf} from "@spica-server/data";
+import {DuplicateKeyError, ids, idOf} from "@spica-server/data";
 
 const ENCRYPTED_ATTRIBUTES = ["email"];
 
@@ -185,6 +185,21 @@ export class UserService {
     await this.updateRefreshTokenLastUsedAt(refreshToken);
     const user = await this.findUserOfToken(accessToken);
     return this.sign(user);
+  }
+
+  async revokeSession(refreshToken: string, everywhere: boolean) {
+    const stored = await this.refreshTokens.findByToken(this.hashRefreshToken(refreshToken));
+    if (!stored) {
+      return;
+    }
+
+    await this.refreshTokens.setDisabled(idOf(stored), true);
+
+    if (everywhere) {
+      await this.users.setFields(ids().forCollection("user").parse(stored.user), {
+        deactivateJwtsBefore: Date.now() / 1000
+      });
+    }
   }
 
   updateRefreshTokenLastUsedAt(token: string) {
