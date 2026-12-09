@@ -89,7 +89,7 @@ contractSuite("policy crud conditions", engine => {
   it("should store the same action with different conditions", async () => {
     const inserted = await CRUD.insert(
       policies,
-      policy(`request.method == "GET"`, `principal.kind == "identity"`) as any
+      policy(`request.method == "GET"`, `auth.kind == "identity"`) as any
     );
 
     const stored = await policies.findById(idOf(inserted));
@@ -111,7 +111,7 @@ contractSuite("policy crud conditions", engine => {
 
   it("should reject a condition that uses an unknown variable on insert", async () => {
     await expect(CRUD.insert(policies, policy(`document.title == "a"`) as any)).rejects.toThrow(
-      'statement[0] has an invalid condition: Unknown variable "document". Available variables: request, principal.'
+      'statement[0] has an invalid condition: Unknown variable "document". Available variables: request, auth.'
     );
   });
 

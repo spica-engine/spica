@@ -106,7 +106,7 @@ describe("Utility", () => {
 
     it("should report a variable that is not available", () => {
       expect(getInvalidConditionMessages(policyWith(`document.title == "a"`))).toEqual([
-        'statement[0] has an invalid condition: Unknown variable "document". Available variables: request, principal.'
+        'statement[0] has an invalid condition: Unknown variable "document". Available variables: request, auth.'
       ]);
     });
   });

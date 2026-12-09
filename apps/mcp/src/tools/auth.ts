@@ -40,7 +40,7 @@ const StatementCondition = z
   .max(1000)
   .optional()
   .describe(
-    "Expression that must evaluate to true for the statement to apply, otherwise the statement is ignored. Variables: request.ip, request.method, request.time, principal.kind, principal.id."
+    "Expression that must evaluate to true for the statement to apply, otherwise the statement is ignored. Variables: request.ip, request.method, request.time, auth.kind, auth.id and the fields of the identity, user or API key."
   );
 
 function noRes<A extends string, M extends string>(action: A, module: M) {

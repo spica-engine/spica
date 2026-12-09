@@ -1,7 +1,7 @@
 import {idOf} from "@spica-server/data";
 import {compileExpression, extractPropertyMap} from "@spica-server/expression";
 
-export const CONDITION_VARIABLES = ["request", "principal"];
+export const CONDITION_VARIABLES = ["request", "auth"];
 
 const MAX_CACHED_RULES = 1000;
 const rules = new Map<string, (context: unknown) => unknown>();
@@ -32,6 +32,22 @@ export function getConditionError(condition: string): string | undefined {
   }
 }
 
+const SECRET_FIELDS = ["password", "lastPasswords", "key"];
+
+function createAuth(request: any) {
+  const {authFactor, ...record} = request.user ?? {};
+  for (const field of SECRET_FIELDS) {
+    delete record[field];
+  }
+  return {
+    ...record,
+    ...(authFactor ? {authFactor: {type: authFactor.type}} : {}),
+    id: idOf(request.user)?.toString(),
+    // Assigned last so that a field on the record can not impersonate another kind of principal.
+    kind: request.strategyType?.toLowerCase()
+  };
+}
+
 function createContext(request: any) {
   // WebSocket upgrade requests are plain IncomingMessages that have no Express `ip`.
   const ip: string | undefined = request.ip ?? request.socket?.remoteAddress;
@@ -42,10 +58,7 @@ function createContext(request: any) {
       method: request.method,
       time: new Date()
     },
-    principal: {
-      kind: request.strategyType?.toLowerCase(),
-      id: idOf(request.user)?.toString()
-    }
+    auth: createAuth(request)
   };
 }
 

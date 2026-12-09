@@ -82,13 +82,13 @@ describe("statement conditions", () => {
     });
 
     it("should not allow when the condition reads something that does not exist", async () => {
-      await expect(authorize([statement(`principal.attributes.team == "a"`)])).rejects.toThrow(
+      await expect(authorize([statement(`auth.attributes.team == "a"`)])).rejects.toThrow(
         ForbiddenException
       );
     });
 
-    it("should expose the strategy as principal.kind", async () => {
-      const statements = [statement(`principal.kind == "apikey"`)];
+    it("should expose the strategy as auth.kind", async () => {
+      const statements = [statement(`auth.kind == "apikey"`)];
 
       await expect(authorize(statements, {strategyType: "APIKEY"})).resolves.toBe(true);
       await expect(authorize(statements, {strategyType: "USER"})).rejects.toThrow(
@@ -96,8 +96,8 @@ describe("statement conditions", () => {
       );
     });
 
-    it("should expose the principal id", async () => {
-      await expect(authorize([statement(`principal.id == "user1"`)])).resolves.toBe(true);
+    it("should expose the record id as a string", async () => {
+      await expect(authorize([statement(`auth.id == "user1"`)])).resolves.toBe(true);
     });
 
     it("should expose the request method", async () => {
@@ -173,6 +173,52 @@ describe("statement conditions", () => {
     });
   });
 
+  describe("auth", () => {
+    const user = {
+      _id: {toString: () => "abc123"},
+      username: "jane",
+      email_verified_at: "2024-01-01",
+      policies: ["Testing"],
+      password: "hash",
+      lastPasswords: ["old-hash"],
+      authFactor: {type: "totp", config: {}, secret: "shh"},
+      kind: "identity"
+    };
+    const holds = (condition: string, requestOverrides: object = {}) =>
+      createConditionEvaluator(createRequest({user, ...requestOverrides}))({condition});
+
+    it("should expose the fields of the record", () => {
+      expect(holds(`auth.username == "jane"`)).toBe(true);
+      expect(holds(`has(auth.email_verified_at)`)).toBe(true);
+    });
+
+    it("should expose the id as a string", () => {
+      expect(holds(`auth.id == "abc123"`)).toBe(true);
+    });
+
+    it("should tell whether an auth factor is configured without exposing its secret", () => {
+      expect(holds(`auth.authFactor.type == "totp"`)).toBe(true);
+      expect(holds(`has(auth.authFactor.secret)`)).toBe(false);
+      expect(holds(`has(auth.authFactor.config)`)).toBe(false);
+    });
+
+    it("should not expose secrets", () => {
+      expect(holds(`has(auth.password)`)).toBe(false);
+      expect(holds(`has(auth.lastPasswords)`)).toBe(false);
+      expect(holds(`has(auth.key)`, {user: {...user, key: "api-key-value"}})).toBe(false);
+    });
+
+    it("should not let a field of the record change the kind", () => {
+      expect(holds(`auth.kind == "user"`)).toBe(true);
+    });
+
+    it("should not change the request user", () => {
+      holds(`auth.id == "abc123"`);
+      expect(user.password).toBe("hash");
+      expect(user.authFactor.secret).toBe("shh");
+    });
+  });
+
   describe("createConditionEvaluator", () => {
     it("should accept a statement without a condition", () => {
       expect(createConditionEvaluator(createRequest())({})).toBe(true);
@@ -189,7 +235,7 @@ describe("statement conditions", () => {
   describe("getConditionError", () => {
     it("should accept a valid condition", () => {
       expect(
-        getConditionError(`request.ip == "10.0.0.5" && principal.kind in ["user", "identity"]`)
+        getConditionError(`request.ip == "10.0.0.5" && auth.kind in ["user", "identity"]`)
       ).toBeUndefined();
     });
 
@@ -203,7 +249,7 @@ describe("statement conditions", () => {
 
     it("should report a variable that is not available", () => {
       expect(getConditionError(`document.title == "a"`)).toBe(
-        'Unknown variable "document". Available variables: request, principal.'
+        'Unknown variable "document". Available variables: request, auth.'
       );
     });
   });

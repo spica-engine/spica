@@ -64,13 +64,24 @@ Conditions apply to identities, users and API keys, on every endpoint that check
 
 ### Variables
 
-| Variable         | Contents                                                                                 |
-| ---------------- | ---------------------------------------------------------------------------------------- |
-| `request.ip`     | The client address as seen by the API. IPv4 clients are always written as `203.0.113.7`. |
-| `request.method` | The HTTP method, such as `GET`.                                                          |
-| `request.time`   | The time of the request in UTC. Use `unixTime(request.time)` to get seconds since 1970.  |
-| `principal.kind` | `identity`, `user` or `apikey`.                                                          |
-| `principal.id`   | The id of the identity, user or API key.                                                 |
+| Variable         | Contents                                                                                  |
+| ---------------- | ----------------------------------------------------------------------------------------- |
+| `request.ip`     | The client address as seen by the API. IPv4 clients are always written as `203.0.113.7`.  |
+| `request.method` | The HTTP method, such as `GET`.                                                           |
+| `request.time`   | The time of the request in UTC. Use `unixTime(request.time)` to get seconds since 1970.   |
+| `auth.kind`      | `identity`, `user` or `apikey`. It is reserved, a field of the record can not replace it. |
+| `auth.id`        | The id of the identity, user or API key, always as a string.                              |
+| `auth.*`         | The other fields of the record that made the request. See below.                          |
+
+`auth` is the identity, user or API key that made the request, loaded fresh for every request. Write rules for one kind of caller by checking `auth.kind` first. A field that the record does not have makes the condition false, so `auth.kind == "user" && has(auth.email_verified_at)` is false for identities and API keys.
+
+| Kind       | Fields you will use most                                                                                                      |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `identity` | `identifier`, `policies`, `lastLogin`, `attributes`, `authFactor.type`                                                        |
+| `user`     | `username`, `policies`, `lastLogin`, `bannedUntil`, `email_verified_at`, `phone_verified_at`, `attributes`, `authFactor.type` |
+| `apikey`   | `name`, `policies`, `active`                                                                                                  |
+
+`authFactor.type` is present only when the principal has two-factor authentication configured. Passwords, password history, API key values and the authentication factor's secret and configuration are never available. The encrypted `email` and `phone` of a user are not usable, use `email_verified_at` and `phone_verified_at` instead.
 
 Conditions use the same language as [bucket rules](/buckets/rules#available-variables) and [expression filters](/buckets/querying#expression-filters), including `in`, `startsWith`, `contains`, `regex` and `some`.
 
@@ -259,7 +270,7 @@ Identities can delete from anywhere. Other callers only from the office network:
       "action": "bucket:data:delete",
       "module": "bucket:data",
       "resource": {"include": ["<ordersId>"], "exclude": []},
-      "condition": "principal.kind == \"identity\""
+      "condition": "auth.kind == \"identity\""
     },
     {
       "action": "bucket:data:delete",

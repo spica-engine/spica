@@ -39,7 +39,7 @@ describe("policy statement condition", () => {
   it("sends the condition of a statement that has a resource", async () => {
     const post = vi.fn(async (_path: string, body: any) => body);
     const client = await connect(post);
-    const condition = `principal.kind == "identity"`;
+    const condition = `auth.kind == "identity"`;
 
     const result = await client.callTool(
       insertPolicy({
