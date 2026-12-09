@@ -58,7 +58,11 @@ When you save a function, Spica builds it and replaces the workers. Events that 
 
 ## Timeouts
 
-When an event exceeds its timeout, Spica aborts it and logs a message such as `10 seconds timeout value has been reached for function 'onPost'`. An HTTP request whose handler times out gets no response from the function, so the client waits until its own timeout or the proxy's, which usually answers `504 Gateway Time-out`.
+When an event exceeds its timeout, Spica shuts down the worker that runs it and logs `Function 'onPost' did not finish within 10 seconds. The worker is being shut down.`
+
+The same timer also ends idle workers. A worker with no events left is shut down one timeout after the last event started, and logs `Worker for function 'onPost' was idle for 10 seconds and is being shut down.` No event is affected. The next event starts a new worker.
+
+An HTTP request whose handler times out gets no response from the function, so the client waits until its own timeout or the proxy's, which usually answers `504 Gateway Time-out`.
 
 Design for timeouts:
 
