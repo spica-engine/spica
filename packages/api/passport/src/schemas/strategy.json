@@ -100,6 +100,10 @@
           "domain": {
             "type": "string",
             "title": "Custom domain obtained from the identity provider"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scopes to request instead of the preset's default"
           }
         },
         "required": ["client_id", "client_secret"],

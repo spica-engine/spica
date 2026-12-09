@@ -1,4 +1,3 @@
-
 export interface Strategy {
   type: string;
   name: string;
@@ -35,6 +34,7 @@ export interface IncomingOAuthPreset extends Strategy {
     client_id: string;
     client_secret: string;
     domain?: string;
+    scope?: string;
   };
 }
 

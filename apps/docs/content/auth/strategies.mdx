@@ -33,6 +33,8 @@ curl -X POST https://api.example.com/api/passport/strategy \
 
 `okta` and `auth0` also need `domain`, the domain of your tenant.
 
+The presets ask for `email profile` (`google`), `openid profile email` (`okta`, `auth0`) and `user` (`github`). Set `options.scope` to request something else, for example an empty string for GitHub's public read-only access.
+
 In your provider's console, register this redirect URI:
 
 ```text

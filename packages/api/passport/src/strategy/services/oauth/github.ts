@@ -18,7 +18,7 @@ export class GithubOAuthService extends CustomOAuthService {
           base_url: "https://github.com/login/oauth/authorize",
           params: {
             client_id: strategy.options.client_id,
-            scope: "user"
+            scope: strategy.options.scope ?? "user"
           },
           headers: {},
           method: "get"

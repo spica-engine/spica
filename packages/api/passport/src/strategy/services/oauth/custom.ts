@@ -17,6 +17,11 @@ import {v4 as uuidv4} from "uuid";
 
 const STRATEGY_COLLECTION = "strategy";
 
+// Stored params may already contain percent-escapes, so only unsafe characters are encoded.
+export function encodeQueryValue(value: unknown) {
+  return encodeURI(String(value)).replace(/%25([0-9a-f]{2})/gi, "%$1");
+}
+
 @Injectable()
 export class CustomOAuthService implements OAuthStrategyService {
   readonly type = "oauth";
@@ -83,7 +88,7 @@ export class CustomOAuthService implements OAuthStrategyService {
     const params = [];
 
     for (const [param, value] of Object.entries(strategy.options.code.params)) {
-      params.push(`${param}=${value}`);
+      params.push(`${param}=${encodeQueryValue(value)}`);
     }
 
     const state = uuidv4();

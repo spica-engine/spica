@@ -23,7 +23,7 @@ export class GoogleOAuthService extends CustomOAuthService {
           params: {
             client_id: strategy.options.client_id,
             response_type: "code",
-            scope: "email profile"
+            scope: strategy.options.scope ?? "email profile"
           },
           headers: {},
           method: "get"
