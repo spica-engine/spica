@@ -20,7 +20,8 @@ import {
   Res,
   Next,
   Optional,
-  Headers
+  Headers,
+  Logger
 } from "@nestjs/common";
 import {UserService, RateLimitGuard} from "@spica-server/passport-user";
 import {
@@ -54,6 +55,7 @@ const STRATEGY_COLLECTION = "strategy";
 @Controller("passport")
 export class PassportUserController {
   readonly SESSION_TIMEOUT_MS = 60 * 1000;
+  private readonly logger = new Logger(PassportUserController.name);
   assertObservers = new Map<string, Subject<any>>();
 
   setAssertObservers(id) {
@@ -138,6 +140,7 @@ export class PassportUserController {
     const {
       user: userData,
       attributes = {},
+      email,
       strategy
     } = await observer
       .pipe(
@@ -190,7 +193,23 @@ export class PassportUserController {
       }
     }
 
+    if (email && !user.email) {
+      user = await this.attachVerifiedEmail(user, email);
+    }
+
     this.completeLoginWithState(state, user, expires);
+  }
+
+  private async attachVerifiedEmail(user: User, email: string) {
+    try {
+      const attached = await this.userService.setVerifiedEmail(idOf(user), email);
+      return attached ? ((await this.users.findById(idOf(user))) ?? user) : user;
+    } catch (error) {
+      this.logger.warn(
+        `Could not store the verified email of the user: ${error?.message ?? error}`
+      );
+      return user;
+    }
   }
 
   async completeLoginWithState(state: string, user: User, expires: number) {

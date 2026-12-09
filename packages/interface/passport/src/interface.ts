@@ -39,12 +39,19 @@ export interface IncomingOAuthPreset extends Strategy {
 }
 
 // basicly we send request for getting code, then we exhange code for getting access token, then we get user email by using acces token
+export interface VerifiedEmailOptions {
+  request?: OAuthRequestDetails;
+  address: string;
+  verified: string;
+}
+
 interface OAuthOptions {
   code: OAuthRequestDetails;
   access_token: OAuthRequestDetails;
   identifier: OAuthRequestDetails;
   revoke?: OAuthRequestDetails;
   attributes?: Record<string, string>;
+  verified_email?: VerifiedEmailOptions;
 }
 
 export interface IncomingCustomOAuth extends Strategy {

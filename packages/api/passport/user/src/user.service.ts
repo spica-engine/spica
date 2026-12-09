@@ -32,7 +32,7 @@ import {
   isEncryptedData
 } from "@spica-server/core-encryption";
 import {AuthFactor} from "@spica-server/passport-authfactor";
-import {idOf} from "@spica-server/data";
+import {DuplicateKeyError, idOf} from "@spica-server/data";
 
 const ENCRYPTED_ATTRIBUTES = ["email"];
 
@@ -339,6 +339,21 @@ export class UserService {
 
   encryptField(value: string) {
     return encrypt(value, this.getProviderEncryptionSecret(), this.getProviderHashSecret());
+  }
+
+  async setVerifiedEmail(id: Id, address: string): Promise<boolean> {
+    try {
+      await this.users.setFields(id, {
+        email: this.encryptField(address),
+        email_verified_at: new Date()
+      });
+      return true;
+    } catch (error) {
+      if (error instanceof DuplicateKeyError) {
+        return false;
+      }
+      throw error;
+    }
   }
 
   decryptField(encryptedField: {encrypted: string; iv: string; authTag: string}): string {

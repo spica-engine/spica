@@ -36,7 +36,7 @@ describe("OAuth presets", () => {
     } as any).options.code.params.scope;
 
   it("should keep the default scope", () => {
-    expect(scopeOf({})).toBe("user");
+    expect(scopeOf({})).toBe("user:email");
   });
 
   it("should let the strategy override the scope, even with an empty one", () => {

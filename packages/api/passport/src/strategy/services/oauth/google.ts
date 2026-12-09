@@ -43,7 +43,8 @@ export class GoogleOAuthService extends CustomOAuthService {
           params: {},
           headers: {},
           method: "get"
-        }
+        },
+        verified_email: {address: "email", verified: "verified_email"}
       }
     };
   }
