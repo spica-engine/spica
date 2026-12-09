@@ -1,6 +1,6 @@
 import {RealtimeOptionsBuilder} from "@spica-server/realtime";
-import * as expression from "@spica-server/bucket-expression";
-import {aggregate} from "@spica-server/bucket-expression";
+import * as expression from "@spica-server/expression";
+import {aggregate} from "@spica-server/expression";
 import {authIdToString, filterReviver, constructFilterValues} from "@spica-server/bucket-common";
 import {Bucket} from "@spica-server/interface-bucket";
 

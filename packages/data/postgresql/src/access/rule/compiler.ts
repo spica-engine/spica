@@ -1,4 +1,4 @@
-import {parser} from "@spica-server/bucket-expression/src/parser";
+import {parser} from "@spica-server/expression/src/parser";
 import {bind, InlineValues, literalOf} from "@spica-server/data-postgresql-orm";
 import {ColumnType} from "../../schema/metadata/types.js";
 import {coerceConstant} from "./coerce.js";

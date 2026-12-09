@@ -1,4 +1,4 @@
-import {parser} from "@spica-server/bucket-expression/src/parser";
+import {parser} from "@spica-server/expression/src/parser";
 import {Bucket} from "@spica-server/interface-bucket";
 import {describeBucket} from "../../schema/metadata/describe-bucket.js";
 import {BucketSchemaError} from "../../schema/naming.js";

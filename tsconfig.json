@@ -35,7 +35,7 @@
       "path": "./packages/api/function/runtime/logger"
     },
     {
-      "path": "./packages/interface/bucket/expression"
+      "path": "./packages/interface/expression"
     },
     {
       "path": "./packages/interface/function/builder"
@@ -125,7 +125,7 @@
       "path": "./packages/api/activity/services"
     },
     {
-      "path": "./packages/api/bucket/expression"
+      "path": "./packages/expression"
     },
     {
       "path": "./packages/api/function/builder"

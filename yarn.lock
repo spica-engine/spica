@@ -10366,7 +10366,6 @@ __metadata:
   dependencies:
     "@spica-server/activity-services": "workspace:*"
     "@spica-server/bucket-cache": "workspace:*"
-    "@spica-server/bucket-expression": "workspace:*"
     "@spica-server/bucket-services": "workspace:*"
     "@spica-server/core": "workspace:*"
     "@spica-server/core-differ": "workspace:*"
@@ -10376,24 +10375,15 @@ __metadata:
     "@spica-server/core-testing": "workspace:*"
     "@spica-server/data": "workspace:*"
     "@spica-server/database-testing": "workspace:*"
+    "@spica-server/expression": "workspace:*"
     "@spica-server/filter": "workspace:*"
     "@spica-server/interface-activity": "workspace:*"
     "@spica-server/interface-bucket": "workspace:*"
     "@spica-server/interface-bucket-common": "workspace:*"
-    "@spica-server/interface-bucket-expression": "workspace:*"
     "@spica-server/interface-core": "workspace:*"
     "@spica-server/interface-data": "workspace:*"
+    "@spica-server/interface-expression": "workspace:*"
     locale: "npm:^0.1.0"
-  languageName: unknown
-  linkType: soft
-
-"@spica-server/bucket-expression@workspace:*, @spica-server/bucket-expression@workspace:packages/api/bucket/expression":
-  version: 0.0.0-use.local
-  resolution: "@spica-server/bucket-expression@workspace:packages/api/bucket/expression"
-  dependencies:
-    "@spica-server/database": "workspace:*"
-    "@spica-server/interface-bucket-expression": "workspace:*"
-    pegjs: "npm:^0.10.0"
   languageName: unknown
   linkType: soft
 
@@ -10508,7 +10498,6 @@ __metadata:
     "@spica-server/activity-services": "workspace:*"
     "@spica-server/bucket-cache": "workspace:*"
     "@spica-server/bucket-common": "workspace:*"
-    "@spica-server/bucket-expression": "workspace:*"
     "@spica-server/bucket-hooks": "workspace:*"
     "@spica-server/bucket-services": "workspace:*"
     "@spica-server/core-patch": "workspace:*"
@@ -10518,6 +10507,7 @@ __metadata:
     "@spica-server/data": "workspace:*"
     "@spica-server/database": "workspace:*"
     "@spica-server/database-testing": "workspace:*"
+    "@spica-server/expression": "workspace:*"
     "@spica-server/interface-activity": "workspace:*"
     "@spica-server/interface-bucket": "workspace:*"
     "@spica-server/interface-bucket-common": "workspace:*"
@@ -10578,7 +10568,6 @@ __metadata:
     "@spica-server/asset": "workspace:*"
     "@spica-server/bucket-cache": "workspace:*"
     "@spica-server/bucket-common": "workspace:*"
-    "@spica-server/bucket-expression": "workspace:*"
     "@spica-server/bucket-graphql": "workspace:*"
     "@spica-server/bucket-history": "workspace:*"
     "@spica-server/bucket-hooks": "workspace:*"
@@ -10595,6 +10584,7 @@ __metadata:
     "@spica-server/core-websocket": "workspace:*"
     "@spica-server/data": "workspace:*"
     "@spica-server/database-testing": "workspace:*"
+    "@spica-server/expression": "workspace:*"
     "@spica-server/interface-activity": "workspace:*"
     "@spica-server/interface-asset": "workspace:*"
     "@spica-server/interface-bucket": "workspace:*"
@@ -10803,7 +10793,6 @@ __metadata:
     "@nestjs/common": "npm:^11.2.12"
     "@nestjs/testing": "npm:^11.2.12"
     "@spica-server/bucket-common": "workspace:*"
-    "@spica-server/bucket-expression": "workspace:*"
     "@spica-server/core-differ": "workspace:*"
     "@spica-server/core-encryption": "workspace:*"
     "@spica-server/core-patch": "workspace:*"
@@ -10812,6 +10801,7 @@ __metadata:
     "@spica-server/database-pipeline": "workspace:*"
     "@spica-server/database-realtime": "workspace:*"
     "@spica-server/database-testing": "workspace:*"
+    "@spica-server/expression": "workspace:*"
     "@spica-server/filter": "workspace:*"
     "@spica-server/interface-activity": "workspace:*"
     "@spica-server/interface-asset": "workspace:*"
@@ -10861,7 +10851,6 @@ __metadata:
   dependencies:
     "@nestjs/common": "npm:^11.2.12"
     "@nestjs/testing": "npm:^11.2.12"
-    "@spica-server/bucket-expression": "workspace:*"
     "@spica-server/core-differ": "workspace:*"
     "@spica-server/core-encryption": "workspace:*"
     "@spica-server/core-patch": "workspace:*"
@@ -10869,6 +10858,7 @@ __metadata:
     "@spica-server/data-postgresql-orm": "workspace:*"
     "@spica-server/database-pipeline": "workspace:*"
     "@spica-server/database-testing": "workspace:*"
+    "@spica-server/expression": "workspace:*"
     "@spica-server/interface-activity": "workspace:*"
     "@spica-server/interface-asset": "workspace:*"
     "@spica-server/interface-bucket": "workspace:*"
@@ -11037,6 +11027,16 @@ __metadata:
     "@spica-server/preference-testing": "workspace:*"
     rxjs: "npm:^7.8.2"
     yaml: "npm:^2.7.1"
+  languageName: unknown
+  linkType: soft
+
+"@spica-server/expression@workspace:*, @spica-server/expression@workspace:packages/expression":
+  version: 0.0.0-use.local
+  resolution: "@spica-server/expression@workspace:packages/expression"
+  dependencies:
+    "@spica-server/database": "workspace:*"
+    "@spica-server/interface-expression": "workspace:*"
+    pegjs: "npm:^0.10.0"
   languageName: unknown
   linkType: soft
 
@@ -11462,12 +11462,6 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@spica-server/interface-bucket-expression@workspace:*, @spica-server/interface-bucket-expression@workspace:packages/interface/bucket/expression":
-  version: 0.0.0-use.local
-  resolution: "@spica-server/interface-bucket-expression@workspace:packages/interface/bucket/expression"
-  languageName: unknown
-  linkType: soft
-
 "@spica-server/interface-bucket-graphql@workspace:*, @spica-server/interface-bucket-graphql@workspace:packages/interface/bucket/graphql":
   version: 0.0.0-use.local
   resolution: "@spica-server/interface-bucket-graphql@workspace:packages/interface/bucket/graphql"
@@ -11557,6 +11551,12 @@ __metadata:
   resolution: "@spica-server/interface-env_var@workspace:packages/interface/env_var"
   dependencies:
     "@spica-server/interface-data": "workspace:*"
+  languageName: unknown
+  linkType: soft
+
+"@spica-server/interface-expression@workspace:*, @spica-server/interface-expression@workspace:packages/interface/expression":
+  version: 0.0.0-use.local
+  resolution: "@spica-server/interface-expression@workspace:packages/interface/expression"
   languageName: unknown
   linkType: soft
 

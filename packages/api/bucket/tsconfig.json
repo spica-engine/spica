@@ -49,6 +49,9 @@
       "path": "../../interface/activity"
     },
     {
+      "path": "../../expression"
+    },
+    {
       "path": "../../data"
     },
     {
@@ -83,9 +86,6 @@
     },
     {
       "path": "graphql"
-    },
-    {
-      "path": "expression"
     },
     {
       "path": "common"

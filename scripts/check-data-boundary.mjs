@@ -34,12 +34,12 @@ const FORBIDDEN_IDENTIFIERS = ["ObjectId", "DatabaseService", "BaseCollection"];
  */
 export const ALLOWLIST = [
   {
-    file: "packages/api/bucket/expression/src/builtin_funcs.ts",
+    file: "packages/expression/src/builtin_funcs.ts",
     match: ["@spica-server/database", "ObjectId"],
     reason: "ACL rules render to MongoDB filters with ObjectIds (Part 7)"
   },
   {
-    file: "packages/api/bucket/expression/src/convert.ts",
+    file: "packages/expression/src/convert.ts",
     match: ["@spica-server/database", "ObjectId"],
     reason: "ACL rules render to MongoDB filters with ObjectIds (Part 7)"
   },

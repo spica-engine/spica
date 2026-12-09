@@ -112,7 +112,7 @@
       "path": "../../core/differ"
     },
     {
-      "path": "../../api/bucket/expression"
+      "path": "../../expression"
     },
     {
       "path": "../../database/testing"

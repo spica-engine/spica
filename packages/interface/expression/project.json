@@ -1,0 +1,5 @@
+{
+  "name": "interface/expression",
+  "sourceRoot": "packages/interface/expression/src",
+  "projectType": "library"
+}
