@@ -97,6 +97,10 @@ curl -X POST https://api.example.com/api/passport/user/<userId>/verify-provider 
   -d '{"code": "123456", "provider": "email", "strategy": "Otp", "purpose": "verification"}'
 ```
 
+Starting a verification again for the same user and purpose replaces the pending code and its destination. The code always confirms the address it was last sent to.
+
+If another user already verified the address, `verify-provider` answers `409 Conflict` and the code is used up. Ask for a new code with a different address.
+
 The number of attempts is limited by `verificationProcessMaxAttempt`, and codes expire after `--passport-user-verification-code-expires-in` seconds (5 minutes by default).
 
 ## Password reset

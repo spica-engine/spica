@@ -433,6 +433,22 @@ contractSuite("passport repositories", engine => {
       });
     });
 
+    it("points a repeated request at the latest destination", async () => {
+      const t = target();
+      await verifications.upsertPending(t, pending);
+
+      const second = await verifications.upsertPending(t, {
+        destination: "other@b.c",
+        provider: "email",
+        code: "222"
+      });
+
+      expect(second).toMatchObject({destination: "other@b.c", code: "222", requestCount: 2});
+      expect(await verifications.consume({...t, provider: "email"})).toMatchObject({
+        destination: "other@b.c"
+      });
+    });
+
     it("keeps verifications of different targets apart", async () => {
       const a = await verifications.upsertPending(target(), pending);
       const b = await verifications.upsertPending(target(), pending);

@@ -1,6 +1,7 @@
 import {Id} from "@spica-server/interface-data";
 import {VerificationService} from "../verification.service.js";
-import {Inject, Injectable} from "@nestjs/common";
+import {ConflictException, Inject, Injectable} from "@nestjs/common";
+import {DuplicateKeyError} from "@spica-server/data";
 import {USER_REPOSITORY, UserRepository} from "@spica-server/interface-passport-user";
 import {UserService} from "../user.service.js";
 
@@ -62,10 +63,16 @@ export class ProviderVerificationService {
   ): Promise<{message: string; provider: string; destination: string}> {
     const encryptedData = this.userService.encryptField(destination);
 
-    await this.users.setFields(userId, {
-      [verifiedField]: encryptedData,
-      [`${verifiedField}_verified_at`]: new Date()
-    });
+    await this.users
+      .setFields(userId, {
+        [verifiedField]: encryptedData,
+        [`${verifiedField}_verified_at`]: new Date()
+      })
+      .catch(error => {
+        throw error instanceof DuplicateKeyError
+          ? new ConflictException(`This ${verifiedField} is already verified by another user.`)
+          : error;
+      });
 
     return {
       message: "Verification completed successfully",

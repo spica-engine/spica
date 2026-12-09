@@ -65,7 +65,7 @@ export class MongoUserRepository extends BaseCollection<User>("user") implements
   }
 
   async setFields(id: Id, fields: Record<string, unknown>) {
-    await this.updateOne({_id: id}, {$set: fields});
+    await this.updateOne({_id: id}, {$set: fields}).catch(translateWriteError);
   }
 
   setAttributes(id: Id, attributes: Record<string, unknown>) {
@@ -177,8 +177,6 @@ export class MongoVerificationRepository
       {
         $setOnInsert: {
           userId: target.userId,
-          destination: pending.destination,
-          provider: pending.provider,
           purpose: target.purpose,
           strategy: target.strategy,
           createdAt: new Date()
@@ -187,6 +185,8 @@ export class MongoVerificationRepository
           requestCount: 1
         },
         $set: {
+          destination: pending.destination,
+          provider: pending.provider,
           code: pending.code
         }
       },

@@ -163,7 +163,7 @@ export class PostgresVerificationRepository implements VerificationRepository {
       {
         conflict: ["userId", "strategy", "purpose"],
         conflictWhere: {is_used: false},
-        update: ["code"],
+        update: ["destination", "provider", "code"],
         set: {requestCount: increment(1)}
       }
     );
