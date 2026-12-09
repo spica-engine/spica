@@ -96,6 +96,22 @@ describe("passport repositories", () => {
     expect(updated.attributes).toEqual({a: 1, b: 3, c: 4});
   });
 
+  it("should report a taken verified email on setFields as DuplicateKeyError", async () => {
+    const users = new MongoUserRepository(db, {} as any);
+    await db
+      .collection("user")
+      .createIndex(
+        {"email.hash": 1},
+        {unique: true, partialFilterExpression: {"email.hash": {$exists: true}}}
+      );
+    await db.collection("user").insertOne({username: "a", email: {hash: "h"}});
+    const {insertedId} = await db.collection("user").insertOne({username: "b"});
+
+    const error = await users.setFields(insertedId, {email: {hash: "h"}}).catch(e => e);
+
+    expect(error).toBeInstanceOf(DuplicateKeyError);
+  });
+
   it("should reuse the pending verification of a target and consume it once", async () => {
     const verifications = new MongoVerificationRepository(db, {} as any);
     const userId = new ObjectId();
@@ -119,5 +135,29 @@ describe("passport repositories", () => {
     const consumed = await verifications.consume({...target, provider: "email"});
     expect(consumed.is_used).toEqual(false);
     expect(await verifications.consume({...target, provider: "email"})).toBeNull();
+  });
+
+  it("points a repeated verification request at the latest destination and provider", async () => {
+    const verifications = new MongoVerificationRepository(db, {} as any);
+    const userId = new ObjectId();
+    const target = {userId, strategy: "Otp", purpose: "verify"};
+
+    await verifications.upsertPending(target, {
+      destination: "victim@b.c",
+      provider: "email",
+      code: "c1"
+    });
+    const second = await verifications.upsertPending(target, {
+      destination: "+15550100",
+      provider: "phone",
+      code: "c2"
+    });
+
+    expect(second).toMatchObject({destination: "+15550100", provider: "phone", requestCount: 2});
+    expect(await verifications.consume({...target, provider: "email"})).toBeNull();
+    expect(await verifications.consume({...target, provider: "phone"})).toMatchObject({
+      destination: "+15550100",
+      code: "c2"
+    });
   });
 });
