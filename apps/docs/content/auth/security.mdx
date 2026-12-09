@@ -61,16 +61,16 @@ User endpoints that attackers like to hammer have their own rate limits, set in 
 ```json
 {
   "rateLimits": {
-    "login": {"limit": 10, "ttl": 60},
-    "forgotPassword": {"limit": 5, "ttl": 300},
-    "providerVerification": {"limit": 5, "ttl": 300},
-    "refreshToken": {"limit": 30, "ttl": 60},
-    "createUser": {"limit": 20, "ttl": 60}
+    "login": {"limit": 10, "ttl": 60000},
+    "forgotPassword": {"limit": 5, "ttl": 300000},
+    "providerVerification": {"limit": 5, "ttl": 300000},
+    "refreshToken": {"limit": 30, "ttl": 60000},
+    "createUser": {"limit": 20, "ttl": 60000}
   }
 }
 ```
 
-`limit` is the number of requests allowed within `ttl` **seconds**.
+`limit` is the number of requests allowed within `ttl` **milliseconds**, the same unit as the `rateLimit` of HTTP functions.
 
 | Key                    | Applies to                                             |
 | ---------------------- | ------------------------------------------------------ |

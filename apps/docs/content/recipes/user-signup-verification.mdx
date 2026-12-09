@@ -31,7 +31,7 @@ curl -X PUT https://api.example.com/api/config/user \
     "providerVerificationConfig": [{"provider": "email", "strategy": "Otp"}],
     "resetPasswordProvider": [{"provider": "email", "strategy": "Otp"}],
     "verificationProcessMaxAttempt": 5,
-    "rateLimits": {"createUser": {"limit": 20, "ttl": 60}, "providerVerification": {"limit": 5, "ttl": 300}}
+    "rateLimits": {"createUser": {"limit": 20, "ttl": 60000}, "providerVerification": {"limit": 5, "ttl": 300000}}
   }'
 ```
 
