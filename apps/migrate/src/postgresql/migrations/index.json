@@ -1,3 +1,4 @@
 {
-  "0.21.0": ["0.21.0/baseline.sql"]
+  "0.21.0": ["0.21.0/baseline.sql"],
+  "0.25.0": ["0.25.0/set_expiration_on_apikeys.sql"]
 }

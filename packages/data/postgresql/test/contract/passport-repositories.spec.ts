@@ -513,6 +513,15 @@ contractSuite("passport repositories", engine => {
       expect(await apiKeys.findById(idOf(active))).toMatchObject({key: "k1", active: true});
     });
 
+    it("marks a key as used only when the last usage is stale", async () => {
+      const id = idOf(await apiKeys.insert(apiKey("k1")));
+      const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60 * 1000);
+
+      expect(await apiKeys.markUsed(id, minutesAgo(5), minutesAgo(10))).toBe(1);
+      expect(await apiKeys.markUsed(id, new Date(), minutesAgo(10))).toBe(0);
+      expect(await apiKeys.markUsed(id, new Date(), minutesAgo(1))).toBe(1);
+    });
+
     it("reports a duplicate key as DuplicateKeyError", async () => {
       await apiKeys.insert(apiKey("k1"));
       const other = await apiKeys.insert(apiKey("k2"));

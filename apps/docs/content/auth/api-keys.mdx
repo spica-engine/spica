@@ -24,6 +24,7 @@ curl -X POST https://api.example.com/api/passport/apikey \
   "name": "Website",
   "description": "Server-side rendering of the public site",
   "active": true,
+  "expires_at": "2027-03-10T09:00:00.000Z",
   "key": "cosc0XtrpGVIzKPP4Q1tvR9X5mJZRdta",
   "policies": [],
   "_id": "6b0b1afaa5611972c29c263c"
@@ -36,6 +37,18 @@ A new key has no policies. Attach the ones it needs:
 curl -X PUT https://api.example.com/api/passport/apikey/<apikeyId>/policy/BucketReadOnlyAccess \
   -H "Authorization: IDENTITY <token>"
 ```
+
+## Expiration and last use
+
+Every API key expires. Send `expires_at` (an ISO 8601 date) when you create or update a key. Without it, a new key expires 90 days from now. The date must be in the future and no more than 365 days away. Change the limits with `--passport-apikey-expires-in` and `--passport-apikey-max-expires-in` (see [configuration](/self-hosting/configuration)).
+
+A key that has expired stops authenticating, and the request fails like one with an unknown key. To keep using it, update `expires_at` to a later date, or create a new key. Updating a key without sending `expires_at` leaves its expiration unchanged.
+
+`last_used_at` shows when the key last authenticated a request. It is read-only and is refreshed at most every 10 minutes, so it can be up to 10 minutes behind. Use it to find keys that nobody uses anymore and delete them.
+
+<Callout type="warning" title="Upgrading from an earlier version">
+Keys created before this feature had no expiration. The migration gives each of them an expiration 180 days after the upgrade, so they keep working in the meantime. Check `last_used_at`, and renew the keys that are still in use before that date.
+</Callout>
 
 ## Manage keys
 
@@ -64,7 +77,7 @@ Anything in a browser or mobile app can be extracted. Never put an API key with 
 - **One key per consumer.** Create separate keys for the website, each function, CI, every integration and every AI agent using the [MCP server](/ai/mcp-server), so you can revoke one without breaking the others.
 - **Least privilege.** Prefer [custom policies](/auth/policies) limited to the buckets and actions a consumer uses over the `*FullAccess` policies.
 - **Store keys as secrets** in functions, and as protected variables in CI.
-- **Rotate regularly.** Create a new key with the same policies, deploy it, then deactivate and delete the old one.
+- **Rotate regularly.** Create a new key with the same policies, deploy it, then deactivate and delete the old one. Prefer short expirations, and delete keys whose `last_used_at` is old.
 
 ## Keys for the CLI and CI
 

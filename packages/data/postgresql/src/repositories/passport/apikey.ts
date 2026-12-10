@@ -1,5 +1,5 @@
 import {Inject, Injectable} from "@nestjs/common";
-import {Orm} from "@spica-server/data-postgresql-orm";
+import {and, lt, or, Orm} from "@spica-server/data-postgresql-orm";
 import {Id} from "@spica-server/interface-data";
 import {ApiKey} from "@spica-server/interface-passport-apikey";
 import {ApiKeyRepository} from "@spica-server/interface-passport-apikey";
@@ -17,6 +17,15 @@ export class PostgresApiKeyRepository implements ApiKeyRepository {
 
   findActiveByKey(key: string) {
     return this.orm.findOne(apiKeys, {key, active: true});
+  }
+
+  async markUsed(id: Id, at: Date, staleBefore: Date) {
+    const updated = await this.orm.updateMany(
+      apiKeys,
+      and({[apiKeys.idProperty]: id}, or({last_used_at: null}, {last_used_at: lt(staleBefore)})),
+      {last_used_at: at}
+    );
+    return updated.length;
   }
 
   insert(apiKey: ApiKey) {

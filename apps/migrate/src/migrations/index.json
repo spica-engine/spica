@@ -51,5 +51,8 @@
   ],
   "0.19.8": [
     "0.19.8/add_profile_scope_to_google_oauth_strategies.js"
+  ],
+  "0.25.0": [
+    "0.25.0/set_expiration_on_apikeys.js"
   ]
 }

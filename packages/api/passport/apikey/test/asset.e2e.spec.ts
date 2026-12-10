@@ -7,7 +7,7 @@ import {ID_TYPES, IdTypes} from "@spica-server/interface-data";
 import {PassportTestingModule} from "@spica-server/passport-testing";
 import {AssetModule, exporters, operators, validators} from "@spica-server/asset";
 import {SchemaModule} from "@spica-server/core-schema";
-import {OBJECTID_STRING, OBJECT_ID} from "@spica-server/core-schema";
+import {DATE_TIME, OBJECTID_STRING, OBJECT_ID} from "@spica-server/core-schema";
 import os from "os";
 import {idOf, stripId, withId} from "@spica-server/data";
 
@@ -37,7 +37,7 @@ contractSuite("Apikey", engine => {
         CoreTestingModule,
         engine.module(),
         PassportTestingModule.initialize({overriddenStrategyType: "JWT"}),
-        SchemaModule.forRoot({formats: [OBJECT_ID, OBJECTID_STRING]}),
+        SchemaModule.forRoot({formats: [OBJECT_ID, OBJECTID_STRING, DATE_TIME]}),
         ApiKeyModule.forRoot({realtime: false}),
         AssetModule.forRoot({persistentPath: os.tmpdir()})
       ]
@@ -77,7 +77,14 @@ contractSuite("Apikey", engine => {
 
   beforeEach(async () => {
     apikeyv1 = withId(
-      {name: "apikey1", key: "secret", description: "desc1", policies: [], active: true},
+      {
+        name: "apikey1",
+        key: "secret",
+        description: "desc1",
+        policies: [],
+        active: true,
+        expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+      },
       apikeyId
     );
 

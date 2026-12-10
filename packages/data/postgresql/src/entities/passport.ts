@@ -110,7 +110,9 @@ export const apiKeys = defineEntity<ApiKey>({
     name: {type: "text", notNull: true},
     description: {type: "text"},
     policies: {type: "text[]", notNull: true, default: []},
-    active: {type: "boolean", notNull: true, default: true}
+    active: {type: "boolean", notNull: true, default: true},
+    expires_at: {type: "timestamptz"},
+    last_used_at: {type: "timestamptz"}
   },
   indexes: [
     {columns: ["key"], unique: true},

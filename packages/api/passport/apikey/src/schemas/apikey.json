@@ -22,6 +22,16 @@
     "active": {
       "type": "boolean",
       "default": true
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Moment after which the apikey stops authenticating."
+    },
+    "last_used_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Read-only. Moment the apikey last authenticated a request."
     }
   },
   "additionalProperties": false

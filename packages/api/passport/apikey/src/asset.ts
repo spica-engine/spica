@@ -6,6 +6,7 @@ import {assignId, ids, idOf, stripId} from "@spica-server/data";
 import uniqid from "uniqid";
 import ApiKeySchema from "./schemas/apikey.json" with {type: "json"};
 import {ApikeyAsset, ApiKeyRepository} from "@spica-server/interface-passport-apikey";
+import {ApiKeyOptions, resolveExpiresAt, resolveExpiresAtUpdate} from "./expiry.js";
 
 const _module = "apikey";
 
@@ -14,7 +15,8 @@ const apikeyIds = () => ids().forCollection("apikey");
 export function registerAssetHandlers(
   apiKeys: ApiKeyRepository,
   schemaValidator: Validator,
-  assetRepManager: IRepresentativeManager
+  assetRepManager: IRepresentativeManager,
+  options: ApiKeyOptions
 ) {
   const validator = (resource: Resource<ApikeyAsset>) => {
     const apikey = resource.contents.schema;
@@ -31,15 +33,23 @@ export function registerAssetHandlers(
       );
 
       apikey.key = apikey.key || uniqid();
+      delete apikey.last_used_at;
+      apikey.expires_at = resolveExpiresAt(apikey.expires_at, options);
 
       return apiKeys.insert(apikey);
     },
 
-    update: (resource: Resource<ApikeyAsset>) => {
+    update: async (resource: Resource<ApikeyAsset>) => {
       const apikey = resource.contents.schema;
       const id = apikeyIds().parse(idOf(apikey));
+      const existing = await apiKeys.findById(id);
 
       stripId(apikey);
+      delete apikey.last_used_at;
+      if (existing?.last_used_at) {
+        apikey.last_used_at = existing.last_used_at;
+      }
+      apikey.expires_at = resolveExpiresAtUpdate(apikey.expires_at, existing?.expires_at, options);
 
       return apiKeys.replaceById(id, apikey);
     },
@@ -58,7 +68,8 @@ export function registerAssetHandlers(
     if (!apikey) {
       return Promise.reject(`Apikey does not exist with id ${id}`);
     }
-    return assetRepManager.write(_module, id, "schema", apikey, "yaml");
+    const {last_used_at, ...exported} = apikey;
+    return assetRepManager.write(_module, id, "schema", exported, "yaml");
   };
   registrar.exporter(_module, exporter);
 }

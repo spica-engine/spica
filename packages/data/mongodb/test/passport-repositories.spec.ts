@@ -160,4 +160,13 @@ describe("passport repositories", () => {
       code: "c2"
     });
   });
+  it("should mark an apikey as used only when the last usage is stale", async () => {
+    const apiKeys = new MongoApiKeyRepository(db);
+    const {insertedId} = await db.collection("apikey").insertOne({key: "k1", name: "k1"});
+    const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60 * 1000);
+
+    expect(await apiKeys.markUsed(insertedId, minutesAgo(5), minutesAgo(10))).toBe(1);
+    expect(await apiKeys.markUsed(insertedId, new Date(), minutesAgo(10))).toBe(0);
+    expect(await apiKeys.markUsed(insertedId, new Date(), minutesAgo(1))).toBe(1);
+  });
 });
