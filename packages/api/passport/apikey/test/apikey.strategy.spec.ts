@@ -1,3 +1,4 @@
+import {withId} from "@spica-server/data";
 import {ApiKeyStrategy} from "@spica-server/passport-apikey";
 
 describe("ApiKeyStrategy", () => {
@@ -13,21 +14,23 @@ describe("ApiKeyStrategy", () => {
   });
 
   it("should authenticate an apikey that has not expired", async () => {
-    const apiKey = {_id: "1", key: "k", expires_at: inFuture(), last_used_at: new Date()};
+    const apiKey = withId({key: "k", expires_at: inFuture(), last_used_at: new Date()}, "1");
     repository.findActiveByKey.mockResolvedValue(apiKey);
 
     expect(await strategy.validate("k")).toBe(apiKey);
   });
 
   it("should reject an expired apikey", async () => {
-    repository.findActiveByKey.mockResolvedValue({_id: "1", key: "k", expires_at: minutesAgo(1)});
+    repository.findActiveByKey.mockResolvedValue(
+      withId({key: "k", expires_at: minutesAgo(1)}, "1")
+    );
 
     expect(await strategy.validate("k")).toBeNull();
     expect(repository.markUsed).not.toHaveBeenCalled();
   });
 
   it("should reject an apikey without expiration", async () => {
-    repository.findActiveByKey.mockResolvedValue({_id: "1", key: "k"});
+    repository.findActiveByKey.mockResolvedValue(withId({key: "k"}, "1"));
 
     expect(await strategy.validate("k")).toBeNull();
   });
@@ -39,7 +42,7 @@ describe("ApiKeyStrategy", () => {
   });
 
   it("should record the first usage", async () => {
-    repository.findActiveByKey.mockResolvedValue({_id: "1", key: "k", expires_at: inFuture()});
+    repository.findActiveByKey.mockResolvedValue(withId({key: "k", expires_at: inFuture()}, "1"));
 
     await strategy.validate("k");
 
@@ -48,12 +51,9 @@ describe("ApiKeyStrategy", () => {
   });
 
   it("should not record usage again within the refresh interval", async () => {
-    repository.findActiveByKey.mockResolvedValue({
-      _id: "1",
-      key: "k",
-      expires_at: inFuture(),
-      last_used_at: minutesAgo(1)
-    });
+    repository.findActiveByKey.mockResolvedValue(
+      withId({key: "k", expires_at: inFuture(), last_used_at: minutesAgo(1)}, "1")
+    );
 
     await strategy.validate("k");
 
@@ -61,12 +61,9 @@ describe("ApiKeyStrategy", () => {
   });
 
   it("should record usage once the refresh interval has passed", async () => {
-    repository.findActiveByKey.mockResolvedValue({
-      _id: "1",
-      key: "k",
-      expires_at: inFuture(),
-      last_used_at: minutesAgo(11)
-    });
+    repository.findActiveByKey.mockResolvedValue(
+      withId({key: "k", expires_at: inFuture(), last_used_at: minutesAgo(11)}, "1")
+    );
 
     await strategy.validate("k");
 
@@ -74,7 +71,7 @@ describe("ApiKeyStrategy", () => {
   });
 
   it("should authenticate even when recording usage fails", async () => {
-    repository.findActiveByKey.mockResolvedValue({_id: "1", key: "k", expires_at: inFuture()});
+    repository.findActiveByKey.mockResolvedValue(withId({key: "k", expires_at: inFuture()}, "1"));
     repository.markUsed.mockRejectedValue(new Error("write failed"));
 
     expect(await strategy.validate("k")).toBeTruthy();
