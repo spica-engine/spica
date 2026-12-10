@@ -57,13 +57,14 @@ Use the token as `Authorization: USER <token>`. Its payload contains the user's 
 
 Without any extra policy, a logged-in user can:
 
-| Endpoint                                                                                                      | Purpose                                               |
-| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `GET /passport/user/:id`                                                                                      | Read their own record.                                |
-| `PUT /passport/user/:id/self`                                                                                 | Change their password: `{"password": "..."}`.         |
-| `POST /passport/user/:id/start-factor-verification`, `.../complete-factor-verification`, `DELETE .../factors` | Manage [two-factor authentication](/auth/two-factor). |
+| Endpoint                                                                                                      | Purpose                                                                          |
+| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `GET /passport/user/:id`                                                                                      | Read their own record.                                                           |
+| `PUT /passport/user/:id/self`                                                                                 | Change their password: `{"password": "..."}`.                                    |
+| `POST /passport/user/:id/start-factor-verification`, `.../complete-factor-verification`, `DELETE .../factors` | Manage [two-factor authentication](/auth/two-factor).                            |
+| `POST /passport/user/:id/start-provider-verification`, `.../verify-provider`                                  | [Verify](#email-and-phone-verification) their own email address or phone number. |
 
-Everything else needs a policy. Attaching an email address or phone number to an account requires `passport:user:update`, so run it from a function with an API key after you have verified the user's token.
+Everything else needs a policy.
 
 ## Email and phone verification
 
