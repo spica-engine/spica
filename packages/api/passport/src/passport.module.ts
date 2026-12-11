@@ -59,7 +59,7 @@ export class PassportModule {
         IdentityModule.forRoot(options.identityOptions),
         UserModule.forRoot({...options.userOptions, publicUrl: options.publicUrl}),
         PolicyModule.forRoot({realtime: options.policyRealtime}),
-        ApiKeyModule.forRoot({...options.apikeyOptions, realtime: options.apikeyRealtime}),
+        ApiKeyModule.forRoot({realtime: options.apikeyRealtime}),
         RefreshTokenModule.forRoot({
           expiresIn: options.identityOptions.refreshTokenExpiresIn,
           refreshTokenHashSecret: options.identityOptions.refreshTokenHashSecret,

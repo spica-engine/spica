@@ -151,17 +151,13 @@ contractSuite("ApiKey", engine => {
       const body = withId({key: "super_secret_key", name: "test", description: "test"}, id);
       const {body: apiKey} = await req.post("/passport/apikey", body);
 
-      expect(apiKey).toEqual(
-        withId({...body, active: true, policies: [], expires_at: apiKey.expires_at}, String(id))
-      );
+      expect(apiKey).toEqual(withId({...body, active: true, policies: []}, String(id)));
     });
 
-    it("should give a default expiration when expires_at is omitted", async () => {
+    it("should not expire when expires_at is omitted", async () => {
       const {body: apiKey} = await req.post("/passport/apikey", {name: "test"});
 
-      const remaining = new Date(apiKey.expires_at).getTime() - Date.now();
-      expect(remaining).toBeGreaterThan(89 * 24 * 60 * 60 * 1000);
-      expect(remaining).toBeLessThanOrEqual(90 * 24 * 60 * 60 * 1000);
+      expect(apiKey.expires_at).toBeUndefined();
     });
 
     it("should keep the requested expiration", async () => {
@@ -177,17 +173,6 @@ contractSuite("ApiKey", engine => {
     it("should reject an expiration in the past", async () => {
       const {statusCode} = await req
         .post("/passport/apikey", {name: "test", expires_at: new Date(Date.now() - 1000)})
-        .catch(r => r);
-
-      expect(statusCode).toBe(400);
-    });
-
-    it("should reject an expiration beyond the maximum", async () => {
-      const {statusCode} = await req
-        .post("/passport/apikey", {
-          name: "test",
-          expires_at: new Date(Date.now() + 366 * 24 * 60 * 60 * 1000)
-        })
         .catch(r => r);
 
       expect(statusCode).toBe(400);
@@ -247,15 +232,21 @@ contractSuite("ApiKey", engine => {
     });
 
     it("should keep the expiration when it is not sent", async () => {
-      const {body} = await req.post("/passport/apikey", {name: "test"});
+      const {body} = await req.post("/passport/apikey", {
+        name: "test",
+        expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+      });
 
       const {body: updated} = await req.put(`/passport/apikey/${idOf(body)}`, {name: "renamed"});
 
       expect(updated.expires_at).toBe(body.expires_at);
     });
 
-    it("should accept the unchanged expiration of an apikey that is about to expire", async () => {
-      const {body} = await req.post("/passport/apikey", {name: "test"});
+    it("should accept the unchanged expiration of an apikey", async () => {
+      const {body} = await req.post("/passport/apikey", {
+        name: "test",
+        expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+      });
 
       const {statusCode} = await req.put(`/passport/apikey/${idOf(body)}`, {
         name: "renamed",
@@ -266,13 +257,13 @@ contractSuite("ApiKey", engine => {
       expect(statusCode).toBe(200);
     });
 
-    it("should reject an expiration beyond the maximum", async () => {
+    it("should reject a new expiration in the past", async () => {
       const {body} = await req.post("/passport/apikey", {name: "test"});
 
       const {statusCode} = await req
         .put(`/passport/apikey/${idOf(body)}`, {
           name: "test",
-          expires_at: new Date(Date.now() + 366 * 24 * 60 * 60 * 1000)
+          expires_at: new Date(Date.now() - 1000)
         })
         .catch(r => r);
 
@@ -345,8 +336,7 @@ contractSuite("ApiKey", engine => {
             key: insertedApiKey.key,
             name: "test",
             active: true,
-            policies: ["test_policy"],
-            expires_at: insertedApiKey.expires_at
+            policies: ["test_policy"]
           },
           idOf(insertedApiKey)
         )
@@ -376,8 +366,7 @@ contractSuite("ApiKey", engine => {
             key: insertedApiKey.key,
             name: "test",
             active: true,
-            policies: [],
-            expires_at: insertedApiKey.expires_at
+            policies: []
           },
           idOf(insertedApiKey)
         )

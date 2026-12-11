@@ -87,7 +87,7 @@ export function useApiKeyDrawer({
       },
       expires_at: {
         type: "date",
-        title: "Expires at (defaults to 90 days from now)",
+        title: "Expires at (optional)",
       },
       policies: {
         type: "multiselect",

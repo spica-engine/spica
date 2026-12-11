@@ -21,6 +21,12 @@
   color: var(--color-danger);
 }
 
+.noExpiration {
+  composes: statusBadge;
+  background-color: color-mix(in srgb, var(--color-warning) 15%, transparent);
+  color: var(--color-warning);
+}
+
 .statusDot {
   width: 6px;
   height: 6px;

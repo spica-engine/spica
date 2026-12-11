@@ -70,6 +70,12 @@ const ApiKeyDrawer: React.FC<ApiKeyDrawerProps> = ({
 
         <div className={styles.drawerBody}>
           {fields}
+          {!formValues.expires_at && (
+            <div className={styles.expirationWarning}>
+              Keys without an expiration are not recommended. They are supported only for backward
+              compatibility, and this will be removed in a future version.
+            </div>
+          )}
           <PolicySelectAll
             selectedCount={((formValues.policies as string[] | undefined) ?? []).length}
             totalCount={policyOptions.length}

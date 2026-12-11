@@ -174,7 +174,16 @@ const ApiKeyPage = () => {
         width: "180px",
         minWidth: "160px",
         renderCell: ({ row }) => {
-          if (!row.expires_at) return <span>—</span>;
+          if (!row.expires_at) {
+            return (
+              <span
+                className={styles.noExpiration}
+                title="Not recommended. Keys without an expiration are supported only for backward compatibility and will be removed in a future version."
+              >
+                No expiration
+              </span>
+            );
+          }
           const expired = new Date(row.expires_at).getTime() <= Date.now();
           return (
             <span className={expired ? styles.statusInactive : undefined}>

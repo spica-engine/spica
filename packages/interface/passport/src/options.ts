@@ -8,7 +8,6 @@ export interface PassportOptions {
   apikeyRealtime: boolean;
   refreshTokenRealtime: boolean;
   policyRealtime: boolean;
-  apikeyOptions?: {expiresIn?: number; maxExpiresIn?: number};
   identityOptions: IdentityOptions;
   userOptions: UserOptions;
 }

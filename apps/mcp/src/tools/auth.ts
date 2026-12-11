@@ -205,7 +205,7 @@ const ApiKeyInputBase = z.object({
     .string()
     .optional()
     .describe(
-      "ISO 8601 date after which the key stops working. Defaults to 90 days from now on creation; the server rejects dates in the past or beyond its maximum lifetime."
+      "ISO 8601 date after which the key stops working. Optional. Without it the key never expires, which is deprecated and will be removed in a future version. The server rejects dates in the past."
     )
 });
 

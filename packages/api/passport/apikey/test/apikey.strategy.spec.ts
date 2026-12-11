@@ -29,10 +29,11 @@ describe("ApiKeyStrategy", () => {
     expect(repository.markUsed).not.toHaveBeenCalled();
   });
 
-  it("should reject an apikey without expiration", async () => {
-    repository.findActiveByKey.mockResolvedValue(withId({key: "k"}, "1"));
+  it("should authenticate an apikey without expiration", async () => {
+    const apiKey = withId({key: "k"}, "1");
+    repository.findActiveByKey.mockResolvedValue(apiKey);
 
-    expect(await strategy.validate("k")).toBeNull();
+    expect(await strategy.validate("k")).toBe(apiKey);
   });
 
   it("should reject an unknown apikey", async () => {

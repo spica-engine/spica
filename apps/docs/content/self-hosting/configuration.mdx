@@ -94,8 +94,6 @@ Never change the master key or a derived secret on an instance that has data. En
 | `--passport-identity-token-expires-in`                           | `172800`                 | Identity token lifetime in seconds (2 days).                                     |
 | `--passport-identity-token-expiration-seconds-limit`             | Same as above            | Longest lifetime a client may request. Can't be lower than the default lifetime. |
 | `--passport-identity-refresh-token-expires-in`                   | `259200`                 | Identity refresh token lifetime (3 days).                                        |
-| `--passport-apikey-expires-in`                                   | `7776000`                | Lifetime given to an API key created without `expires_at` (90 days).             |
-| `--passport-apikey-max-expires-in`                               | `31536000`               | Longest lifetime an API key can be given (365 days).                             |
 | `--passport-identity-password-history-limit`                     | `0`                      | Previous passwords that can't be reused.                                         |
 | `--passport-identity-failed-login-attempt-limit`                 | `0`                      | Failed logins before a block. `0` disables it.                                   |
 | `--passport-identity-block-duration-after-failed-login-attempts` | `0`                      | Block duration in minutes.                                                       |

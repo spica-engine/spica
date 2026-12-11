@@ -227,16 +227,6 @@ const args = yargsInstance
       number: true,
       description: "Maximum lifespan of the requested JWT token can have. Unit: second"
     },
-    "passport-apikey-expires-in": {
-      number: true,
-      description:
-        "Lifespan given to an apikey created without expires_at. Defaults to 90 days. Unit: second"
-    },
-    "passport-apikey-max-expires-in": {
-      number: true,
-      description:
-        "Maximum lifespan an apikey can be given, counted from the moment it is created or its expiration is changed. Defaults to 365 days. Unit: second"
-    },
     "passport-identity-refresh-token-expires-in": {
       number: true,
       description: "Default lifespan of the issued refresh JWT tokens. Unit: second",
@@ -775,16 +765,6 @@ Example: http(s)://doomed-d45f1.spica.io/api`
     }
 
     if (
-      args["passport-apikey-expires-in"] &&
-      args["passport-apikey-max-expires-in"] &&
-      args["passport-apikey-expires-in"] > args["passport-apikey-max-expires-in"]
-    ) {
-      throw new TypeError(
-        `--passport-apikey-expires-in(${args["passport-apikey-expires-in"]} seconds) can not be greater than --passport-apikey-max-expires-in(${args["passport-apikey-max-expires-in"]} seconds)`
-      );
-    }
-
-    if (
       args["passport-identity-token-expiration-seconds-limit"] <
       args["passport-identity-token-expires-in"]
     ) {
@@ -996,10 +976,6 @@ const modules = [
     defaultStrategy: args["passport-default-strategy"],
     samlCertificateTTL: args["passport-saml-certificate-ttl"],
     apikeyRealtime: true,
-    apikeyOptions: {
-      expiresIn: args["passport-apikey-expires-in"],
-      maxExpiresIn: args["passport-apikey-max-expires-in"]
-    },
     refreshTokenRealtime: true,
     policyRealtime: true,
     identityOptions: {

@@ -28,7 +28,7 @@ import {ActionGuard, AuthGuard, ResourceFilter} from "@spica-server/passport-gua
 import {createApikeyActivity} from "./activity.resource.js";
 import {ApiKey, APIKEY_REPOSITORY, ApiKeyRepository} from "@spica-server/interface-passport-apikey";
 import {nanoid} from "nanoid";
-import {APIKEY_OPTIONS, ApiKeyOptions, resolveExpiresAt, resolveExpiresAtUpdate} from "./expiry.js";
+import {resolveExpiresAt, resolveExpiresAtUpdate} from "./expiry.js";
 
 const APIKEY_COLLECTION = "apikey";
 
@@ -36,8 +36,7 @@ const APIKEY_COLLECTION = "apikey";
 export class ApiKeyController {
   constructor(
     @Inject(APIKEY_REPOSITORY) private apiKeys: ApiKeyRepository,
-    @Inject(COLLECTION_QUERY) private queries: CollectionQueryFacade,
-    @Inject(APIKEY_OPTIONS) private options: ApiKeyOptions
+    @Inject(COLLECTION_QUERY) private queries: CollectionQueryFacade
   ) {}
 
   @Get()
@@ -71,7 +70,9 @@ export class ApiKeyController {
     }
     apiKey.policies = [];
     delete apiKey.last_used_at;
-    apiKey.expires_at = resolveExpiresAt(apiKey.expires_at, this.options);
+    if (apiKey.expires_at) {
+      apiKey.expires_at = resolveExpiresAt(apiKey.expires_at);
+    }
     return this.apiKeys.insert(apiKey);
   }
 
@@ -86,11 +87,7 @@ export class ApiKeyController {
     delete apiKey.last_used_at;
     if (apiKey.expires_at) {
       const existing = await this.apiKeys.findById(id);
-      apiKey.expires_at = resolveExpiresAtUpdate(
-        apiKey.expires_at,
-        existing?.expires_at,
-        this.options
-      );
+      apiKey.expires_at = resolveExpiresAtUpdate(apiKey.expires_at, existing?.expires_at);
     }
     // We can't perform a replace operation on this endpoint because the "key" key is not present on this endpoint.
     return this.apiKeys.updateById(id, apiKey).then(result => {
