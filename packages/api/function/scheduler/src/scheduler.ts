@@ -513,13 +513,21 @@ export class Scheduler implements OnModuleInit, OnModuleDestroy {
     clearTimeout(this.timeouts.get(id));
     this.timeouts.delete(id);
 
+    const lostEventIds: string[] = [];
     for (const [eventId, wId] of this.eventToWorker) {
       if (wId == id) {
+        lostEventIds.push(eventId);
         this.eventToWorker.delete(eventId);
       }
     }
 
     this.logRouters.delete(id);
+
+    if (lostEventIds.length) {
+      for (const enqueuer of this.enqueuers) {
+        enqueuer.onEventsAreLost?.(lostEventIds);
+      }
+    }
 
     this.print(`lost a worker ${id}, code: ${code}, signal: ${signal}`);
 

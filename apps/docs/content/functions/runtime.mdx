@@ -62,7 +62,9 @@ When an event exceeds its timeout, Spica shuts down the worker that runs it and 
 
 The same timer also ends idle workers. A worker with no events left is shut down one timeout after the last event started, and logs `Worker for function 'onPost' was idle for 10 seconds and is being shut down.` No event is affected. The next event starts a new worker.
 
-An HTTP request whose handler times out gets no response from the function, so the client waits until its own timeout or the proxy's, which usually answers `504 Gateway Time-out`.
+When a worker is shut down while an HTTP request is still being handled, Spica answers that request with `504 Gateway Timeout`. This also applies if the worker crashes. If the function had already started sending its response, Spica ends the response instead.
+
+A `504` doesn't tell you whether the handler finished part of its work before it was stopped. Retry only requests that are safe to repeat, or make the handler idempotent.
 
 Design for timeouts:
 

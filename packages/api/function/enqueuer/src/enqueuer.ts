@@ -7,4 +7,5 @@ export abstract class Enqueuer<OptionsT> {
   abstract subscribe(target: event.Target, options: OptionsT): void;
   abstract unsubscribe(target: event.Target): void;
   abstract onEventsAreDrained(events: event.Event[]): Promise<any>;
+  onEventsAreLost?(eventIds: string[]): void;
 }
