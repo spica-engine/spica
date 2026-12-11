@@ -554,6 +554,27 @@ contractSuite("Scheduler", engine => {
       expect(scheduler.eventToWorker.has("ev1")).toBe(false);
     });
 
+    it("lostWorker() reports only the events assigned to that worker as lost", () => {
+      const enqueuer = {onEventsAreLost: jest.fn()} as any;
+      scheduler.enqueuers.add(enqueuer);
+      enqueueOne("ev1");
+      const [workerId] = findWorkerFromEventId("1");
+
+      scheduler.lostWorker(workerId);
+
+      expect(enqueuer.onEventsAreLost).toHaveBeenCalledWith(["ev1"]);
+    });
+
+    it("lostWorker() reports nothing when the worker had no running event", () => {
+      const enqueuer = {onEventsAreLost: jest.fn()} as any;
+      scheduler.enqueuers.add(enqueuer);
+      const [[workerId]] = freeWorkers();
+
+      scheduler.lostWorker(workerId);
+
+      expect(enqueuer.onEventsAreLost).not.toHaveBeenCalled();
+    });
+
     it("lostWorker() clears the worker's timeout, event mappings and log routers", () => {
       enqueueOne("ev1");
       const [workerId] = findWorkerFromEventId("1");

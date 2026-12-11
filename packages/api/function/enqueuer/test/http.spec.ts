@@ -461,6 +461,45 @@ describe("http enqueuer", () => {
       done();
     });
   });
+
+  describe("onEventsAreLost", () => {
+    function fakeResponse(headersSent: boolean) {
+      const response: any = {headersSent, end: jest.fn()};
+      response.status = jest.fn().mockReturnValue(response);
+      response.send = jest.fn().mockReturnValue(response);
+      return response;
+    }
+
+    it("should answer with 504 and release the request", () => {
+      const response = fakeResponse(false);
+      httpQueue["get"] = jest.fn().mockReturnValue({response});
+
+      httpEnqueuer.onEventsAreLost(["ev1"]);
+
+      expect(response.status).toHaveBeenCalledWith(504);
+      expect(response.send).toHaveBeenCalledTimes(1);
+      expect(httpQueue.dequeue).toHaveBeenCalledWith("ev1");
+    });
+
+    it("should end a response that already started instead of sending a status", () => {
+      const response = fakeResponse(true);
+      httpQueue["get"] = jest.fn().mockReturnValue({response});
+
+      httpEnqueuer.onEventsAreLost(["ev1"]);
+
+      expect(response.status).not.toHaveBeenCalled();
+      expect(response.end).toHaveBeenCalledTimes(1);
+      expect(httpQueue.dequeue).toHaveBeenCalledWith("ev1");
+    });
+
+    it("should ignore events that have no pending http response", () => {
+      httpQueue["get"] = jest.fn().mockReturnValue({response: undefined});
+
+      httpEnqueuer.onEventsAreLost(["ev1"]);
+
+      expect(httpQueue.dequeue).not.toHaveBeenCalled();
+    });
+  });
 });
 
 describe("http enqueuer with authentication and authorization", () => {

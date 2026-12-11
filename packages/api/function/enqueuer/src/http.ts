@@ -277,4 +277,24 @@ export class HttpEnqueuer extends Enqueuer<HttpOptions> {
 
     return Promise.resolve();
   }
+
+  onEventsAreLost(eventIds: string[]): void {
+    for (const id of eventIds) {
+      const {response} = this.http.get(id);
+      if (!response) {
+        continue;
+      }
+
+      if (response.headersSent) {
+        response.end();
+      } else {
+        response.status(504).send({
+          statusCode: 504,
+          message: "The function did not respond because its worker was shut down.",
+          error: "Gateway Timeout"
+        });
+      }
+      this.http.dequeue(id);
+    }
+  }
 }
