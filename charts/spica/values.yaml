@@ -104,6 +104,9 @@ application:
   apiReadinessProbePeriodSeconds: 10
   apiReadinessProbeTimeoutSeconds: 10
   apiReadinessProbeFailureThreshold: 6
+service:
+  # ClusterIP | NodePort | LoadBalancer. Ingress reaches pods through the Service, so ClusterIP is enough unless something outside the cluster must hit a node port.
+  type: ClusterIP
 ingress:
   hosts: []
   tls: []

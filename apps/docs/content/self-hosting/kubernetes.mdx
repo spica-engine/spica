@@ -62,7 +62,7 @@ Credentials are:
 | Resource                                              | Purpose                                                                                         |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `StatefulSet` or `Deployment` `<release>-application` | The API (port `4300`, gRPC `50051`) and the panel, as two containers of one pod.                |
-| `Service` `<release>-application`                     | Exposes the panel and the API inside the cluster.                                               |
+| `Service` `<release>-application`                     | Exposes the panel and the API inside the cluster. `ClusterIP` by default (`service.type`).      |
 | `StatefulSet` `<release>-database`                    | MongoDB nodes, or a single PostgreSQL node.                                                     |
 | `Job` `<release>-replication-controller`              | Initializes the MongoDB replica set.                                                            |
 | `Ingress` `<release>-application`                     | Routes `application` paths to the panel and `api` paths to the API.                             |
@@ -161,6 +161,13 @@ ingress:
 ```
 
 The default annotations target ingress-nginx. Keep the `rewrite-target` annotation, which strips the `/api` prefix, or replicate it for another controller. Raise the body size when you raise `--storage-object-size-limit`.
+
+The `<release>-application` Service is `ClusterIP`, and the ingress controller reaches the pods through it. If something outside the cluster must connect to a node port, for example a load balancer with instance targets, set `service.type: NodePort`:
+
+```yaml
+service:
+  type: NodePort
+```
 
 ## Upgrade
 

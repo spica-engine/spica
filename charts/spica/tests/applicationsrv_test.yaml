@@ -24,7 +24,15 @@ tests:
           path: metadata.name
           value: release-name-application
 
-  - it: should be of type NodePort
+  - it: should be of type ClusterIP by default
+    asserts:
+      - equal:
+          path: spec.type
+          value: ClusterIP
+
+  - it: should allow overriding the service type
+    set:
+      service.type: NodePort
     asserts:
       - equal:
           path: spec.type
