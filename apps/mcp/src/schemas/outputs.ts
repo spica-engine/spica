@@ -205,7 +205,9 @@ export function buildOutputSchemas(systemKey: SystemKey) {
     description: z.string().nullish(),
     active: z.boolean(),
     key: z.string().optional(),
-    policies: z.array(z.string()).optional()
+    policies: z.array(z.string()).optional(),
+    expires_at: z.string().nullish(),
+    last_used_at: z.string().nullish()
   };
 
   const ApiKeyListOutputSchema = {

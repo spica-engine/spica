@@ -24,6 +24,7 @@ curl -X POST https://api.example.com/api/passport/apikey \
   "name": "Website",
   "description": "Server-side rendering of the public site",
   "active": true,
+  "expires_at": "2027-03-10T09:00:00.000Z",
   "key": "cosc0XtrpGVIzKPP4Q1tvR9X5mJZRdta",
   "policies": [],
   "_id": "6b0b1afaa5611972c29c263c"
@@ -36,6 +37,16 @@ A new key has no policies. Attach the ones it needs:
 curl -X PUT https://api.example.com/api/passport/apikey/<apikeyId>/policy/BucketReadOnlyAccess \
   -H "Authorization: IDENTITY <token>"
 ```
+
+## Expiration and last use
+
+Send `expires_at` (an ISO 8601 date) when you create or update a key to make it expire. The date must be in the future. Once it passes, the key stops authenticating and the request fails like one with an unknown key. To keep using the key, update `expires_at` to a later date, or create a new key. Updating a key without sending `expires_at` leaves its expiration unchanged.
+
+<Callout type="warning" title="Keys without an expiration">
+`expires_at` is optional, and a key without one never expires. This is supported only for backward compatibility with keys created before expiration existed. It is not recommended, and support for keys without an expiration will be removed in a future version. The panel flags these keys. Set an expiration on them now.
+</Callout>
+
+`last_used_at` shows when the key last authenticated a request. It is read-only and is refreshed at most every 10 minutes, so it can be up to 10 minutes behind. Use it to find keys that nobody uses anymore and delete them.
 
 ## Manage keys
 
@@ -64,7 +75,7 @@ Anything in a browser or mobile app can be extracted. Never put an API key with 
 - **One key per consumer.** Create separate keys for the website, each function, CI, every integration and every AI agent using the [MCP server](/ai/mcp-server), so you can revoke one without breaking the others.
 - **Least privilege.** Prefer [custom policies](/auth/policies) limited to the buckets and actions a consumer uses over the `*FullAccess` policies.
 - **Store keys as secrets** in functions, and as protected variables in CI.
-- **Rotate regularly.** Create a new key with the same policies, deploy it, then deactivate and delete the old one.
+- **Rotate regularly.** Create a new key with the same policies, deploy it, then deactivate and delete the old one. Set an expiration, prefer short ones, and delete keys whose `last_used_at` is old.
 
 ## Keys for the CLI and CI
 

@@ -9,4 +9,6 @@ export interface ApiKey {
   description?: string;
   policies: Array<string>;
   active: boolean;
+  expires_at?: Date | string;
+  last_used_at?: Date | string;
 }

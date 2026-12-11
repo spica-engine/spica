@@ -169,6 +169,42 @@ const ApiKeyPage = () => {
         },
       },
       {
+        header: <FlexElement>Expires</FlexElement>,
+        key: "expires_at",
+        width: "180px",
+        minWidth: "160px",
+        renderCell: ({ row }) => {
+          if (!row.expires_at) {
+            return (
+              <span
+                className={styles.noExpiration}
+                title="Not recommended. Keys without an expiration are supported only for backward compatibility and will be removed in a future version."
+              >
+                No expiration
+              </span>
+            );
+          }
+          const expired = new Date(row.expires_at).getTime() <= Date.now();
+          return (
+            <span className={expired ? styles.statusInactive : undefined}>
+              {new Date(row.expires_at).toLocaleDateString()}
+              {expired ? " (expired)" : ""}
+            </span>
+          );
+        },
+      },
+      {
+        header: <FlexElement>Last used</FlexElement>,
+        key: "last_used_at",
+        width: "180px",
+        minWidth: "160px",
+        renderCell: ({ row }) => (
+          <span>
+            {row.last_used_at ? new Date(row.last_used_at).toLocaleString() : "Never"}
+          </span>
+        ),
+      },
+      {
         header: <FlexElement>Status</FlexElement>,
         key: "active",
         width: "120px",

@@ -7,7 +7,8 @@ export interface ApiKey extends SystemRecord {
   description?: string;
   policies?: string[];
   active?: boolean;
-  expiresAt?: string | null;
+  expires_at?: string;
+  last_used_at?: string;
   created_at?: Date;
   updated_at?: Date;
   [key: string]: any;
@@ -25,7 +26,7 @@ export interface CreateApiKeyRequest {
   description?: string;
   policies?: string[];
   active?: boolean;
-  expiresAt?: string | null;
+  expires_at?: string;
 }
 
 export interface UpdateApiKeyRequest {
@@ -33,7 +34,7 @@ export interface UpdateApiKeyRequest {
   description?: string;
   policies?: string[];
   active?: boolean;
-  expiresAt?: string | null;
+  expires_at?: string;
 }
 
 export interface ApiKeyOptions {

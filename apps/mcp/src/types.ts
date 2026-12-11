@@ -23,6 +23,8 @@ export interface ApiKey {
   active: boolean;
   policies?: string[];
   key?: string;
+  expires_at?: string;
+  last_used_at?: string;
 }
 
 export interface Identity {

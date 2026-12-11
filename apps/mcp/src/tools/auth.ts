@@ -200,7 +200,13 @@ const ApiKeyInputBase = z.object({
   name: z.string().describe("Name of the API key"),
   description: z.string().optional().describe("Description"),
   active: z.boolean().describe("Whether the key is active"),
-  policies: z.array(z.string()).optional().describe("Policy IDs to associate with the API key.")
+  policies: z.array(z.string()).optional().describe("Policy IDs to associate with the API key."),
+  expires_at: z
+    .string()
+    .optional()
+    .describe(
+      "ISO 8601 date after which the key stops working. Optional. Without it the key never expires, which is deprecated and will be removed in a future version. The server rejects dates in the past."
+    )
 });
 
 const PolicyInputBase = z.object({
@@ -248,7 +254,7 @@ export function registerAuthTools(
         })
         .merge(ApiKeyInputBase)
     },
-    async ({_id, id, name, description, active, policies}) => {
+    async ({_id, id, name, description, active, policies, expires_at}) => {
       const recordId = _id ?? id;
       const body: {
         name: string;
@@ -257,6 +263,7 @@ export function registerAuthTools(
         [key: string]: unknown;
       } = {name, active};
       if (description !== undefined) body.description = description;
+      if (expires_at !== undefined) body.expires_at = expires_at;
       if (recordId !== undefined) body[keys.systemKey] = recordId;
 
       let apikey = (await client.post("/passport/apikey", body)) as ApiKey;
@@ -284,13 +291,14 @@ export function registerAuthTools(
       description: `Updates an existing API key. ${keys.idRequired} Use insert_policy to create or update a policy before associating it.`,
       inputSchema: z.object(idFields(keys, "API key", true)).merge(ApiKeyInputBase)
     },
-    async ({_id, id, name, description, active, policies}) => {
+    async ({_id, id, name, description, active, policies, expires_at}) => {
       const recordId = requireId(_id, id);
-      const body: {name: string; active: boolean; description?: string} = {
+      const body: {name: string; active: boolean; description?: string; expires_at?: string} = {
         name,
         active
       };
       if (description !== undefined) body.description = description;
+      if (expires_at !== undefined) body.expires_at = expires_at;
 
       let apikey = (await client.put(`/passport/apikey/${recordId}`, body)) as ApiKey;
       const apikeyId = recordId;

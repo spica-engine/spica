@@ -128,7 +128,12 @@ describe("Realtime", () => {
         const lastMessage = JSON.stringify({kind: ChunkKind.EndOfInitial});
 
         if (e.data == lastMessage) {
-          expect(messageSpy.mock.calls.map(c => c[0])).toEqual([
+          const withoutLastUsed = ({document, ...chunk}) => {
+            if (!document) return chunk;
+            const {last_used_at, ...rest} = document;
+            return {...chunk, document: rest};
+          };
+          expect(messageSpy.mock.calls.map(c => withoutLastUsed(c[0]))).toEqual([
             {kind: ChunkKind.Initial, document: initialApikey},
             {kind: ChunkKind.EndOfInitial}
           ]);
@@ -211,7 +216,12 @@ describe("Realtime", () => {
           messageSpy(JSON.parse(e.data as string));
 
           if (e.data == lastMessage) {
-            expect(messageSpy.mock.calls.map(c => c[0])).toEqual([
+            const withoutLastUsed = ({document, ...chunk}) => {
+              if (!document) return chunk;
+              const {last_used_at, ...rest} = document;
+              return {...chunk, document: rest};
+            };
+            expect(messageSpy.mock.calls.map(c => withoutLastUsed(c[0]))).toEqual([
               {kind: ChunkKind.Initial, document: initialApikey},
               {kind: ChunkKind.Initial, document: apikeys[0]},
               {kind: ChunkKind.Initial, document: apikeys[1]},
@@ -233,7 +243,12 @@ describe("Realtime", () => {
           messageSpy(JSON.parse(e.data as string));
 
           if (e.data == lastMessage) {
-            expect(messageSpy.mock.calls.map(c => c[0])).toEqual([
+            const withoutLastUsed = ({document, ...chunk}) => {
+              if (!document) return chunk;
+              const {last_used_at, ...rest} = document;
+              return {...chunk, document: rest};
+            };
+            expect(messageSpy.mock.calls.map(c => withoutLastUsed(c[0]))).toEqual([
               {kind: ChunkKind.Initial, document: initialApikey},
               {kind: ChunkKind.Initial, document: apikeys[0]},
               {kind: ChunkKind.EndOfInitial}
@@ -254,7 +269,12 @@ describe("Realtime", () => {
           messageSpy(JSON.parse(e.data as string));
 
           if (e.data == lastMessage) {
-            expect(messageSpy.mock.calls.map(c => c[0])).toEqual([
+            const withoutLastUsed = ({document, ...chunk}) => {
+              if (!document) return chunk;
+              const {last_used_at, ...rest} = document;
+              return {...chunk, document: rest};
+            };
+            expect(messageSpy.mock.calls.map(c => withoutLastUsed(c[0]))).toEqual([
               {kind: ChunkKind.Initial, document: apikeys[1]},
               {kind: ChunkKind.EndOfInitial}
             ]);
@@ -289,7 +309,12 @@ describe("Realtime", () => {
               messageSpy(JSON.parse(e.data as string));
 
               if (e.data == lastMessage) {
-                expect(messageSpy.mock.calls.map(c => c[0])).toEqual([
+                const withoutLastUsed = ({document, ...chunk}) => {
+                  if (!document) return chunk;
+                  const {last_used_at, ...rest} = document;
+                  return {...chunk, document: rest};
+                };
+                expect(messageSpy.mock.calls.map(c => withoutLastUsed(c[0]))).toEqual([
                   {kind: ChunkKind.Initial, document: apikeys[1]},
                   {kind: ChunkKind.Initial, document: newApikey[0]},
                   {kind: ChunkKind.EndOfInitial}
@@ -312,7 +337,12 @@ describe("Realtime", () => {
           messageSpy(JSON.parse(e.data as string));
 
           if (e.data == lastMessage) {
-            expect(messageSpy.mock.calls.map(c => c[0])).toEqual([
+            const withoutLastUsed = ({document, ...chunk}) => {
+              if (!document) return chunk;
+              const {last_used_at, ...rest} = document;
+              return {...chunk, document: rest};
+            };
+            expect(messageSpy.mock.calls.map(c => withoutLastUsed(c[0]))).toEqual([
               {kind: ChunkKind.Initial, document: apikeys[1]},
               {kind: ChunkKind.Initial, document: apikeys[0]},
               {kind: ChunkKind.Initial, document: initialApikey},

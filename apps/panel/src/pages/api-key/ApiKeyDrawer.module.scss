@@ -100,3 +100,11 @@
   color: var(--color-danger);
   font-size: var(--font-size-sm);
 }
+
+.expirationWarning {
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: var(--font-size-sm);
+  background-color: color-mix(in srgb, var(--color-warning) 15%, transparent);
+  color: var(--color-warning);
+}

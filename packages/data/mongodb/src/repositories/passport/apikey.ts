@@ -23,6 +23,13 @@ export class MongoApiKeyRepository
     return this.findOne({key, active: true});
   }
 
+  markUsed(id: Id, at: Date, staleBefore: Date) {
+    return this.updateOne(
+      {_id: id, $or: [{last_used_at: null}, {last_used_at: {$lt: staleBefore}}]},
+      {$set: {last_used_at: at}}
+    );
+  }
+
   insert(apiKey: ApiKey) {
     return this.insertOne(apiKey).catch(translateWriteError);
   }

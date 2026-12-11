@@ -37,6 +37,7 @@ export function useApiKeyDrawer({
     name: "",
     description: "",
     active: true,
+    expires_at: "",
     policies: [] as string[],
   });
 
@@ -52,6 +53,7 @@ export function useApiKeyDrawer({
           name: selectedApiKey.name ?? "",
           description: selectedApiKey.description ?? "",
           active: selectedApiKey.active ?? true,
+          expires_at: selectedApiKey.expires_at ?? "",
           policies: selectedApiKey.policies ?? [],
         });
       } else {
@@ -59,6 +61,7 @@ export function useApiKeyDrawer({
           name: "",
           description: "",
           active: true,
+          expires_at: "",
           policies: [],
         });
       }
@@ -82,6 +85,10 @@ export function useApiKeyDrawer({
         type: "boolean",
         title: "Active",
       },
+      expires_at: {
+        type: "date",
+        title: "Expires at (optional)",
+      },
       policies: {
         type: "multiselect",
         title: "Policies",
@@ -101,10 +108,16 @@ export function useApiKeyDrawer({
 
     try {
       const selectedPolicies = (formValues.policies as string[]) ?? [];
+      const expiresAt = formValues.expires_at
+        ? new Date(formValues.expires_at as string | Date)
+        : null;
       const body = {
         name,
         description: String(formValues.description ?? "").trim(),
         active: formValues.active as boolean,
+        ...(expiresAt && !Number.isNaN(expiresAt.getTime())
+          ? { expires_at: expiresAt.toISOString() }
+          : {}),
       };
 
       if (isEditMode && selectedApiKey && idOf(selectedApiKey)) {

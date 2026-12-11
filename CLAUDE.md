@@ -2,12 +2,12 @@
 
 ## Architecture Overview
 
-Spica is an **open-source backend development engine** built as an Nx monorepo with three main apps and shared libraries. The backend API (`apps/api`) is a NestJS application backed by MongoDB (replica set required). A separate Angular frontend (`apps/spica`) provides the admin UI. A CLI (`apps/cli`) scaffolds and manages Spica instances.
+Spica is an **open-source backend development engine** built as an Nx monorepo with three main apps and shared libraries. The backend API (`apps/api`) is a NestJS application backed by MongoDB (replica set required). A separate React frontend (`apps/panel`) provides the admin UI. A CLI (`apps/cli`) scaffolds and manages Spica instances.
 
 ### Project Layout
 
 - **`apps/api/src/`** — NestJS API server. Each domain (bucket, function, passport, storage, dashboard, etc.) is a self-contained sub-project with its own `index.ts`, `project.json`, `jest.config.ts`, and internal `src/`/`test/` dirs.
-- **`apps/spica/`** — Angular admin panel (separate build, not covered by backend tests).
+- **`apps/panel/`** — React (Vite) admin panel (separate build, not covered by backend tests).
 - **`apps/cli/`** — `@spica/cli` npm package for project management.
 - **`apps/migrate/`** — Database migration runner.
 - **`apps/mcp/`** — `@spica/mcp` npm package: a Model Context Protocol server that lets AI agents manage a Spica instance. Bundled with esbuild, tested with vitest (`yarn nx test mcp`), published on release.
