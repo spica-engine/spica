@@ -23,10 +23,9 @@ export function attachStatusTrackerFactory(service: StatusService): AttachStatus
     if (!payload) {
       return 0;
     }
-    if (typeof payload == "string" || ArrayBuffer.isView(payload)) {
+    if (typeof payload == "string" || payload instanceof Uint8Array) {
       return Buffer.byteLength(payload);
     }
-    // Express hands non-string bodies to send() before serializing them
     return Buffer.byteLength(JSON.stringify(payload) ?? "");
   };
 
