@@ -1,4 +1,5 @@
 import fs from "fs";
+import path from "path";
 import etag from "etag";
 import {FileStore} from "@tus/file-store";
 import {BaseStrategy} from "./base-strategy.js";
@@ -37,6 +38,8 @@ export class Default extends BaseStrategy {
       return;
     }
 
+    await this.ensureParentDirExists(objectPath);
+
     return new Promise((resolve, reject) => {
       const writeStream = fs.createWriteStream(objectPath);
 
@@ -71,6 +74,7 @@ export class Default extends BaseStrategy {
       return;
     }
 
+    await this.ensureParentDirExists(objectPath);
     return fs.promises.writeFile(objectPath, data);
   }
 
@@ -98,11 +102,16 @@ export class Default extends BaseStrategy {
     await fs.promises.mkdir(this.path, {recursive: true});
   }
 
+  private ensureParentDirExists(objectPath: string) {
+    return fs.promises.mkdir(path.dirname(objectPath), {recursive: true});
+  }
+
   async rename(oldName: string, newName: string): Promise<void> {
     await this.ensureStorageDiskExists();
     const oldPath = this.buildPath(oldName);
     const newPath = this.buildPath(newName);
     try {
+      await this.ensureParentDirExists(newPath);
       await fs.promises.rename(oldPath, newPath);
     } catch (err) {
       this.logger.error(

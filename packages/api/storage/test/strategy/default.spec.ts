@@ -40,6 +40,24 @@ describe("Default", () => {
     expect(file.toString()).toEqual("123");
   });
 
+  it("should create missing parent folders on write", async () => {
+    await service.write("a/b/file", Buffer.from("123"));
+    expect((await service.read("a/b/file")).toString()).toEqual("123");
+  });
+
+  it("should create missing parent folders on writeStream", async () => {
+    const source = path.join(testDirParent, "source");
+    await fs.promises.writeFile(source, "456");
+    await service.writeStream("c/d/file", fs.createReadStream(source));
+    expect((await service.read("c/d/file")).toString()).toEqual("456");
+  });
+
+  it("should create missing parent folders on rename", async () => {
+    await service.write("old_file", Buffer.from("789"));
+    await service.rename("old_file", "e/f/new_file");
+    expect((await service.read("e/f/new_file")).toString()).toEqual("789");
+  });
+
   it("should delete file", async () => {
     await service.write("file_2", Buffer.from("123"));
     await service.delete("file_2");
