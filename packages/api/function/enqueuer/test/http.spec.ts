@@ -466,7 +466,7 @@ describe("http enqueuer", () => {
     function fakeResponse(headersSent: boolean) {
       const response: any = {headersSent, end: jest.fn()};
       response.status = jest.fn().mockReturnValue(response);
-      response.send = jest.fn().mockReturnValue(response);
+      response.json = jest.fn().mockReturnValue(response);
       return response;
     }
 
@@ -477,7 +477,7 @@ describe("http enqueuer", () => {
       httpEnqueuer.onEventsAreLost(["ev1"]);
 
       expect(response.status).toHaveBeenCalledWith(504);
-      expect(response.send).toHaveBeenCalledTimes(1);
+      expect(response.json).toHaveBeenCalledWith(expect.objectContaining({statusCode: 504}));
       expect(httpQueue.dequeue).toHaveBeenCalledWith("ev1");
     });
 
