@@ -11,7 +11,7 @@ metadata:
     app.kubernetes.io/part-of: {{ .Chart.Name }}
     app.kubernetes.io/managed-by: helm
 spec:
-  type: NodePort
+  type: {{ .Values.service.type }}
   ports:
     - name: web
       port: 80
