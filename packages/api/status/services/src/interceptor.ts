@@ -19,8 +19,14 @@ export class StatusInterceptor implements NestInterceptor {
 
 export function attachStatusTrackerFactory(service: StatusService): AttachStatusTracker {
   const logger = new Logger("StatusTracker");
-  const calculatePayloadSize = (payload: string) => {
-    return Buffer.byteLength(payload ? payload : "");
+  const calculatePayloadSize = (payload: unknown) => {
+    if (!payload) {
+      return 0;
+    }
+    if (typeof payload == "string" || payload instanceof Uint8Array) {
+      return Buffer.byteLength(payload);
+    }
+    return Buffer.byteLength(JSON.stringify(payload) ?? "");
   };
 
   const interceptMethod = (obj: object, methodName: string, intercept: (...args) => void) => {

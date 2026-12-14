@@ -288,7 +288,7 @@ export class HttpEnqueuer extends Enqueuer<HttpOptions> {
       if (response.headersSent) {
         response.end();
       } else {
-        response.status(504).send({
+        response.status(504).json({
           statusCode: 504,
           message: "The function did not respond because its worker was shut down.",
           error: "Gateway Timeout"

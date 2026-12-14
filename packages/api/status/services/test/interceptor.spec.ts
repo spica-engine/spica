@@ -6,6 +6,7 @@ import {Test} from "@nestjs/testing";
 import {contractSuite} from "@spica-server/database-testing";
 import {PassportTestingModule} from "@spica-server/passport-testing";
 import {ATTACH_STATUS_TRACKER} from "@spica-server/interface-status";
+import {attachStatusTrackerFactory} from "../src/interceptor";
 
 const MbInKb = 1000 * 1000;
 
@@ -170,5 +171,34 @@ contractSuite("Status Interceptor", engine => {
       expect([res.statusCode, res.statusText]).toEqual([404, "Not Found"]);
       expect(res.body.message).toEqual("Cannot GET /status/api");
     });
+  });
+});
+
+describe("attachStatusTrackerFactory", () => {
+  function track() {
+    const service: any = {record: jest.fn().mockResolvedValue(undefined)};
+    const res: any = {send: jest.fn(), write: jest.fn(), end: jest.fn()};
+    attachStatusTrackerFactory(service)({get: () => "0"} as any, res);
+    return {service, res};
+  }
+
+  it("should measure the serialized size of an object body", () => {
+    const {service, res} = track();
+
+    expect(() => res.send({message: "lost"})).not.toThrow();
+
+    expect(service.record).toHaveBeenCalledWith({
+      request: {size: 0},
+      response: {size: Buffer.byteLength('{"message":"lost"}')}
+    });
+  });
+
+  it("should measure string and buffer bodies as they are", () => {
+    const {service, res} = track();
+
+    res.write("abc");
+    res.end(Buffer.from("de"));
+
+    expect(service.record).toHaveBeenCalledWith({request: {size: 0}, response: {size: 5}});
   });
 });
