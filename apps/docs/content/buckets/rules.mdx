@@ -102,33 +102,29 @@ Editors work with identities in the panel, which ignore rules. Users only ever s
 
 ### Chains of relations
 
-A rule can follow a chain of relations, for example from a child through its organization and the organization's owner to the owner's profile:
+A rule can follow relations several levels deep:
 
 ```json
 {
   "acl": {
-    "read": "document.organization.owner.profile.user == auth._id"
+    "read": "document.organization.owner.profile.user_id == auth._id"
   }
 }
 ```
 
-When one of the relations in the chain holds many documents, `some`, `every` and `equal` flatten the rest of the path, so the rule below passes when any owner's profile points at the user:
+When a relation in the chain holds many documents, the path flattens into one list. Compare it with `some`, `every`, `equal` or `in`:
 
 ```json
 {
   "acl": {
-    "read": "some(document.organization.owners.profile.user, [auth._id])"
+    "read": "some(document.organization.owners.profile.user_id, [auth._id])"
   }
 }
 ```
 
-A path can cross more than one one-to-many relation, for example `some(document.groups.organizations.owners.user, [auth._id])`. The values of all the lists are flattened into one list. The path must end at a field of a related document, not at a relation. Each hop adds a lookup or a join to every query, so keep chains short.
+`document.owners.user_id == auth._id` is never true, because a list doesn't equal a single value. Flattening works the same in read, write and field rules. The path must end at a field, not at a relation, and each hop adds a lookup to every query, so keep chains short.
 
-Flattening is part of how paths are evaluated, so it works the same in read rules, write rules and field rules, and on lists that are not relations, such as an array of objects. A path that crosses a list gives a list, so compare it with `some`, `every`, `equal` or `in`. A comparison such as `document.owners.user == auth._id` is never true, because a list does not equal a single value. [Policy conditions](/auth/policies) use the same path rules on `auth` and `request`.
-
-[Realtime](/buckets/realtime) evaluates the read rule without resolving relations, so a rule that follows a relation only sees the stored key and doesn't match the way it does on a normal read. Rules on lists of objects inside the document work.
-
-When you save a bucket, the read rule is checked against the schema. On PostgreSQL, a rule that names a field the related bucket doesn't have, or that ends at a relation of a one-to-many relation, is rejected. On MongoDB, a rule is rejected when its path goes through a relation to a bucket that no longer exists, or through a string, number, boolean or date field. MongoDB doesn't reject unknown fields, because they evaluate to null.
+When you save a bucket, a read rule that can't be resolved against the schema is rejected.
 
 ## Field rules
 
