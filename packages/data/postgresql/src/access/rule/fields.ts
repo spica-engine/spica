@@ -45,7 +45,13 @@ export interface ArrayField {
   element: ColumnMetadata;
   property?: Property;
   parent: string;
-  via?: {table: string; key: string};
+  via?: Hop[];
+}
+
+interface Hop {
+  table: string;
+  key: string;
+  source: string;
 }
 
 interface Frame extends Related {
@@ -169,29 +175,65 @@ function throughOneToMany(
   if (list.kind != "array") {
     throw new UnsupportedRuleError(`"${name}" cannot be used in a rule on PostgreSQL.`);
   }
-  const target = relatedOf(property, scope);
+  let target = relatedOf(property, scope);
   if (rest.length == 1 && rest[0] == target.metadata.primaryKey.field) {
     return list;
   }
 
-  const value = propertyIn(target.bucket, rest);
-  if (!value || value.type == "relation") {
-    throw new UnsupportedRuleError(
-      `"${name}" has to name a field of the related bucket, not a relation of it, on PostgreSQL.`
+  const via: Hop[] = [];
+  let source: string = SYSTEM_COLUMNS.target;
+  let local: string[] = [];
+  for (const [index, segment] of rest.entries()) {
+    local = [...local, segment];
+    const value = propertyIn(target.bucket, local);
+    if (!value) {
+      throw new InvalidRuleError(`"${name}" is not a property of the bucket.`);
+    }
+    const isLast = index == rest.length - 1;
+
+    if (value.type == "relation") {
+      const column = target.metadata.columnOf(local);
+      const {main, primaryKey, children} = target.metadata;
+      const oneToMany = (value as {relationType?: string}).relationType == "onetomany";
+      const link = oneToMany ? children.find(child => child.name == column?.table) : undefined;
+      const stored = oneToMany ? !!link : column?.table == main.name;
+      if (isLast || !column || !stored) {
+        throw new UnsupportedRuleError(
+          `"${name}" has to name a field of the related bucket, not a relation of it, on PostgreSQL.`
+        );
+      }
+      via.push({table: main.name, key: primaryKey.column, source});
+      if (link) {
+        via.push({table: link.name, key: SYSTEM_COLUMNS.parent, source: primaryKey.column});
+        source = SYSTEM_COLUMNS.target;
+      } else {
+        source = column.name;
+      }
+      target = relatedOf(value, scope);
+      local = [];
+      continue;
+    }
+
+    if (value.type == "object") {
+      if (isLast) {
+        throw new UnsupportedRuleError(`"${name}" cannot be used in a rule on PostgreSQL.`);
+      }
+      continue;
+    }
+    if (!isLast) {
+      throw new InvalidRuleError(`"${name}" is not a property of the bucket.`);
+    }
+
+    const element = target.metadata.columnOf(
+      value.type == "encrypted" ? [...local, ENCRYPTED_HASH] : local
     );
+    if (!element || element.table != target.metadata.main.name) {
+      throw new UnsupportedRuleError(`"${name}" cannot be used in a rule on PostgreSQL.`);
+    }
+    via.push({table: target.metadata.main.name, key: target.metadata.primaryKey.column, source});
+    return {...list, element, property: value, via};
   }
-  const element = target.metadata.columnOf(
-    value.type == "encrypted" ? [...rest, ENCRYPTED_HASH] : rest
-  );
-  if (!element || element.table != target.metadata.main.name) {
-    throw new UnsupportedRuleError(`"${name}" cannot be used in a rule on PostgreSQL.`);
-  }
-  return {
-    ...list,
-    element,
-    property: value,
-    via: {table: target.metadata.main.name, key: target.metadata.primaryKey.column}
-  };
+  throw new InvalidRuleError(`"${name}" is not a property of the bucket.`);
 }
 
 export function locate(path: string[], scope: RuleScope, joins: Joins): Column | ArrayField {
@@ -268,14 +310,22 @@ export function resolveField(path: string[], fields: FieldResolver, joins: Joins
   return field;
 }
 
+const hopAlias = (alias: string, index: number) =>
+  index == 0 ? `${alias}_t` : `${alias}_t${index + 1}`;
+
 export function childRows(field: ArrayField, alias: string) {
   const row = quote(alias);
-  const joined = field.via
-    ? ` JOIN ${quote(field.via.table)} AS ${quote(`${alias}_t`)} ON ${quote(`${alias}_t`)}.${quote(field.via.key)} = ${row}.${quote(SYSTEM_COLUMNS.target)}`
-    : "";
+  const joined = (field.via ?? [])
+    .map((hop, index) => {
+      const previous = index == 0 ? row : quote(hopAlias(alias, index - 1));
+      const current = quote(hopAlias(alias, index));
+      return ` JOIN ${quote(hop.table)} AS ${current} ON ${current}.${quote(hop.key)} = ${previous}.${quote(hop.source)}`;
+    })
+    .join("");
   return `FROM ${quote(field.table)} AS ${row}${joined} WHERE ${row}.${quote(SYSTEM_COLUMNS.parent)} = ${field.parent}`;
 }
 
 export function elementColumn(field: ArrayField, alias: string) {
-  return `${quote(field.via ? `${alias}_t` : alias)}.${quote(field.element.name)}`;
+  const last = field.via?.length ? hopAlias(alias, field.via.length - 1) : alias;
+  return `${quote(last)}.${quote(field.element.name)}`;
 }

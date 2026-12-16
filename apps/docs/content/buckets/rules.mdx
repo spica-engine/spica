@@ -100,6 +100,32 @@ Editors work with identities in the panel, which ignore rules. Users only ever s
 }
 ```
 
+### Chains of relations
+
+A rule can follow relations several levels deep:
+
+```json
+{
+  "acl": {
+    "read": "document.organization.owner.profile.user_id == auth._id"
+  }
+}
+```
+
+When a relation in the chain holds many documents, the path flattens into one list. Compare it with `some`, `every`, `equal` or `in`:
+
+```json
+{
+  "acl": {
+    "read": "some(document.organization.owners.profile.user_id, [auth._id])"
+  }
+}
+```
+
+`document.owners.user_id == auth._id` is never true, because a list doesn't equal a single value. Flattening works the same in read, write and field rules. The path must end at a field, not at a relation, and each hop adds a lookup to every query, so keep chains short.
+
+When you save a bucket, a read rule that can't be resolved against the schema is rejected.
+
 ## Field rules
 
 A property can have its own `acl` expression. When it evaluates to `false` for a user, the property is removed from that user's read responses:

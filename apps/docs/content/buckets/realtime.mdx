@@ -47,6 +47,10 @@ Every message is a JSON object with a `kind`:
 Realtime documents aren't localized: translated properties arrive with every language. Pick the language on the client.
 </Callout>
 
+<Callout type="note">
+Realtime evaluates the read rule without resolving relations, so a rule that follows a relation only sees the stored key and doesn't match the way it does on a normal read. Rules on lists of objects inside the document work.
+</Callout>
+
 ## Writing through the connection
 
 Send `{"event": ..., "data": ...}` to insert, replace, patch or delete documents. Each message is answered with a `kind: 8` response:

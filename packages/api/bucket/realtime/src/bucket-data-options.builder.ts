@@ -1,13 +1,23 @@
 import {RealtimeOptionsBuilder} from "@spica-server/realtime";
 import * as expression from "@spica-server/expression";
 import {aggregate} from "@spica-server/expression";
-import {authIdToString, filterReviver, constructFilterValues} from "@spica-server/bucket-common";
+import {
+  authIdToString,
+  createArrayFlattenReplacer,
+  filterReviver,
+  constructFilterValues
+} from "@spica-server/bucket-common";
 import {Bucket} from "@spica-server/interface-bucket";
 
 export class BucketDataOptionsBuilder extends RealtimeOptionsBuilder {
   applyAclRule(schema: Bucket, req: any): this {
     this.ensureAndFilter();
-    const ruleMatch = expression.aggregate(schema.acl.read, {auth: req.user}, "match");
+    const ruleMatch = expression.aggregateWithReplacers(
+      schema.acl.read,
+      {auth: req.user},
+      "match",
+      [createArrayFlattenReplacer(schema.properties)]
+    );
     this.options.filter.$and.push(ruleMatch);
     return this;
   }

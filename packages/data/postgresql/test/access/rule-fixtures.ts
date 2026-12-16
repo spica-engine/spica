@@ -58,7 +58,8 @@ export const otherBucket: any = {
     pin: {type: "hash"},
     secret: {type: "encrypted"},
     tags: {type: "array", items: {type: "string"}},
-    boss: {type: "relation", bucketId: thirdId, relationType: "onetoone"}
+    boss: {type: "relation", bucketId: thirdId, relationType: "onetoone"},
+    friends: {type: "relation", bucketId: thirdId, relationType: "onetomany"}
   }
 };
 
