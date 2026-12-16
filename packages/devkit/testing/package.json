@@ -27,10 +27,12 @@
     "axios": "^1.20.0",
     "dockerode": "^4.0.12",
     "get-port": "^7.1.0",
-    "mongodb": "^6.12.0"
+    "mongodb": "^6.12.0",
+    "pg": "^8.16.3"
   },
   "devDependencies": {
     "@spica-server/sync": "workspace:*",
-    "@types/dockerode": "^3.3.47"
+    "@types/dockerode": "^3.3.47",
+    "@types/pg": "^8.15.5"
   }
 }

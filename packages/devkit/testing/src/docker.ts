@@ -13,6 +13,11 @@ function streamToBuffer(stream: Stream): Promise<Buffer> {
 
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
+export interface ImageReference {
+  image: string;
+  tag: string;
+}
+
 export class ImageNotFoundError extends Error {
   constructor(image: string, tag: string) {
     super(`Could not find the image ${image}:${tag}.`);
@@ -21,7 +26,7 @@ export class ImageNotFoundError extends Error {
 
 /**
  * Minimal docker orchestration for a disposable Spica instance: a single-node mongo
- * replica set plus the api container only (no panel, no nginx). Every resource is
+ * replica set or postgres server plus the api container only (no panel, no nginx). Every resource is
  * labeled `namespace=<name>` so teardown can remove the whole instance in one sweep.
  *
  * The dockerode instance is injectable so the orchestration can be unit-tested with a
@@ -65,13 +70,10 @@ export class DockerOrchestrator {
 
   async ensureImages(
     version: string,
-    mongoVersion: string,
+    database: ImageReference,
     policy: ImagePullPolicy
   ): Promise<void> {
-    const images = [
-      {image: "spicaengine/api", tag: version},
-      {image: "mongo", tag: mongoVersion}
-    ];
+    const images = [{image: "spicaengine/api", tag: version}, database];
     await Promise.all(
       images.map(async ({image, tag}) => {
         if (policy === "if-not-present" && (await this.doesImageExist(image, tag))) return;
@@ -115,6 +117,57 @@ export class DockerOrchestrator {
     });
     await network.connect({Container: container.id});
     await container.start();
+  }
+
+  /** Start the single postgres node and publish its 5432 port to `postgresPort` on the host. */
+  async startPostgres(
+    name: string,
+    postgresVersion: string,
+    postgresPort: number,
+    password: string,
+    network: Docker.Network
+  ): Promise<void> {
+    const container = await this.docker.createContainer({
+      Image: `spicaengine/postgres:${postgresVersion}`,
+      name: `${name}-db-0`,
+      Env: [`POSTGRES_PASSWORD=${password}`],
+      Labels: this.label(name),
+      ExposedPorts: {"5432/tcp": {}},
+      HostConfig: {
+        PortBindings: {"5432/tcp": [{HostPort: String(postgresPort)}]},
+        Mounts: [
+          {
+            Source: `${name}-db-0`,
+            Type: "volume",
+            Target: "/var/lib/postgresql",
+            VolumeOptions: {
+              NoCopy: false,
+              Labels: this.label(name),
+              DriverConfig: {Name: "local", Options: {}}
+            }
+          }
+        ]
+      }
+    });
+    await network.connect({Container: container.id});
+    await container.start();
+  }
+
+  async waitPostgresReady(name: string, attempts = 60): Promise<void> {
+    const container = this.docker.getContainer(`${name}-db-0`);
+    for (let i = 0; i < attempts; i++) {
+      const exec = await container.exec({
+        Cmd: ["pg_isready", "-h", "127.0.0.1", "-U", "postgres"],
+        AttachStdout: true,
+        AttachStderr: true
+      });
+      await streamToBuffer(await exec.start({}));
+      if ((await exec.inspect()).ExitCode === 0) {
+        return;
+      }
+      await sleep(1000);
+    }
+    throw new Error(`Postgres did not become ready in ${attempts} seconds.`);
   }
 
   /** Detect the available mongo shell inside the db container (mongosh preferred). */

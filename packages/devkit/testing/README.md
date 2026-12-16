@@ -4,7 +4,7 @@ Spin up a disposable [Spica](https://spicaengine.com) instance, install your res
 e2e tests against it with the other `@spica-devkit/*` packages, and tear it all down — all
 from code, in any test framework.
 
-It starts a **minimal** stack — a single-node MongoDB replica set plus the Spica API
+It starts a **minimal** stack — a single-node MongoDB replica set (or PostgreSQL server) plus the Spica API
 container only (no panel, no ingress) — so it is fast enough to use from a test suite.
 
 > Requires a running Docker daemon. The Spica resource-sync engine is bundled in, so no
@@ -44,7 +44,7 @@ afterAll(() => spica.teardown());
 | ---------------- | ----------------------------------------------------------------------------------- |
 | `publicUrl`      | host-reachable api base, e.g. `"http://localhost:54231"` (no `/api` suffix)         |
 | `waitForReady()` | wait until the api accepts logins, or the timeout elapses                           |
-| `reset(modules)` | quickly wipe state between tests by dropping targeted MongoDB collections           |
+| `reset(modules)` | quickly wipe state between tests by clearing targeted collections or tables           |
 | `teardown()`     | stop and remove every container, network and volume of this instance                |
 
 Authenticate with the `identifier`/`password` passed to `start()` (default `"spica"`/`"spica"`)
@@ -55,7 +55,9 @@ by calling `POST /passport/identify` directly, or via any `@spica-devkit/*` pack
 | option            | default           | description                                                                                      |
 | ----------------- | ----------------- | ------------------------------------------------------------------------------------------------ |
 | `version`         | `"latest"`        | `spicaengine/api` image tag                                                                      |
+| `database`        | `"mongodb"`       | `"mongodb"` or `"postgresql"`: the database the instance runs on                                |
 | `mongoVersion`    | `"8.0"`           | `mongo` image tag                                                                                |
+| `postgresVersion` | `"18"`            | `spicaengine/postgres` image tag, used with `database: "postgresql"`                              |
 | `resourcePath`    | `"./"`            | root folder holding CLI-format resources (`bucket/`, `function/`, …)                            |
 | `port`            | auto              | host port the api will be published on                                                           |
 | `name`            | auto              | instance/namespace name used to label containers                                                 |
@@ -88,7 +90,8 @@ Unknown module names and missing resource names throw immediately — before any
 
 ## `reset(modules?)`
 
-Quickly clears state by **dropping the relevant MongoDB collections directly** (fastest path):
+Quickly clears state by **writing to the database directly** (fastest path). On MongoDB it drops
+collections; on PostgreSQL it deletes rows and drops the bucket tables:
 
 | module          | effect                                                         |
 | --------------- | -------------------------------------------------------------- |
@@ -101,7 +104,7 @@ Quickly clears state by **dropping the relevant MongoDB collections directly** (
 | `storage`       | drops the `storage` metadata collection                        |
 | `all` (default) | all of the above                                               |
 
-**Caveats (mongo-direct bypasses the api's cascade logic):**
+**Caveats (a direct reset bypasses the api's cascade logic):**
 
 - `function` reset drops the documents but does **not** unregister already-loaded
   functions/triggers from the running api process. Reliable function reset needs a restart.
@@ -112,4 +115,5 @@ Prefer the data-module resets (`bucket-data`, `identity`, `storage`) between tes
 ## Tests
 
 - `yarn nx test devkit/testing` — fully-mocked unit suite (no Docker needed).
-- `SPICA_E2E_DOCKER=1 yarn nx test devkit/testing` — integration suite against a real daemon.
+- `SPICA_E2E_DOCKER=1 yarn nx test devkit/testing` — integration suite against a real daemon
+  (`SPICA_E2E_VERSION` picks the api version used by the PostgreSQL suite, default `0.24.2`).
