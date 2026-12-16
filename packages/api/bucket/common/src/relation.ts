@@ -64,7 +64,7 @@ export async function getRelationResolvedBucketSchema(
 
     if (relationMap.children) {
       for (let child of relationMap.children) {
-        replaceWithRelatedBucket(child, setProperty.properties);
+        replaceWithRelatedBucket(child, (setProperty.items ?? setProperty).properties);
       }
     }
   };

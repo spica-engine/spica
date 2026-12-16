@@ -100,6 +100,30 @@ Editors work with identities in the panel, which ignore rules. Users only ever s
 }
 ```
 
+### Chains of relations
+
+A rule can follow a chain of relations, for example from a child through its organization and the organization's owner to the owner's profile:
+
+```json
+{
+  "acl": {
+    "read": "document.organization.owner.profile.user == auth._id"
+  }
+}
+```
+
+When one of the relations in the chain holds many documents, `some`, `every` and `equal` flatten the rest of the path, so the rule below passes when any owner's profile points at the user:
+
+```json
+{
+  "acl": {
+    "read": "some(document.organization.owners.profile.user, [auth._id])"
+  }
+}
+```
+
+After a one-to-many relation, the relations in the rest of the path must be one-to-one, and the path must end at a field, not at a relation. Each hop adds a lookup to every query, so keep chains short.
+
 ## Field rules
 
 A property can have its own `acl` expression. When it evaluates to `false` for a user, the property is removed from that user's read responses:

@@ -180,6 +180,22 @@ describe("relation paths in rules", () => {
       await expect(compile("document.editors.name == 'x'")).rejects.toThrow("is a list");
     });
 
+    it("should follow a one to one relation of the related bucket", async () => {
+      const compiled = await compile("some(document.editors.boss.rank, [auth.x])", {x: 3});
+
+      expectSql(
+        compiled.sql,
+        `EXISTS (
+           SELECT 1 FROM "${tableOf("editors")}" AS "_a1"
+           JOIN "bucket_${otherId}" AS "_a1_t" ON "_a1_t"."id" = "_a1"."_target"
+           JOIN "bucket_${thirdId}" AS "_a1_t2" ON "_a1_t2"."id" = "_a1_t"."boss"
+           WHERE "_a1"."_parent" = "t"."id"
+             AND "_a1_t2"."rank" = ANY($1::integer[])
+         )`
+      );
+      expect(compiled.values).toEqual([[3]]);
+    });
+
     it("should refuse a relation of the related bucket", async () => {
       await expect(compile("some(document.editors.boss, [auth.x])", {x: uuid})).rejects.toThrow(
         UnsupportedRuleError

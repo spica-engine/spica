@@ -294,6 +294,32 @@ describe("Relation", () => {
     });
 
     describe("getRelationResolvedBucketSchema", () => {
+      it("should resolve a relation of the documents of a one to many relation", async () => {
+        const buckets: any = {
+          member: {
+            properties: {profile: {type: "relation", relationType: "onetoone", bucketId: "profile"}}
+          },
+          profile: {properties: {user: {type: "string"}}}
+        };
+        const org: any = {
+          properties: {owners: {type: "relation", relationType: "onetomany", bucketId: "member"}}
+        };
+
+        const resolved = await getRelationResolvedBucketSchema(
+          org,
+          [["owners", "profile", "user"]],
+          async id => buckets[id]
+        );
+
+        expect(resolved.properties.owners).toEqual({
+          type: "array",
+          items: {
+            type: "object",
+            properties: {profile: {type: "object", properties: {user: {type: "string"}}}}
+          }
+        });
+      });
+
       it("should resolve user relation of main schema", async () => {
         const mainSchemaBefore = deepCopy(mainSchema);
         const expectedSchema = deepCopy(mainSchema);

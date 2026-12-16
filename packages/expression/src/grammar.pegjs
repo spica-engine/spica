@@ -1,18 +1,13 @@
 {  
   function _ltr_(left, right)  {
-  
-    const node = right.reduce( (left, head) => {
-      return {...head, left};
-    }, left); 
-
-    if ( node.left ) {
+    return right.reduce( (left, head) => {
+      const node = {...head, left};
       node.left.parent = node;
-    } 
-    if ( node.right ) {
-      node.right.parent = node;
-    }
-
-    return node;
+      if ( node.right ) {
+        node.right.parent = node;
+      }
+      return node;
+    }, left);
   }
 
 }
