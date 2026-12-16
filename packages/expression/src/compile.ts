@@ -163,8 +163,17 @@ function visitBinaryOperatorSelect(node, mode: Mode) {
   return ctx => {
     const left = visit(node.left, mode);
     const data = left(ctx);
-    if (typeof data == "object" && data != null && node.right.name in data) {
-      return data[node.right.name];
+    if (typeof data != "object" || data == null) {
+      return undefined;
+    }
+    const name = node.right.name;
+    if (name in data) {
+      return data[name];
+    }
+    if (Array.isArray(data)) {
+      return data.flatMap(
+        item => (typeof item == "object" && item != null ? item[name] : undefined) ?? []
+      );
     }
     return undefined;
   };
@@ -195,6 +204,9 @@ function visitBinaryOperatorLessOrEqual(node, mode: Mode) {
 }
 
 function isEqual(left, right) {
+  if (Array.isArray(left) != Array.isArray(right)) {
+    return false;
+  }
   if (left instanceof Date && right instanceof Date) {
     return left.getTime() == right.getTime();
   }
@@ -215,12 +227,7 @@ function visitBinaryOperatorIn(node, mode: Mode) {
 
 function visitBinaryOperatorNotEqual(node, mode: Mode) {
   return ctx => {
-    const left = visit(node.left, mode)(ctx);
-    const right = visit(node.right, mode)(ctx);
-    if (left instanceof Date && right instanceof Date) {
-      return left.getTime() != right.getTime();
-    }
-    return left != right;
+    return !isEqual(visit(node.left, mode)(ctx), visit(node.right, mode)(ctx));
   };
 }
 

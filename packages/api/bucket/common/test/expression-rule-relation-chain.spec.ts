@@ -118,4 +118,32 @@ contractSuite("Expression Read Rule Relation Chains", engine => {
     const res = await req.get(`/bucket/${groupId}/data`, {}, auth);
     expect(res.body.map(d => d.name)).toEqual(["mine"]);
   });
+
+  it("should apply a write rule that follows relations through a list", async () => {
+    const childBucketId = idOf(
+      await api.createBucket(
+        {name: {type: "string"}, org: relation(orgId, "onetoone")},
+        {
+          title: "Guarded bucket",
+          acl: {
+            read: "true==true",
+            write: "some(document.org.owners.profile.user, [auth.identifier])"
+          }
+        }
+      )
+    );
+
+    const owned = async (user: string) => post(memberId, {profile: await post(profileId, {user})});
+    const mine = await owned(AUTH);
+    const other = await owned("other");
+    const mineOrg = await post(orgId, {owners: [other, mine]});
+    const otherOrg = await post(orgId, {owners: [other]});
+
+    await expect(
+      req.post(`/bucket/${childBucketId}/data`, {name: "mine", org: mineOrg}, auth)
+    ).resolves.toMatchObject({statusCode: 201});
+    await expect(
+      req.post(`/bucket/${childBucketId}/data`, {name: "other", org: otherOrg}, auth)
+    ).rejects.toMatchObject({statusCode: 403});
+  });
 });
