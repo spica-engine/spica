@@ -124,6 +124,8 @@ When one of the relations in the chain holds many documents, `some`, `every` and
 
 A path can cross more than one one-to-many relation, for example `some(document.groups.organizations.owners.user, [auth._id])`. The values of all the lists are flattened into one list. The path must end at a field of a related document, not at a relation. Each hop adds a lookup or a join to every query, so keep chains short.
 
+When you save a bucket, the read rule is checked against the schema. On PostgreSQL, a rule that names a field the related bucket doesn't have, or that ends at a relation of a one-to-many relation, is rejected. On MongoDB, a rule is rejected when its path goes through a relation to a bucket that no longer exists, or through a string, number, boolean or date field. MongoDB doesn't reject unknown fields, because they evaluate to null.
+
 ## Field rules
 
 A property can have its own `acl` expression. When it evaluates to `false` for a user, the property is removed from that user's read responses:
