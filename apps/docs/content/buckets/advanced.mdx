@@ -29,7 +29,7 @@ A duplicate value is rejected with `400`:
 {"statusCode": 400, "message": "Value of the property .slug should unique across all documents."}
 ```
 
-**Engine differences.** On MongoDB, `options` accepts any MongoDB index option, such as `sparse`, `expireAfterSeconds` or `partialFilterExpression`. On PostgreSQL, `options` accepts only `unique`, `sparse` and `background`, and a `2dsphere` index must have a single property and can't be unique.
+**Engine differences.** On MongoDB, `options` accepts any MongoDB index option, such as `sparse`, `expireAfterSeconds` or `partialFilterExpression`. On PostgreSQL, `options` accepts only `unique`, `sparse` and `background`, and a `2dsphere` index must have a single property and can't be unique. Indexes can't reach into a list of objects (`items.label`), and there is no TTL index: to expire documents on PostgreSQL, run a scheduled [function](/functions/schedule) that deletes old ones.
 
 ### Which indexes to add
 
