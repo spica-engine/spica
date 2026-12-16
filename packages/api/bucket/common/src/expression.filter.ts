@@ -1,4 +1,4 @@
-import {getSelectPath, getFieldSideAndValueSide} from "@spica-server/expression";
+import {getSelectPath, getFieldSideAndValueSide, isSelectOperator} from "@spica-server/expression";
 import {getPropertyByPath} from "./schema.js";
 import {Replacer} from "@spica-server/interface-expression";
 import {hash} from "@spica-server/core-encryption";
@@ -83,6 +83,37 @@ export function createEncryptedReplacer(properties: object, hashSecret: string):
   };
 }
 
+function countArrayLevels(properties: object, path: string): number {
+  let levels = 0;
+  let current: any = properties;
+  for (const segment of path.split(".")) {
+    const property = current?.[segment];
+    if (!property) {
+      break;
+    }
+    if (property.type == "array") {
+      levels++;
+      current = property.items?.type == "object" ? property.items.properties : undefined;
+    } else {
+      current = property.type == "object" ? property.properties : undefined;
+    }
+  }
+  return levels;
+}
+
+export function createArrayFlattenReplacer(properties: object): Replacer {
+  const isChainEnd = node => !node.parent || node.parent.type != "select";
+  return {
+    condition: node => {
+      const path = isSelectOperator(node) && isChainEnd(node) ? getSelectPath(node) : undefined;
+      return !!path && countArrayLevels(properties, path) > 1;
+    },
+    replace: node => {
+      node.flatten = countArrayLevels(properties, getSelectPath(node)!) - 1;
+    }
+  };
+}
+
 export async function buildExpressionReplacers(
   bucket: Bucket,
   propertyMap: string[][],
@@ -95,7 +126,10 @@ export async function buildExpressionReplacers(
     relationResolver
   );
 
-  const replacers: Replacer[] = [createDateReplacer(resolvedSchema.properties)];
+  const replacers: Replacer[] = [
+    createDateReplacer(resolvedSchema.properties),
+    createArrayFlattenReplacer(resolvedSchema.properties)
+  ];
 
   if (hashSecret) {
     replacers.push(

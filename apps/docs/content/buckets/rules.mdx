@@ -122,7 +122,7 @@ When one of the relations in the chain holds many documents, `some`, `every` and
 }
 ```
 
-After a one-to-many relation, the relations in the rest of the path must be one-to-one, and the path must end at a field, not at a relation. Each hop adds a lookup to every query, so keep chains short.
+A path can cross more than one one-to-many relation, for example `some(document.groups.organizations.owners.user, [auth._id])`. The values of all the lists are flattened into one list. The path must end at a field of a related document, not at a relation. Each hop adds a lookup or a join to every query, so keep chains short.
 
 ## Field rules
 

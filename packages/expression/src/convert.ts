@@ -207,10 +207,27 @@ function visitBinaryOperatorSelect(node, mode: Mode) {
 
     if (!node.parent || node.parent.type != "select") {
       path = `$${path}`;
+      return flatten(path, node.flatten ?? 0);
     }
 
     return path;
   };
+}
+
+function flatten(path: string, levels: number) {
+  let expression: unknown = path;
+  for (let i = 0; i < levels; i++) {
+    expression = {
+      $reduce: {
+        input: expression,
+        initialValue: [],
+        in: {
+          $concatArrays: ["$$value", {$cond: [{$isArray: "$$this"}, "$$this", ["$$this"]]}]
+        }
+      }
+    };
+  }
+  return expression;
 }
 
 function visitBinaryOperatorAnd(node, mode: Mode) {

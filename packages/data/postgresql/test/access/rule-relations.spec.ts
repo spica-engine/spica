@@ -39,6 +39,8 @@ const join = (table: string, alias: string, on: string) =>
 const authorJoin = join(`bucket_${otherId}`, author, `"${author}"."id" = "t"."author"`);
 const bossJoin = join(`bucket_${thirdId}`, boss, `"${boss}"."id" = "${author}"."boss"`);
 
+const otherFriends = otherMetadata.tables.find(table => table.path.join(".") == "friends")!.name;
+
 const otherTags = otherMetadata.tables.find(table => table.path.join(".") == "tags")!.name;
 
 const tableOf = (path: string) =>
@@ -194,6 +196,22 @@ describe("relation paths in rules", () => {
          )`
       );
       expect(compiled.values).toEqual([[3]]);
+    });
+
+    it("should follow a second one to many relation through its link table", async () => {
+      const compiled = await compile("some(document.editors.friends.rank, [auth.x])", {x: 3});
+
+      expectSql(
+        compiled.sql,
+        `EXISTS (
+           SELECT 1 FROM "${tableOf("editors")}" AS "_a1"
+           JOIN "bucket_${otherId}" AS "_a1_t" ON "_a1_t"."id" = "_a1"."_target"
+           JOIN "${otherFriends}" AS "_a1_t2" ON "_a1_t2"."_parent" = "_a1_t"."id"
+           JOIN "bucket_${thirdId}" AS "_a1_t3" ON "_a1_t3"."id" = "_a1_t2"."_target"
+           WHERE "_a1"."_parent" = "t"."id"
+             AND "_a1_t3"."rank" = ANY($1::integer[])
+         )`
+      );
     });
 
     it("should refuse a relation of the related bucket", async () => {

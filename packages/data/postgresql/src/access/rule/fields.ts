@@ -193,14 +193,22 @@ function throughOneToMany(
 
     if (value.type == "relation") {
       const column = target.metadata.columnOf(local);
-      const oneToOne = (value as {relationType?: string}).relationType == "onetoone";
-      if (isLast || !oneToOne || !column || column.table != target.metadata.main.name) {
+      const {main, primaryKey, children} = target.metadata;
+      const oneToMany = (value as {relationType?: string}).relationType == "onetomany";
+      const link = oneToMany ? children.find(child => child.name == column?.table) : undefined;
+      const stored = oneToMany ? !!link : column?.table == main.name;
+      if (isLast || !column || !stored) {
         throw new UnsupportedRuleError(
           `"${name}" has to name a field of the related bucket, not a relation of it, on PostgreSQL.`
         );
       }
-      via.push({table: target.metadata.main.name, key: target.metadata.primaryKey.column, source});
-      source = column.name;
+      via.push({table: main.name, key: primaryKey.column, source});
+      if (link) {
+        via.push({table: link.name, key: SYSTEM_COLUMNS.parent, source: primaryKey.column});
+        source = SYSTEM_COLUMNS.target;
+      } else {
+        source = column.name;
+      }
       target = relatedOf(value, scope);
       local = [];
       continue;

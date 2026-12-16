@@ -91,4 +91,31 @@ contractSuite("Expression Read Rule Relation Chains", engine => {
     await seed("document.org.owner.profile.user == auth.identifier", false);
     expect(await names()).toEqual([]);
   });
+
+  it("should follow two one to many relations in one path", async () => {
+    const groupId = idOf(
+      await api.createBucket(
+        {name: {type: "string"}, orgs: relation(orgId, "onetomany")},
+        {
+          title: "Group bucket",
+          acl: {
+            read: "some(document.orgs.owners.profile.user, [auth.identifier])",
+            write: "true==true"
+          }
+        }
+      )
+    );
+
+    const owned = async (user: string) => post(memberId, {profile: await post(profileId, {user})});
+    const mine = await owned(AUTH);
+    const other = await owned("other");
+    const mineOrg = await post(orgId, {owners: [other, mine]});
+    const otherOrg = await post(orgId, {owners: [other]});
+
+    await post(groupId, {name: "mine", orgs: [otherOrg, mineOrg]});
+    await post(groupId, {name: "other", orgs: [otherOrg]});
+
+    const res = await req.get(`/bucket/${groupId}/data`, {}, auth);
+    expect(res.body.map(d => d.name)).toEqual(["mine"]);
+  });
 });
