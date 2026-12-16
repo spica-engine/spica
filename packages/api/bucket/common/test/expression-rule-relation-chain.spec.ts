@@ -33,12 +33,12 @@ contractSuite("Expression Read Rule Relation Chains", engine => {
     key = api.keyField;
 
     profileId = idOf(
-      await api.createBucket({user: {type: "string"}}, {title: "Profile", acl: open})
+      await api.createBucket({user: {type: "string"}}, {title: "Profile bucket", acl: open})
     );
     memberId = idOf(
       await api.createBucket(
         {profile: relation(profileId, "onetoone")},
-        {title: "Member", acl: open}
+        {title: "Member bucket", acl: open}
       )
     );
     orgId = idOf(
@@ -47,7 +47,7 @@ contractSuite("Expression Read Rule Relation Chains", engine => {
           owner: relation(memberId, "onetoone"),
           owners: relation(memberId, "onetomany")
         },
-        {title: "Org", acl: open}
+        {title: "Organization", acl: open}
       )
     );
   });
@@ -58,7 +58,7 @@ contractSuite("Expression Read Rule Relation Chains", engine => {
     childId = idOf(
       await api.createBucket(
         {name: {type: "string"}, org: relation(orgId, "onetoone")},
-        {title: "Child", acl: {read: rule, write: "true==true"}}
+        {title: "Child bucket", acl: {read: rule, write: "true==true"}}
       )
     );
 

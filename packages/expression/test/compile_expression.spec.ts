@@ -25,27 +25,30 @@ describe("compileExpression", () => {
 
 describe("select chains", () => {
   it("should resolve a chain of more than one hop", () => {
-    const rule = compileExpression("document.organization.owner.profile.user == auth._id", "match");
+    const rule = compileExpression(
+      "document.organization.owner.profile.user == auth.identifier",
+      "match"
+    );
     const document = {organization: {owner: {profile: {user: "u1"}}}};
-    expect(rule({document, auth: {_id: "u1"}})).toBe(true);
-    expect(rule({document, auth: {_id: "u2"}})).toBe(false);
+    expect(rule({document, auth: {identifier: "u1"}})).toBe(true);
+    expect(rule({document, auth: {identifier: "u2"}})).toBe(false);
   });
 });
 
 describe("aggregation of select chains", () => {
-  const context = {auth: {_id: "u1"}};
+  const context = {auth: {identifier: "u1"}};
 
   it("should not prefix intermediate selects with a variable marker", () => {
-    expect(aggregate("document.a.b.c == auth._id", context, "match")).toEqual({
+    expect(aggregate("document.a.b.c == auth.identifier", context, "match")).toEqual({
       $expr: {$eq: ["$a.b.c", "u1"]}
     });
-    expect(aggregate("document.a.b.c.d == auth._id", context, "match")).toEqual({
+    expect(aggregate("document.a.b.c.d == auth.identifier", context, "match")).toEqual({
       $expr: {$eq: ["$a.b.c.d", "u1"]}
     });
   });
 
   it("should aggregate some over a path through relations", () => {
-    expect(aggregate("some(document.a.b.c, [auth._id])", context, "match")).toEqual({
+    expect(aggregate("some(document.a.b.c, [auth.identifier])", context, "match")).toEqual({
       $or: [{$expr: {$eq: [{$in: ["u1", {$ifNull: ["$a.b.c", []]}]}, true]}}]
     });
   });
