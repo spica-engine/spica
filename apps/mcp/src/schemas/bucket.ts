@@ -18,8 +18,8 @@ export function bucketHints(engine: DataEngine, systemKey: string) {
       ? "Field paths and index direction (1 for ascending, -1 for descending, or '2dsphere' on a location field)"
       : "Field paths and index direction (1 for ascending, -1 for descending, or 'text' for text index)",
     indexOptions: pg
-      ? "Additional index options: unique, sparse, background. Others (e.g. expireAfterSeconds) are not supported"
-      : "Additional MongoDB index options (e.g. unique, sparse, expireAfterSeconds for TTL)"
+      ? "Additional index options: unique, sparse, background, and where. where is an expression such as 'document.status == \"running\" && document.key != null' that limits which documents the index covers. Others (e.g. expireAfterSeconds) are not supported"
+      : "Additional MongoDB index options (e.g. unique, sparse, expireAfterSeconds for TTL). where is an expression such as 'document.status == \"running\" && document.key != null' that limits which documents the index covers"
   };
 }
 

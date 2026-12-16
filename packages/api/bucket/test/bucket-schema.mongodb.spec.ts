@@ -188,4 +188,21 @@ describe("MongoDB bucket schema", () => {
       )
     ).not.toEqual([]);
   });
+
+  it("should accept a usable index condition and reject an unusable one", async () => {
+    const withWhere = (where: unknown, extra: object = {}) =>
+      bucket({indexes: [{definition: {title: 1}, options: {unique: true, where, ...extra}}]});
+
+    expect(await violations(composed, SCHEMA_ID, withWhere("document.title != null"))).toEqual([]);
+    expect(
+      await violations(composed, SCHEMA_ID, withWhere('document.title == "a" || document.x == 1'))
+    ).not.toEqual([]);
+    expect(
+      await violations(
+        composed,
+        SCHEMA_ID,
+        withWhere("document.title != null", {partialFilterExpression: {}})
+      )
+    ).not.toEqual([]);
+  });
 });

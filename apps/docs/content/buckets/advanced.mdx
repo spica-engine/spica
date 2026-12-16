@@ -21,7 +21,7 @@ Declare indexes in the bucket's `indexes` array. Spica creates them in the datab
 | Field        | Description                                                                                        |
 | ------------ | -------------------------------------------------------------------------------------------------- |
 | `definition` | Property paths and their direction: `1` ascending, `-1` descending, or `"2dsphere"` for locations. |
-| `options`    | Index options. `unique` rejects duplicate values.                                                  |
+| `options`    | Index options. `unique` rejects duplicate values, and `where` limits the index to some documents.  |
 
 A duplicate value is rejected with `400`:
 
@@ -29,7 +29,24 @@ A duplicate value is rejected with `400`:
 {"statusCode": 400, "message": "Value of the property .slug should unique across all documents."}
 ```
 
-**Engine differences.** On MongoDB, `options` accepts any MongoDB index option, such as `sparse`, `expireAfterSeconds` or `partialFilterExpression`. On PostgreSQL, `options` accepts only `unique`, `sparse` and `background`, and a `2dsphere` index must have a single property and can't be unique.
+### Indexes on some documents
+
+Set `options.where` to build the index only over the documents that match a condition. With `unique`, only those documents have to be unique, so a value can repeat everywhere else:
+
+```json
+{
+  "indexes": [
+    {"definition": {"project": 1}, "options": {"unique": true, "where": "document.status == \"running\""}},
+    {"definition": {"subscription_id": 1}, "options": {"unique": true, "where": "document.subscription_id != null"}}
+  ]
+}
+```
+
+The first index allows a project to have any number of finished jobs but only one running job. The second only constrains documents that have a subscription. The database enforces both, so two requests that arrive together can't both succeed.
+
+`where` is the same on MongoDB and PostgreSQL. It accepts comparisons of a property with a value (`==`, `<`, `<=`, `>`, `>=`), `!= null` to mean "is set", and `&&` to combine them. Other expressions, such as `||`, `in` or functions, are rejected when you save the bucket. On PostgreSQL the properties must be stored in the same table as the indexed ones, so an index on a list of objects can only use properties of the same list item. Changing `where` drops and recreates the index.
+
+**Engine differences.** On MongoDB, `options` accepts any MongoDB index option, such as `sparse` or `expireAfterSeconds`. Use `where` instead of `partialFilterExpression`: setting both is rejected. On PostgreSQL, `options` accepts only `unique`, `sparse`, `background` and `where`, and a `2dsphere` index must have a single property, can't be unique and can't have a `where`.
 
 ### Which indexes to add
 

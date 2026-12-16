@@ -14,6 +14,7 @@ import {
   bucketDataCollectionName,
   bucketDataStatus
 } from "../../bucket/collections.js";
+import {partialFilterExpressionOf} from "../../bucket/index-where.js";
 import {readProfiler} from "../profiler.js";
 import {idOf, withId} from "@spica-server/data";
 
@@ -153,11 +154,20 @@ export class MongoBucketDataRepository implements BucketDataRepository {
     await Promise.all(
       indexes.map(idx =>
         collection
-          .createIndex(idx.definition, {...idx.options, name: idx.name} as CreateIndexesOptions)
+          .createIndex(idx.definition, mongoIndexOptions(idx))
           .catch(err => errors.push(err))
       )
     );
   }
+}
+
+function mongoIndexOptions(idx: IndexDefinition & {name: string}) {
+  const {where, ...options} = idx.options ?? {};
+  return {
+    ...options,
+    ...(where && {partialFilterExpression: partialFilterExpressionOf(where)}),
+    name: idx.name
+  } as CreateIndexesOptions;
 }
 
 export function getUpdateParams(

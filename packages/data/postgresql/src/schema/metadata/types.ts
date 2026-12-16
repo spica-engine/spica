@@ -24,12 +24,19 @@ export interface ColumnMetadata {
   reference?: true;
 }
 
+export interface IndexCondition {
+  column: string;
+  operator: "==" | "!=" | ">" | ">=" | "<" | "<=";
+  value: string | number | boolean | null;
+}
+
 export interface IndexMetadata {
   table: string;
   name: string;
   method: "btree" | "gist";
   unique: boolean;
   columns: {name: string; order: "asc" | "desc"}[];
+  where?: IndexCondition[];
 }
 
 export interface ForeignKeyMetadata {

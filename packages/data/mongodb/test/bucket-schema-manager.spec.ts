@@ -98,4 +98,114 @@ describe("bucket schema manager", () => {
     expect(await manager.drop(idOf(created), onSaved)).toBeNull();
     expect(onSaved).not.toHaveBeenCalled();
   });
+
+  describe("where", () => {
+    const withWhere = (where: string, extra: object = {}) => ({
+      definition: {title: 1},
+      options: {unique: true, where, ...extra}
+    });
+    const widgets = (indexes: object[]) =>
+      ({
+        ...bucket(indexes),
+        primary: "title",
+        properties: {title: {type: "string"}, status: {type: "string"}, key: {type: "string"}}
+      }) as any;
+    const collectionOf = (created: any) => db.collection(`bucket_${idOf(created)}`);
+
+    it("should keep the names of indexes without a where condition", () => {
+      expect(bucketData.generateIndexName({title: 1}, {})).toBe("title_1-bf21a9e8");
+      expect(bucketData.generateIndexName({title: 1}, {unique: true})).toBe("title_1-e23f88fb");
+    });
+
+    it("should build a partial unique index from the condition", async () => {
+      const created = await manager.create(
+        widgets([
+          {definition: {key: 1}, options: {unique: true, where: 'document.status == "running"'}}
+        ]),
+        () => {}
+      );
+
+      const [index] = (await collectionOf(created).listIndexes().toArray()).filter(
+        candidate => candidate.key.key
+      );
+      expect(index.unique).toBe(true);
+      expect(index.partialFilterExpression).toEqual({status: {$eq: "running"}});
+      expect(index.where).toBeUndefined();
+    });
+
+    it("should accept duplicates outside the condition and reject them inside", async () => {
+      const created = await manager.create(
+        widgets([
+          {definition: {key: 1}, options: {unique: true, where: 'document.status == "running"'}}
+        ]),
+        () => {}
+      );
+      const data = collectionOf(created);
+
+      await data.insertOne({key: "a", status: "done"});
+      await data.insertOne({key: "a", status: "done"});
+      await data.insertOne({key: "a", status: "running"});
+
+      await expect(data.insertOne({key: "a", status: "running"})).rejects.toThrow(/duplicate key/);
+    });
+
+    it("should only constrain documents where the property is set for != null", async () => {
+      const created = await manager.create(
+        widgets([
+          {definition: {key: 1}, options: {unique: true, where: "document.status != null"}}
+        ]),
+        () => {}
+      );
+      const data = collectionOf(created);
+
+      await data.insertOne({key: "a"});
+      await data.insertOne({key: "a"});
+      await data.insertOne({key: "a", status: null});
+      await data.insertOne({key: "a", status: null});
+      await data.insertOne({key: "a", status: "x"});
+
+      await expect(data.insertOne({key: "a", status: "y"})).rejects.toThrow(/duplicate key/);
+    });
+
+    it("should recreate the index when the condition changes", async () => {
+      const created = await manager.create(
+        widgets([
+          {definition: {key: 1}, options: {unique: true, where: 'document.status == "running"'}}
+        ]),
+        () => {}
+      );
+      const before = await indexNames(idOf(created));
+
+      await manager.replace(
+        idOf(created),
+        widgets([
+          {definition: {key: 1}, options: {unique: true, where: 'document.status == "queued"'}}
+        ]),
+        () => {}
+      );
+
+      const after = await indexNames(idOf(created));
+      expect(after).not.toEqual(before);
+      const index = (await collectionOf(created).listIndexes().toArray()).find(
+        candidate => candidate.key.key
+      );
+      expect(index.partialFilterExpression).toEqual({status: {$eq: "queued"}});
+    });
+
+    it("should combine several conditions with $and", async () => {
+      const created = await manager.create(
+        widgets(
+          [withWhere('document.status == "running" && document.key != null', {})].map(i => ({
+            ...i,
+            definition: {title: 1}
+          }))
+        ),
+        () => {}
+      );
+      const index = (await collectionOf(created).listIndexes().toArray()).find(
+        candidate => candidate.key.title
+      );
+      expect(index.partialFilterExpression.$and).toHaveLength(2);
+    });
+  });
 });
