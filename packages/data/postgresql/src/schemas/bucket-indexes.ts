@@ -1,4 +1,8 @@
 import {Keyword} from "@spica-server/interface-core";
+import {
+  IndexPredicateError,
+  parseIndexPredicate
+} from "@spica-server/expression/src/index-predicate";
 
 type Property = {
   type?: string;
@@ -36,9 +40,33 @@ function resolve(properties: Record<string, Property> | undefined, path: string[
   return {translated};
 }
 
+function conditionProblems(properties: Record<string, Property> | undefined, where: string) {
+  const problems: string[] = [];
+  try {
+    for (const {path} of parseIndexPredicate(where)) {
+      const {property, translated} = resolve(properties, path);
+      if (translated) {
+        problems.push(
+          `Index condition ${JSON.stringify(where)} refers to "${path.join(".")}", and indexes on translated properties are not supported on PostgreSQL yet.`
+        );
+      } else if (!property) {
+        problems.push(
+          `Index condition ${JSON.stringify(where)} refers to "${path.join(".")}", which is not a property of the bucket.`
+        );
+      }
+    }
+  } catch (error) {
+    if (!(error instanceof IndexPredicateError)) {
+      throw error;
+    }
+    problems.push(error.message);
+  }
+  return problems;
+}
+
 export function indexProblems(bucket: {
   properties?: Record<string, Property>;
-  indexes?: {definition?: Record<string, unknown>}[];
+  indexes?: {definition?: Record<string, unknown>; options?: {where?: unknown}}[];
 }): string[] {
   const problems: string[] = [];
   for (const index of Array.isArray(bucket.indexes) ? bucket.indexes : []) {
@@ -59,6 +87,9 @@ export function indexProblems(bucket: {
       } else if (direction !== "2dsphere" && property.type == "location") {
         problems.push(`Index ${label} can only index the location "${field}" with 2dsphere.`);
       }
+    }
+    if (typeof index?.options?.where == "string") {
+      problems.push(...conditionProblems(bucket.properties, index.options.where));
     }
   }
   return problems;

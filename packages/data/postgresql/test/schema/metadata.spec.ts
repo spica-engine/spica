@@ -622,4 +622,65 @@ describe("bucket metadata", () => {
       });
     });
   });
+
+  describe("index conditions", () => {
+    const properties = {
+      id: {type: "uuid"},
+      status: {type: "string"},
+      attempts: {type: "number"},
+      tags: {type: "array", items: {type: "string"}}
+    };
+    const withWhere = (where: string, definition: object = {status: 1}) =>
+      describeBucket(
+        bucketId,
+        bucket({properties, indexes: [{definition, options: {unique: true, where}}]})
+      );
+
+    it("should carry the condition on the index", () => {
+      const [index] = withWhere("document.attempts > 2 && document.status != null").main.indexes;
+
+      expect(index.where).toEqual([
+        {column: "attempts", operator: ">", value: 2},
+        {column: "status", operator: "!=", value: null}
+      ]);
+    });
+
+    it("should name an index by its condition so another condition is another index", () => {
+      const first = withWhere('document.status == "a"').main.indexes[0].name;
+      const second = withWhere('document.status == "b"').main.indexes[0].name;
+      const plain = describeBucket(
+        bucketId,
+        bucket({properties, indexes: [{definition: {status: 1}, options: {unique: true}}]})
+      ).main.indexes[0].name;
+
+      expect(new Set([first, second, plain]).size).toBe(3);
+      expect(plain).toMatch(/_status_uq$/);
+      expect(first).toMatch(/_status_w[0-9a-f]{8}_uq$/);
+    });
+
+    it.each([
+      ["a property without a column", 'document.nope == "a"', "has no column"],
+      ["a property of another table", 'document.tags == "a"', "another table"],
+      ["a value of the wrong type", "document.status == 3", "text column"],
+      [
+        "an unsupported expression",
+        'document.status == "a" || document.status == "b"',
+        "not a supported"
+      ]
+    ])("should reject %s", (_, where, message) => {
+      expect(() => withWhere(where)).toThrow(message);
+    });
+
+    it("should reject a condition on a 2dsphere index", () => {
+      expect(() =>
+        describeBucket(
+          bucketId,
+          bucket({
+            properties: {id: {type: "uuid"}, place: {type: "location"}, status: {type: "string"}},
+            indexes: [{definition: {place: "2dsphere"}, options: {where: 'document.status == "a"'}}]
+          })
+        )
+      ).toThrow("2dsphere");
+    });
+  });
 });

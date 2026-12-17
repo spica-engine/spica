@@ -323,6 +323,26 @@ describe("PostgreSQL bucket schema", () => {
       await accepted(withIndex({definition: {place: "2dsphere"}, options: {unique: false}}, place));
     });
 
+    it("should accept a where condition on an index", async () => {
+      await accepted(
+        withIndex({
+          definition: {title: 1},
+          options: {unique: true, where: "document.title != null"}
+        })
+      );
+    });
+
+    it("should reject a where condition that is not usable", async () => {
+      await rejected(
+        withIndex({definition: {title: 1}, options: {where: 'document.title != "a"'}})
+      );
+      await rejected(withIndex({definition: {title: 1}, options: {where: "document.nope == 1"}}));
+      await rejected(withIndex({definition: {title: 1}, options: {where: 1}}));
+      await rejected(
+        withIndex({definition: {title: 1}, options: {partialFilterExpression: {title: "a"}}})
+      );
+    });
+
     it("should reject the mongodb index types and options", async () => {
       await rejected(withIndex({definition: {title: "text"}}));
       await rejected(withIndex({definition: {title: "hashed"}}));

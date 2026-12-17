@@ -12,6 +12,10 @@
       "types": "./src/builtin_funcs.ts",
       "default": "./dist/src/builtin_funcs.js"
     },
+    "./src/index-predicate": {
+      "types": "./src/index-predicate.ts",
+      "default": "./dist/src/index-predicate.js"
+    },
     "./src/parser": {
       "types": "./src/parser.ts",
       "default": "./dist/src/parser.js"
