@@ -17,7 +17,7 @@ function makeExec(calls: any[]) {
     if (cmd.includes("command -v mongosh")) out = "/usr/bin/mongosh";
     else if (cmd.includes("rs.initiate")) out = "{ ok: 1 }";
     else if (cmd.includes("rs.status")) out = "{ ok: 1, members: [ { stateStr: 'PRIMARY' } ] }";
-    return {start: async () => streamOf(out)};
+    return {start: async () => streamOf(out), inspect: async () => ({ExitCode: 0})};
   });
 }
 
@@ -69,20 +69,20 @@ describe("DockerOrchestrator", () => {
 
   describe("ensureImages", () => {
     it("pulls only api and mongo - never panel or nginx", async () => {
-      await orchestrator.ensureImages("latest", "8.0", "if-not-present");
+      await orchestrator.ensureImages("latest", {image: "mongo", tag: "8.0"}, "if-not-present");
       const pulled = docker.pull.mock.calls.map((c: any[]) => c[0]);
       expect(pulled).toEqual(["spicaengine/api:latest", "mongo:8.0"]);
     });
 
     it("skips present images under if-not-present", async () => {
       docker.listImages.mockResolvedValue([{Id: "x"}]);
-      await orchestrator.ensureImages("latest", "8.0", "if-not-present");
+      await orchestrator.ensureImages("latest", {image: "mongo", tag: "8.0"}, "if-not-present");
       expect(docker.pull).not.toHaveBeenCalled();
     });
 
     it("always pulls under 'always'", async () => {
       docker.listImages.mockResolvedValue([{Id: "x"}]);
-      await orchestrator.ensureImages("latest", "8.0", "always");
+      await orchestrator.ensureImages("latest", {image: "mongo", tag: "8.0"}, "always");
       expect(docker.pull).toHaveBeenCalledTimes(2);
     });
 
@@ -90,9 +90,9 @@ describe("DockerOrchestrator", () => {
       docker.pull.mockImplementation((_ref: string, _o: any, cb: any) =>
         cb(new Error("manifest for spicaengine/api not found"))
       );
-      await expect(orchestrator.ensureImages("nope", "8.0", "always")).rejects.toBeInstanceOf(
-        ImageNotFoundError
-      );
+      await expect(
+        orchestrator.ensureImages("nope", {image: "mongo", tag: "8.0"}, "always")
+      ).rejects.toBeInstanceOf(ImageNotFoundError);
     });
   });
 
@@ -111,6 +111,40 @@ describe("DockerOrchestrator", () => {
     });
   });
 
+  describe("startPostgres", () => {
+    it("starts a labeled postgres node with its password, data volume and 5432 port published", async () => {
+      const network = await orchestrator.createNetwork("inst");
+      await orchestrator.startPostgres("inst", "18", 54399, "secret", network);
+
+      const {config} = docker.createdContainers.find((c: any) => c.config.name === "inst-db-0");
+      expect(config.Image).toBe("spicaengine/postgres:18");
+      expect(config.Env).toEqual(["POSTGRES_PASSWORD=secret"]);
+      expect(config.Labels).toEqual({namespace: "inst"});
+      expect(config.HostConfig.PortBindings).toEqual({"5432/tcp": [{HostPort: "54399"}]});
+      expect(config.HostConfig.Mounts[0].Target).toBe("/var/lib/postgres" + "ql");
+      expect(network.connect).toHaveBeenCalledWith({Container: "inst-db-0-id"});
+    });
+  });
+
+  describe("waitPostgresReady", () => {
+    it("probes over tcp until pg_isready succeeds", async () => {
+      await orchestrator.waitPostgresReady("inst");
+      expect(docker.execCalls[0].Cmd).toEqual(["pg_isready", "-h", "127.0.0.1", "-U", "postgres"]);
+    });
+
+    it("fails when the server never becomes ready", async () => {
+      docker.getContainer = jest.fn(() => ({
+        exec: jest.fn(async () => ({
+          start: async () => streamOf(""),
+          inspect: async () => ({ExitCode: 2})
+        }))
+      }));
+      await expect(orchestrator.waitPostgresReady("inst", 1)).rejects.toThrow(
+        "did not become ready"
+      );
+    });
+  });
+
   describe("initReplicaSet", () => {
     it("initiates a single member by its in-network hostname and waits for PRIMARY", async () => {
       await orchestrator.initReplicaSet("inst");
@@ -124,9 +158,9 @@ describe("DockerOrchestrator", () => {
 
       // detected shell is used (mongosh), and rs.status() was polled
       expect(docker.execCalls.some((c: any) => (c.Cmd || []).includes("mongosh"))).toBe(true);
-      expect(
-        docker.execCalls.some((c: any) => (c.Cmd || []).join(" ").includes("rs.status"))
-      ).toBe(true);
+      expect(docker.execCalls.some((c: any) => (c.Cmd || []).join(" ").includes("rs.status"))).toBe(
+        true
+      );
     });
 
     it("rejects when initiation never returns ok", async () => {
@@ -134,7 +168,7 @@ describe("DockerOrchestrator", () => {
         exec: jest.fn(async (spec: any) => {
           const cmd = (spec.Cmd || []).join(" ");
           const out = cmd.includes("command -v") ? "/usr/bin/mongosh" : "some error";
-          return {start: async () => streamOf(out)};
+          return {start: async () => streamOf(out), inspect: async () => ({ExitCode: 0})};
         })
       }));
       await expect(orchestrator.initReplicaSet("inst")).rejects.toThrow(/Failed to initiate/);

@@ -2,6 +2,7 @@ import {start} from "../src/testing";
 import {DockerOrchestrator} from "../src/docker";
 import {api} from "../src/http";
 import {resourceInstaller} from "../src/resources";
+import pg from "pg";
 
 describe("start", () => {
   let order: string[];
@@ -13,14 +14,20 @@ describe("start", () => {
         order.push(label);
       });
 
-    jest.spyOn(DockerOrchestrator.prototype, "ensureImages").mockImplementation(track("ensureImages"));
     jest
-      .spyOn(DockerOrchestrator.prototype, "createNetwork")
-      .mockImplementation(async () => {
-        order.push("createNetwork");
-        return {} as any;
-      });
+      .spyOn(DockerOrchestrator.prototype, "ensureImages")
+      .mockImplementation(track("ensureImages"));
+    jest.spyOn(DockerOrchestrator.prototype, "createNetwork").mockImplementation(async () => {
+      order.push("createNetwork");
+      return {} as any;
+    });
     jest.spyOn(DockerOrchestrator.prototype, "startMongo").mockImplementation(track("startMongo"));
+    jest
+      .spyOn(DockerOrchestrator.prototype, "startPostgres")
+      .mockImplementation(track("startPostgres"));
+    jest
+      .spyOn(DockerOrchestrator.prototype, "waitPostgresReady")
+      .mockImplementation(track("waitPostgresReady"));
     jest
       .spyOn(DockerOrchestrator.prototype, "initReplicaSet")
       .mockImplementation(track("initReplicaSet"));
@@ -60,6 +67,62 @@ describe("start", () => {
       "initReplicaSet",
       "startApi"
     ]);
+  });
+
+  describe("on postgresql", () => {
+    it("starts postgres instead of mongo and skips the replica set", async () => {
+      await start({name: "inst", database: "postgresql", installResources: false});
+      expect(order).toEqual([
+        "ensureImages",
+        "createNetwork",
+        "startPostgres",
+        "waitPostgresReady",
+        "startApi"
+      ]);
+    });
+
+    it("pulls the spica postgres image, defaulting to the floating major tag", async () => {
+      await start({name: "inst", database: "postgresql", installResources: false});
+      expect(DockerOrchestrator.prototype.ensureImages).toHaveBeenCalledWith(
+        "latest",
+        {image: "spicaengine/postgres", tag: "18"},
+        "if-not-present"
+      );
+    });
+
+    it("points the api at postgres and sends no mongo flags", async () => {
+      await start({name: "inst", database: "postgresql", installResources: false});
+      const args: string[] = (DockerOrchestrator.prototype.startApi as jest.Mock).mock.calls[0][3];
+
+      expect(args).toContain("--database-type=postgresql");
+      expect(
+        args.some(arg =>
+          /^--database-uri=postgres:\/\/postgres:.+@inst-db-0:5432\/postgres$/.test(arg)
+        )
+      ).toBe(true);
+      expect(args.some(arg => arg.startsWith("--database-name"))).toBe(false);
+      expect(args.some(arg => arg.startsWith("--database-replica-set"))).toBe(false);
+    });
+
+    it("resets through postgres", async () => {
+      const hosts: string[] = [];
+      const query = jest.spyOn(pg.Client.prototype, "query").mockResolvedValue({rows: []} as any);
+      jest.spyOn(pg.Client.prototype, "end").mockResolvedValue(undefined);
+      jest.spyOn(pg.Client.prototype, "connect").mockImplementation(function (this: any) {
+        hosts.push(this.host);
+        return Promise.resolve();
+      } as any);
+
+      const instance = await start({name: "inst", database: "postgresql", installResources: false});
+      await instance.reset(["apikey"]);
+
+      expect(hosts).toEqual(["localhost"]);
+      expect(query.mock.calls.map(call => call[0])).toEqual([
+        "BEGIN",
+        "DELETE FROM apikeys",
+        "COMMIT"
+      ]);
+    });
   });
 
   it("passes the instance-critical api flags with the no-/api public url", async () => {

@@ -4,7 +4,7 @@ description: Start a disposable Spica instance from your test suite, install you
 sidebarTitle: Testing
 ---
 
-`@spica-devkit/testing` starts a minimal Spica instance in Docker for end-to-end tests: a single-node MongoDB replica set and the API container, without the panel or an ingress. It installs your project's [resource files](/cli/resources-as-code) and works with any test framework.
+`@spica-devkit/testing` starts a minimal Spica instance in Docker for end-to-end tests: a single-node MongoDB replica set or PostgreSQL server and the API container, without the panel or an ingress. It installs your project's [resource files](/cli/resources-as-code) and works with any test framework.
 
 ```bash
 npm install --save-dev @spica-devkit/testing
@@ -46,21 +46,33 @@ test("published posts are listed", async () => {
 
 ## `start(options?)`
 
-| Option                   | Default            | Description                                                                        |
-| ------------------------ | ------------------ | ---------------------------------------------------------------------------------- |
-| `version`                | `"latest"`         | `spicaengine/api` image tag.                                                       |
-| `mongoVersion`           | `"8.0"`            | `mongo` image tag.                                                                 |
-| `resourcePath`           | `"./"`             | Folder with CLI-format resources (`bucket/`, `function/`, ...).                    |
-| `installResources`       | `true`             | `true`, `false`, or a selection such as `{bucket: ["Posts"], function: ["seed"]}`. |
-| `port`                   | Free port          | Host port of the API.                                                              |
-| `name`                   | Generated          | Name used to label containers.                                                     |
-| `identifier`, `password` | `"spica"`          | Default identity credentials.                                                      |
-| `masterKey`              | Random             | `--master-key` of the API.                                                         |
-| `apiOptions`             | `{}`               | Extra API options, such as `{"activity-stream": false}`.                           |
-| `imagePullPolicy`        | `"if-not-present"` | `"always"` pulls images every time.                                                |
-| `readyTimeoutMs`         | `120000`           | How long to wait for the API to accept logins.                                     |
+| Option                   | Default            | Description                                                                                                          |
+| ------------------------ | ------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `version`                | `"latest"`         | `spicaengine/api` image tag.                                                                                         |
+| `database`               | `"mongodb"`        | `"mongodb"` or `"postgresql"`. Selects the database the instance runs on.                                            |
+| `mongoVersion`           | `"8.0"`            | `mongo` image tag.                                                                                                   |
+| `postgresVersion`        | `"18"`             | `spicaengine/postgres` image tag, used when `database` is `"postgresql"`. Use `18-<version>` to pin it to a release. |
+| `resourcePath`           | `"./"`             | Folder with CLI-format resources (`bucket/`, `function/`, ...).                                                      |
+| `installResources`       | `true`             | `true`, `false`, or a selection such as `{bucket: ["Posts"], function: ["seed"]}`.                                   |
+| `port`                   | Free port          | Host port of the API.                                                                                                |
+| `name`                   | Generated          | Name used to label containers.                                                                                       |
+| `identifier`, `password` | `"spica"`          | Default identity credentials.                                                                                        |
+| `masterKey`              | Random             | `--master-key` of the API.                                                                                           |
+| `apiOptions`             | `{}`               | Extra API options, such as `{"activity-stream": false}`.                                                             |
+| `imagePullPolicy`        | `"if-not-present"` | `"always"` pulls images every time.                                                                                  |
+| `readyTimeoutMs`         | `120000`           | How long to wait for the API to accept logins.                                                                       |
 
 Installing only what a test file needs keeps boot times short, because every installed function is built.
+
+## Testing on PostgreSQL
+
+Pass `database: "postgresql"` to run the instance on PostgreSQL. The `spicaengine/postgres` image is pulled and started instead of `mongo`, and the API runs with `--database-type=postgresql`:
+
+```typescript
+spica = await start({version: "0.24.2", database: "postgresql", resourcePath: "./"});
+```
+
+Resources, `reset` and `teardown` work the same on both engines. Bucket documents are identified by the bucket's primary property instead of `_id`, so read [the differences](/self-hosting/databases) before reusing MongoDB tests.
 
 ## The returned handle
 
@@ -84,4 +96,4 @@ Installing only what a test file needs keeps boot times short, because every ins
 | `storage`       | Deletes storage metadata. Files stay on the volume.                      |
 | `all` (default) | All of the above.                                                        |
 
-Resets drop MongoDB collections directly, which is fast but bypasses the API. Prefer `bucket-data`, `identity` and `storage` between tests.
+Resets write to the database directly, which is fast but bypasses the API: they drop MongoDB collections, or delete PostgreSQL rows and drop the bucket tables. Prefer `bucket-data`, `identity` and `storage` between tests.

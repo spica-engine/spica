@@ -1,5 +1,7 @@
 export type ImagePullPolicy = "if-not-present" | "always";
 
+export type DatabaseType = "mongodb" | "postgresql";
+
 /** The resource modules the sync engine understands (also the folder names on disk). */
 export type ResourceModuleName = "bucket" | "function" | "policy" | "env-var" | "secret";
 
@@ -17,8 +19,12 @@ export type ResourceSelection = Partial<Record<ResourceModuleName, true | string
 export interface StartOptions {
   /** spicaengine/api image tag. Default "latest". */
   version?: string;
+  /** Database the instance runs on. Default "mongodb". */
+  database?: DatabaseType;
   /** mongo image tag. Default "8.0". */
   mongoVersion?: string;
+  /** spicaengine/postgres image tag, used when `database` is "postgresql". Default "18". */
+  postgresVersion?: string;
   /** Root folder holding CLI-format resources (bucket/, function/, ...). Default "./". */
   resourcePath?: string;
   /** Host port the api will be published on. A free port is picked automatically when omitted. */
@@ -79,7 +85,7 @@ export interface SpicaInstance {
 
   /** Wait until the api accepts a login (its readiness gate), or the timeout elapses. */
   waitForReady(timeoutMs?: number): Promise<void>;
-  /** Quickly wipe state between tests by dropping the targeted mongo collections. */
+  /** Quickly wipe state between tests by clearing the targeted collections or tables. */
   reset(modules?: ResetModule[]): Promise<void>;
   /** Stop and remove every container, network and (unless retained) volume of this instance. */
   teardown(options?: TeardownOptions): Promise<void>;
