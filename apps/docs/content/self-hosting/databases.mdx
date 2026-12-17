@@ -32,19 +32,20 @@ Spica runs on either **MongoDB** or **PostgreSQL**. You choose the engine when y
 
 ## Differences your applications see
 
-| Topic                        | MongoDB                                      | PostgreSQL                                                                                                    |
-| ---------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Resource ids                 | `_id`, an ObjectId string                    | `id`, a UUIDv7 string                                                                                         |
-| Document keys                | `_id` on every document                      | The bucket's `primary` property, which must be `uuid`, `integer`, `bigint` or `string` and can be `generated` |
-| Extra property types         |                                              | `uuid`, `integer`, `bigint` (returned as a string)                                                            |
-| Bucket filters               | Expressions and JSON (MongoDB query) filters | Expressions only                                                                                              |
-| Translated properties        | Any property type                            | Scalar types                                                                                                  |
-| Relations inside arrays      | Supported                                    | Not supported                                                                                                 |
-| Index options                | Any MongoDB index option                     | `unique`, `sparse`, `background`. `2dsphere` indexes have one property and aren't unique.                     |
-| Document limit with `remove` | Supported                                    | Not with a `string` primary key                                                                               |
-| GraphQL                      | Supported                                    | Not available                                                                                                 |
-| `@spica-devkit/database`     | Supported                                    | Not available                                                                                                 |
-| `@spica-devkit/testing`      | Supported                                    | Supported with `database: "postgresql"`. See [testing](/devkit/testing#testing-on-postgresql)                 |
+| Topic                        | MongoDB                                      | PostgreSQL                                                                                                                                                                 |
+| ---------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Resource ids                 | `_id`, an ObjectId string                    | `id`, a UUIDv7 string                                                                                                                                                      |
+| Document keys                | `_id` on every document                      | The bucket's `primary` property, which must be `uuid`, `integer`, `bigint` or `string` and can be `generated`                                                              |
+| Extra property types         |                                              | `uuid`, `integer`, `bigint` (returned as a string)                                                                                                                         |
+| Bucket filters               | Expressions and JSON (MongoDB query) filters | Expressions only                                                                                                                                                           |
+| Translated properties        | Any property type                            | Scalar types                                                                                                                                                               |
+| Relations inside arrays      | Supported                                    | A `onetomany` relation property works. An `array` whose items are relations, and a `onetomany` relation inside an array of objects, are rejected when the bucket is saved. |
+| Index options                | Any MongoDB index option                     | `unique`, `sparse`, `background`. `2dsphere` indexes have one property and aren't unique.                                                                                  |
+| Document limit with `remove` | Supported                                    | Not with a `string` primary key                                                                                                                                            |
+| GraphQL                      | Supported                                    | Not available                                                                                                                                                              |
+| `@spica-devkit/database`     | Supported                                    | Not available                                                                                                                                                              |
+| Database trigger collections | `user`, `identity`, `function`, ...          | Plural table names: `users`, `identities`, `functions`, ... See [database triggers](/functions/bucket-and-database#database-trigger)                                       |
+| `@spica-devkit/testing`      | Supported                                    | Supported with `database: "postgresql"`. See [testing](/devkit/testing#testing-on-postgresql)                                                                              |
 
 A PostgreSQL bucket and a document look like this:
 
