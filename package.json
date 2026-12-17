@@ -283,7 +283,7 @@
     "ts-node": "^10.9.2",
     "typescript": "^5.7.3",
     "vite": "^6.4.6",
-    "vitest": "^3.2.7"
+    "vitest": "^4.1.11"
   },
   "type": "module",
   "packageManager": "yarn@4.13.0",
