@@ -4,6 +4,7 @@ import {
   BucketMetadata,
   ColumnMetadata,
   ForeignKeyMetadata,
+  IndexCondition,
   IndexMetadata,
   TableMetadata
 } from "../metadata/index.js";
@@ -59,11 +60,22 @@ export function checkSql(table: string, column: ColumnMetadata) {
   );
 }
 
+const SQL_OPERATORS = {"==": "=", ">": ">", ">=": ">=", "<": "<", "<=": "<="} as const;
+
+function conditionSql({column, operator, value}: IndexCondition) {
+  return operator == "!="
+    ? `${quote(column)} IS NOT NULL`
+    : `${quote(column)} ${SQL_OPERATORS[operator]} ${literalOf(value)}`;
+}
+
 export function createIndexSql(index: IndexMetadata) {
   const columns = index.columns.map(column =>
     index.method == "gist" ? quote(column.name) : `${quote(column.name)} ${column.order}`
   );
-  return `CREATE ${index.unique ? "UNIQUE " : ""}INDEX ${quote(index.name)} ON ${quote(index.table)} USING ${index.method} (${columns.join(", ")})`;
+  const whereSql = index.where?.length
+    ? ` WHERE ${index.where.map(conditionSql).join(" AND ")}`
+    : "";
+  return `CREATE ${index.unique ? "UNIQUE " : ""}INDEX ${quote(index.name)} ON ${quote(index.table)} USING ${index.method} (${columns.join(", ")})${whereSql}`;
 }
 
 export function foreignKeySql(key: ForeignKeyMetadata) {

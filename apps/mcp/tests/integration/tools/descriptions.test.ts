@@ -46,6 +46,7 @@ describe("engine-aware tool text", () => {
     expect(c["update_policy"].description).toContain("`_id` is required");
     expect(text(c["insert_bucket"])).toContain("auth._id");
     expect(text(c["insert_bucket"])).toContain("expireAfterSeconds");
+    expect(text(c["insert_bucket"])).toContain("where is an expression");
     expect(text(c["insert_bucket"])).not.toMatch(/uuid|PostgreSQL/);
     expect(buildBucketPropertySchema("mongodb").safeParse({type: "uuid"}).success).toBe(false);
   });
@@ -56,6 +57,7 @@ describe("engine-aware tool text", () => {
     expect(text(c["insert_bucket"])).toContain("auth.id");
     expect(text(c["insert_bucket"])).toContain("_parent");
     expect(text(c["insert_bucket"])).not.toContain("expireAfterSeconds for TTL");
+    expect(text(c["insert_bucket"])).toContain("where is an expression");
     expect(c["list_bucket_data"].description).not.toMatch(/PostgreSQL/);
     expect(text(c["list_bucket_data"])).toContain("Expression filter");
     expect(text(c["save_bucket_data"])).toContain("primary property");

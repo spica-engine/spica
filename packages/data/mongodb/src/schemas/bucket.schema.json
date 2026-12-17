@@ -1,4 +1,9 @@
 {
+  "allOf": [
+    {
+      "bucketIndexWhere": true
+    }
+  ],
   "definitions": {
     "id": {
       "type": "string",
@@ -73,7 +78,7 @@
           "options": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Additional index options, such as TTL, uniqueness, or sparse"
+            "description": "Additional index options, such as TTL, uniqueness, sparse or a where condition"
           }
         },
         "additionalProperties": false

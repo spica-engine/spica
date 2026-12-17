@@ -1584,4 +1584,97 @@ describe("PostgreSQL schema manager", () => {
       expect(onSaved).not.toHaveBeenCalled();
     });
   });
+
+  describe("index conditions", () => {
+    const jobs = (where: string, extra: object = {}) =>
+      bucket({
+        properties: {
+          id: {type: "uuid", options: {generated: true}},
+          project: {type: "string"},
+          status: {type: "string"},
+          subscription: {type: "string"},
+          attempts: {type: "number"}
+        },
+        indexes: [{definition: {project: 1}, options: {unique: true, where}}],
+        ...extra
+      });
+
+    const insert = (table: string, project: string, status: string | null = null) =>
+      pool.query(`INSERT INTO "${table}" (project, status) VALUES ($1, $2)`, [project, status]);
+
+    it("should create a partial unique index from the condition", async () => {
+      const created = await manager.create(jobs('document.status == "running"'), () => {});
+      const table = tableOf(idOf(created));
+
+      const [index] = await indexes(table);
+      expect(index.indexdef).toContain("CREATE UNIQUE INDEX");
+      expect(index.indexdef).toContain("WHERE (status = 'running'::text)");
+    });
+
+    it("should accept duplicates outside the condition and reject them inside", async () => {
+      const created = await manager.create(jobs('document.status == "running"'), () => {});
+      const table = tableOf(idOf(created));
+
+      await insert(table, "p1", "done");
+      await insert(table, "p1", "done");
+      await insert(table, "p1", "running");
+
+      await expect(insert(table, "p1", "running")).rejects.toMatchObject({code: "23505"});
+    });
+
+    it("should only constrain documents where the property is set for != null", async () => {
+      const created = await manager.create(jobs("document.status != null"), () => {});
+      const table = tableOf(idOf(created));
+
+      await insert(table, "p1", null);
+      await insert(table, "p1", null);
+      await insert(table, "p1", "x");
+
+      await expect(insert(table, "p1", "y")).rejects.toMatchObject({code: "23505"});
+    });
+
+    it("should combine conditions and compare numbers", async () => {
+      const created = await manager.create(
+        jobs('document.status == "running" && document.attempts >= 3'),
+        () => {}
+      );
+      const [index] = await indexes(tableOf(idOf(created)));
+
+      expect(index.indexdef).toContain("status = 'running'::text");
+      expect(index.indexdef).toContain("attempts >= (3)::double precision");
+    });
+
+    it("should recreate the index when the condition changes", async () => {
+      const created = await manager.create(jobs('document.status == "running"'), () => {});
+      const table = tableOf(idOf(created));
+      const [before] = await indexes(table);
+
+      await manager.replace(idOf(created), jobs('document.status == "queued"'), () => {});
+
+      const after = await indexes(table);
+      expect(after).toHaveLength(1);
+      expect(after[0].indexname).not.toBe(before.indexname);
+      expect(after[0].indexdef).toContain("'queued'");
+    });
+
+    it("should keep the name of an index without a condition", async () => {
+      const created = await manager.create(
+        bucket({
+          properties: {id: {type: "uuid", options: {generated: true}}, isbn: {type: "string"}},
+          indexes: [{definition: {isbn: 1}, options: {unique: true}}]
+        }),
+        () => {}
+      );
+      const table = tableOf(idOf(created));
+
+      expect((await indexes(table)).map(index => index.indexname)).toEqual([`${table}_isbn_uq`]);
+    });
+
+    it("should escape string literals", async () => {
+      const created = await manager.create(jobs('document.status == "it\'s"'), () => {});
+      const [index] = await indexes(tableOf(idOf(created)));
+
+      expect(index.indexdef).toContain("'it''s'");
+    });
+  });
 });

@@ -2,6 +2,7 @@ export interface IndexOptions {
   unique?: boolean;
   sparse?: boolean;
   expireAfterSeconds?: number;
+  where?: string;
   [option: string]: unknown;
 }
 
