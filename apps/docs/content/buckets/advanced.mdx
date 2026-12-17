@@ -46,7 +46,7 @@ The first index allows a project to have any number of finished jobs but only on
 
 `where` is the same on MongoDB and PostgreSQL. It accepts comparisons of a property with a value (`==`, `<`, `<=`, `>`, `>=`), `!= null` to mean "is set", and `&&` to combine them. Other expressions, such as `||`, `in` or functions, are rejected when you save the bucket. On PostgreSQL the properties must be stored in the same table as the indexed ones, so an index on a list of objects can only use properties of the same list item. Changing `where` drops and recreates the index.
 
-**Engine differences.** On MongoDB, `options` accepts any MongoDB index option, such as `sparse` or `expireAfterSeconds`. Use `where` instead of `partialFilterExpression`: setting both is rejected. On PostgreSQL, `options` accepts only `unique`, `sparse`, `background` and `where`, and a `2dsphere` index must have a single property, can't be unique and can't have a `where`.
+**Engine differences.** On MongoDB, `options` accepts any MongoDB index option, such as `sparse` or `expireAfterSeconds`. Use `where` instead of `partialFilterExpression`: setting both is rejected. On PostgreSQL, `options` accepts only `unique`, `sparse`, `background` and `where`, and a `2dsphere` index must have a single property, can't be unique and can't have a `where`. An index on a path through a list of objects (`items.label`) is created on the list's own table, so a unique one is unique across all documents. Access rules can't use such a path yet. There is no TTL index: to expire documents on PostgreSQL, run a scheduled [function](/functions/schedule) that deletes old ones.
 
 ### Which indexes to add
 
