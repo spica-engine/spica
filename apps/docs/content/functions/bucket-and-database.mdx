@@ -82,10 +82,30 @@ triggers:
       type: INSERT
 ```
 
-| Option       | Description                                                                      |
-| ------------ | -------------------------------------------------------------------------------- |
-| `collection` | Collection to watch. Bucket data lives in collections named `bucket_<bucketId>`. |
-| `type`       | `INSERT`, `UPDATE`, `REPLACE` or `DELETE`.                                       |
+| Option       | Description                                                                                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `collection` | Collection to watch. Bucket data lives in collections named `bucket_<bucketId>` on both engines. System collections are named differently per engine, see below. |
+| `type`       | `INSERT`, `UPDATE`, `REPLACE` or `DELETE`.                                                                                                                       |
+
+System collections are named after the database engine's tables. MongoDB uses singular names and PostgreSQL uses plural ones, so a trigger on users watches `user` on MongoDB and `users` on PostgreSQL:
+
+| Resource       | MongoDB         | PostgreSQL       |
+| -------------- | --------------- | ---------------- |
+| Identities     | `identity`      | `identities`     |
+| Users          | `user`          | `users`          |
+| Policies       | `policies`      | `policies`       |
+| API keys       | `apikey`        | `apikeys`        |
+| Refresh tokens | `refresh_token` | `refresh_tokens` |
+| Functions      | `function`      | `functions`      |
+| Webhooks       | `webhook`       | `webhooks`       |
+| Function logs  | `function_logs` | `function_logs`  |
+| Env vars       | `env_var`       | `env_vars`       |
+| Secrets        | `secret`        | `secrets`        |
+| Dashboards     | `dashboard`     | `dashboards`     |
+| Preferences    | `preferences`   | `preferences`    |
+| Buckets        | `buckets`       | `buckets`        |
+
+A name the engine doesn't accept is refused when the function is saved.
 
 The handler receives:
 
