@@ -8,6 +8,10 @@
         {
           "projects": ["api/function/runtime/node/bootstrap"],
           "target": "bundle"
+        },
+        {
+          "projects": ["api/function/builder/legacy"],
+          "target": "build"
         }
       ]
     }
