@@ -210,7 +210,7 @@ describe.each(SHAPES)("functionModule.readRemote (%s records)", (_shape, key) =>
 });
 
 describe.each(SHAPES)("functionModule.create (%s records)", (_shape, key) => {
-  it("POSTs schema without env_vars, then index, then dependencies", async () => {
+  it("POSTs schema without env_vars, then dependencies, then index", async () => {
     mockHttp.post.mockImplementation((url: string) => {
       if (url === "function") return Promise.resolve({[key]: "new-id"});
       return Promise.resolve({});
@@ -235,6 +235,11 @@ describe.each(SHAPES)("functionModule.create (%s records)", (_shape, key) => {
     expect(mockHttp.post).toHaveBeenCalledWith("function/new-id/dependencies", {
       name: ["lodash@4.17.21"]
     });
+    expect(mockHttp.post.mock.calls.map(([url]) => url)).toEqual([
+      "function",
+      "function/new-id/dependencies",
+      "function/new-id/index"
+    ]);
   });
 
   it("injects env_vars via PUT after create", async () => {
@@ -428,6 +433,29 @@ describe.each(SHAPES)("functionModule.update (%s records)", (_shape, key) => {
     expect(mockHttp.put).toHaveBeenCalledWith("function/fn-id/secret/sec-new", {});
     expect(mockHttp.delete).toHaveBeenCalledWith("function/fn-id/secret/sec-old");
     expect(mockHttp.put).not.toHaveBeenCalledWith("function/fn-id/secret/sec-keep", {});
+  });
+
+  it("installs dependencies before uploading the index during update", async () => {
+    mockHttp.put.mockResolvedValue({});
+    mockHttp.post.mockResolvedValue({});
+    mockHttp.delete.mockResolvedValue({});
+    mockHttp.get.mockImplementation((url: string) => {
+      if (url === "function/fn-id")
+        return Promise.resolve({[key]: "fn-id", name: "MyFn", env_vars: []});
+      return Promise.resolve([]);
+    });
+
+    await functionModule.update(
+      mockHttp,
+      {
+        slug: "MyFn",
+        data: {schema: {name: "MyFn"}, index: "code", dependencies: {axios: "^1.0.0"}}
+      },
+      "fn-id"
+    );
+
+    const posted = mockHttp.post.mock.calls.map(([url]) => url);
+    expect(posted).toEqual(["function/fn-id/dependencies", "function/fn-id/index"]);
   });
 
   it("sends file: dependencies to the server during update", async () => {

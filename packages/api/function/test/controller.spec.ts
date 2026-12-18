@@ -501,6 +501,55 @@ describe("Function Controller", () => {
     });
   });
 
+  describe("typescript dependency order", () => {
+    const unique = (prefix: string) => `${prefix}_${new ObjectId().toHexString()}`;
+    const importerCode = (imported: string) =>
+      `import {value} from "@spica-fn/${imported}";\nexport function run(): string { return value(); }`;
+
+    async function createHelperAndImporter() {
+      const helper = await request
+        .post("/function", {...fnSchema, name: unique("helper"), triggers: {}})
+        .then(r => r.body);
+      await request.post(`/function/${idOf(helper)}/index`, {
+        index: `export const value = () => "v1";`
+      });
+      const importer = await request
+        .post("/function", {
+          ...fnSchema,
+          name: unique("importer"),
+          language: "typescript",
+          triggers: {}
+        })
+        .then(r => r.body);
+      return {helper, importer};
+    }
+
+    it("should reject the index of a typescript function whose dependency is not installed yet", async () => {
+      const {helper, importer} = await createHelperAndImporter();
+
+      const response = await request.post(`/function/${idOf(importer)}/index`, {
+        index: importerCode(helper.name)
+      });
+
+      expect(response.statusCode).toBeGreaterThanOrEqual(400);
+    });
+
+    it("should accept the index of a typescript function once its dependency is installed", async () => {
+      const {helper, importer} = await createHelperAndImporter();
+
+      const install = await request.post(`/function/${idOf(importer)}/dependencies`, {
+        name: [`@spica-fn/${helper.name}`]
+      });
+      expect(install.statusCode).toEqual(201);
+
+      const response = await request.post(`/function/${idOf(importer)}/index`, {
+        index: importerCode(helper.name)
+      });
+
+      expect(response.statusCode).toBeLessThan(300);
+    });
+  });
+
   describe("name operations", () => {
     it("should not allow duplicate function names", async () => {
       //Wait a bit for before test for mongodb to create name indexes to resolve async process issues
