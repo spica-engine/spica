@@ -20,6 +20,8 @@ function build(meta: BuildMeta) {
     preserveSymlinks: true,
     incremental: true,
     declaration: true,
+    skipLibCheck: true,
+    allowSyntheticDefaultImports: true,
     tsBuildInfoFile: path.join(outDirRelative, ".tsbuildinfo"),
     baseUrl: ".",
     rootDir: ".",

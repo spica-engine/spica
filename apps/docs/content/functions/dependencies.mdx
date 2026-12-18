@@ -66,6 +66,8 @@ export default async function (req: any): Promise<Post[]> {
 
 Generate types for your buckets with [`spica bucket orm`](/cli/orm) and import them into your functions.
 
+Type errors inside the `.d.ts` files of your dependencies are ignored, and packages that default-import CommonJS modules in their types compile. Only the code in your own function is checked.
+
 ## Sharing code between functions
 
 Any function can be imported by another one as `@spica-fn/<functionName>`:

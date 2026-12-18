@@ -70,6 +70,42 @@ describe("TypescriptBuild", () => {
     ]);
   });
 
+  describe("dependency typings", () => {
+    const writeDependency = (name: string, dts: string) => {
+      const dir = path.join(meta.cwd, "node_modules", name);
+      fs.mkdirSync(dir, {recursive: true});
+      fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({name, types: "index.d.ts"}));
+      fs.writeFileSync(path.join(dir, "index.d.ts"), dts);
+    };
+
+    it("should default import an export= module", async () => {
+      meta.cwd = FunctionTestBed.initialize(
+        `import cjs from "cjs"; export default function() { cjs(); }`,
+        meta
+      );
+      writeDependency("cjs", `declare function cjs(): void; export = cjs;`);
+      await expect(builder.build(meta)).resolves.not.toThrow();
+    });
+
+    it("should ignore type errors inside dependency typings", async () => {
+      meta.cwd = FunctionTestBed.initialize(
+        `import {value} from "broken"; export default function() { return value; }`,
+        meta
+      );
+      writeDependency("broken", `export const value: string = 1;`);
+      await expect(builder.build(meta)).resolves.not.toThrow();
+    });
+
+    it("should still report type errors in the function itself", async () => {
+      meta.cwd = FunctionTestBed.initialize(
+        `import cjs from "cjs"; export default function() { const a: string = 1; cjs(); }`,
+        meta
+      );
+      writeDependency("cjs", `declare function cjs(): void; export = cjs;`);
+      await expect(builder.build(meta)).rejects.toEqual([expect.objectContaining({code: 2322})]);
+    });
+  });
+
   it("should report diagnostics for multiple functions", async () => {
     const first: BuildMeta = {
       cwd: FunctionTestBed.initialize(`const a;`, meta),
