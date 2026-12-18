@@ -124,7 +124,7 @@
     "@spica-server/secret-services": "workspace:*",
     "@spica-server/status": "workspace:*",
     "axios": "^1.20.0",
-    "bson": "^6.10.4",
+    "bson": "^7.0.0",
     "rimraf": "^6.0.1",
     "rxjs": "^7.8.2",
     "ws": "^8.18.3",
@@ -132,7 +132,6 @@
   },
   "devDependencies": {
     "@nestjs/testing": "^11.2.12",
-    "@spica-devkit/database": "*",
     "@spica-server/bucket": "workspace:*",
     "@spica-server/core-testing": "workspace:*",
     "@spica-server/core-websocket": "workspace:*",

@@ -19,6 +19,13 @@ import {ConfigModule} from "@spica-server/config";
 import {idOf, stripId, withId} from "@spica-server/data";
 import {createSamlResponse, parseAuthnRequest} from "./saml-idp";
 
+const DRIVER_TIMERS = [
+  "nextTick",
+  "setImmediate",
+  "queueMicrotask",
+  "performance",
+  "hrtime"
+] as const;
 const EXPIRES_IN = 60_000;
 
 const TOTP_TIMEOUT = 1000 * 30;
@@ -307,7 +314,7 @@ contractSuite("E2E Tests", engine => {
 
     it("should set refresh token cookie on login", async () => {
       const now = new Date();
-      jest.useFakeTimers({doNotFake: ["nextTick"]}); // passport.authenticate() depends on it
+      jest.useFakeTimers({doNotFake: DRIVER_TIMERS}); // passport.authenticate() depends on it
       jest.setSystemTime(now);
 
       await login("spica", "spica");
@@ -360,7 +367,7 @@ contractSuite("E2E Tests", engine => {
 
     it("should refresh expired jwts", async () => {
       const tokenExpirationDate = new Date(Date.now() + EXPIRES_IN * 1000 + 100);
-      jest.useFakeTimers({doNotFake: ["nextTick"]});
+      jest.useFakeTimers({doNotFake: DRIVER_TIMERS});
       jest.setSystemTime(tokenExpirationDate);
 
       // ensure token is expired
@@ -435,7 +442,7 @@ contractSuite("E2E Tests", engine => {
 
     it("should not refresh with expired refresh token", async () => {
       const now = new Date();
-      jest.useFakeTimers({doNotFake: ["nextTick"]});
+      jest.useFakeTimers({doNotFake: DRIVER_TIMERS});
       jest.setSystemTime(now);
 
       const refreshTokenExpirationDate = new Date(
@@ -1344,7 +1351,7 @@ contractSuite("E2E Tests", engine => {
 
           // Verification tolerates ±1 step (window:1), so expire the code beyond that.
           const wellPastWindow = new Date(Date.now() + TOTP_TIMEOUT * 2);
-          jest.useFakeTimers({doNotFake: ["nextTick"]}); // passport.authenticate() depends on it
+          jest.useFakeTimers({doNotFake: DRIVER_TIMERS}); // passport.authenticate() depends on it
           jest.setSystemTime(wellPastWindow);
 
           const res = await completeVerification(totp, answerUrl);
@@ -1364,7 +1371,7 @@ contractSuite("E2E Tests", engine => {
 
           // One step of read/submit delay or clock skew must still be accepted (window:1).
           const oneStepLater = new Date(Date.now() + TOTP_TIMEOUT);
-          jest.useFakeTimers();
+          jest.useFakeTimers({doNotFake: DRIVER_TIMERS});
           jest.setSystemTime(oneStepLater);
 
           res = await req.post(res.body.answerUrl, {answer: totp});
@@ -1384,7 +1391,7 @@ contractSuite("E2E Tests", engine => {
 
           // Authentication tolerates ±1 step (window:1), so expire the code beyond that.
           const afterServerTimeouted = new Date(Date.now() + TOTP_TIMEOUT * 2 + 1);
-          jest.useFakeTimers();
+          jest.useFakeTimers({doNotFake: DRIVER_TIMERS});
           jest.setSystemTime(afterServerTimeouted);
 
           res = await req.post(res.body.answerUrl, {answer: totp});
@@ -1407,7 +1414,7 @@ contractSuite("E2E Tests", engine => {
       // WAIT UNTIL IDENTITY IS INSERTED
       await new Promise((resolve, _) => setTimeout(resolve, 3000));
 
-      jest.useFakeTimers({doNotFake: ["nextTick"]});
+      jest.useFakeTimers({doNotFake: DRIVER_TIMERS});
       jest.setSystemTime(new Date());
     });
 

@@ -23,11 +23,7 @@ describe("ObjectIdType", () => {
       expect(idType.parse(Buffer.from(original.id)).toHexString()).toBe(hex);
     });
 
-    it("should parse a number the same way ObjectId does", () => {
-      expect(idType.parse(1000).getTimestamp()).toEqual(new ObjectId(1000).getTimestamp());
-    });
-
-    it.each([["not-an-id"], ["123456789012"], [hex + "0"], [{}], [true]])(
+    it.each([["not-an-id"], ["123456789012"], [hex + "0"], [{}], [true], [1000]])(
       "should throw InvalidIdError with the driver's message for %p",
       value => {
         let driverError: Error;

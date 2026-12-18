@@ -28,7 +28,7 @@ export function buildOutputSchemas(systemKey: SystemKey) {
     category: z.string().optional(),
     order: z.number().optional(),
     required: z.array(z.string()).optional(),
-    properties: z.record(z.any()).optional(),
+    properties: z.record(z.string(), z.any()).optional(),
     acl: z
       .object({
         read: z.string(),
@@ -44,8 +44,8 @@ export function buildOutputSchemas(systemKey: SystemKey) {
     indexes: z
       .array(
         z.object({
-          definition: z.record(z.any()),
-          options: z.record(z.any()).optional()
+          definition: z.record(z.string(), z.any()),
+          options: z.record(z.string(), z.any()).optional()
         })
       )
       .optional()
@@ -64,7 +64,7 @@ export function buildOutputSchemas(systemKey: SystemKey) {
   const PaginationMetaSchema = z.object({total: z.number()});
 
   const BucketDocumentListOutputSchema = {
-    documents: z.array(z.record(z.any())),
+    documents: z.array(z.record(z.string(), z.any())),
     meta: PaginationMetaSchema.optional()
   };
 
@@ -124,14 +124,14 @@ export function buildOutputSchemas(systemKey: SystemKey) {
   const TriggerOutputSchema = z.object({
     type: z.string(),
     active: z.boolean().optional(),
-    options: z.record(z.any())
+    options: z.record(z.string(), z.any())
   });
 
   const FunctionOutputSchema = {
     ...systemId,
     name: z.string(),
     description: z.string().optional(),
-    triggers: z.record(TriggerOutputSchema).optional(),
+    triggers: z.record(z.string(), TriggerOutputSchema).optional(),
     timeout: z.number(),
     language: z.string(),
     env_vars: z.array(z.union([z.string(), z.object(EnvVarOutputSchema).passthrough()])).optional(),
@@ -218,7 +218,7 @@ export function buildOutputSchemas(systemKey: SystemKey) {
     ...systemId,
     identifier: z.string(),
     policies: z.array(z.string()).optional(),
-    attributes: z.record(z.any()).optional(),
+    attributes: z.record(z.string(), z.any()).optional(),
     failedAttempts: z.array(z.any()).optional(),
     lastLogin: z.string().nullish(),
     deactivateJwtsBefore: z.number().optional(),
@@ -227,7 +227,7 @@ export function buildOutputSchemas(systemKey: SystemKey) {
         type: z.string(),
         title: z.string().optional(),
         description: z.string().optional(),
-        config: z.record(z.any()).optional()
+        config: z.record(z.string(), z.any()).optional()
       })
       .optional()
   };
