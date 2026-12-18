@@ -23,13 +23,24 @@ function configs(engine: DataEngine) {
 function descriptions(node: any, seen = new Set<unknown>(), acc: string[] = []) {
   if (!node || typeof node !== "object" || seen.has(node)) return acc;
   seen.add(node);
-  const def = node._def;
-  if (def?.description) acc.push(def.description);
+  const def = node._zod?.def;
+  if (node.description) acc.push(node.description);
   if (typeof def?.getter === "function") descriptions(def.getter(), seen, acc);
-  if (typeof def?.shape === "function") {
-    for (const v of Object.values(def.shape())) descriptions(v, seen, acc);
+  if (def?.shape) {
+    for (const v of Object.values(def.shape)) descriptions(v, seen, acc);
   }
-  for (const k of ["innerType", "type", "valueType", "schema", "left", "right"]) {
+  for (const k of [
+    "innerType",
+    "type",
+    "valueType",
+    "keyType",
+    "element",
+    "catchall",
+    "in",
+    "out",
+    "left",
+    "right"
+  ]) {
     descriptions(def?.[k], seen, acc);
   }
   for (const v of def?.options ?? []) descriptions(v, seen, acc);

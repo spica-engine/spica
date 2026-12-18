@@ -1,5 +1,5 @@
 import {EnvRelation, Function, ChangeKind, SecretRelation} from "@spica-server/interface-function";
-import {ObjectId} from "@spica-devkit/database";
+import {ObjectId} from "@spica-server/database";
 import {deepCopy} from "@spica-server/core-patch";
 import {createPlan, refreshPlan, mergePlans} from "@spica-server/function/src/change";
 import {withId} from "@spica-server/data";

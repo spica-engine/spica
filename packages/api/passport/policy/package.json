@@ -35,7 +35,7 @@
     "@spica-server/interface-passport-policy": "workspace:*",
     "@spica-server/passport-guard": "workspace:*",
     "@spica-server/passport-policy-realtime": "workspace:*",
-    "bson": "^6.10.4",
+    "bson": "^7.0.0",
     "yaml": "^2.7.1"
   },
   "devDependencies": {

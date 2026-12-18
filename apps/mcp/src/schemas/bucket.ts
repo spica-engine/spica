@@ -91,7 +91,10 @@ export function buildBucketPropertySchema(engine: DataEngine): z.ZodType {
 
       // Object constraints
       properties: z
-        .record(z.lazy(() => BucketPropertySchema))
+        .record(
+          z.string(),
+          z.lazy(() => BucketPropertySchema)
+        )
         .optional()
         .describe(`Nested field definitions (for type 'object'). ${hints.fieldNames}`),
       required: z

@@ -20,7 +20,7 @@
     "@spica-server/database-testing": "workspace:*",
     "@spica-server/passport-testing": "workspace:*",
     "@spica-server/preference-testing": "workspace:*",
-    "bson": "^6.10.4"
+    "bson": "^7.0.0"
   },
   "exports": {
     ".": {

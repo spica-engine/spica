@@ -10,8 +10,8 @@
     }
   },
   "dependencies": {
-    "@graphql-tools/merge": "^9.0.24",
-    "@graphql-tools/schema": "^10.0.33",
+    "@graphql-tools/merge": "^10.0.10",
+    "@graphql-tools/schema": "^11.0.10",
     "@nestjs/common": "^11.2.12",
     "@nestjs/core": "^11.2.12",
     "@spica-server/activity-services": "workspace:*",

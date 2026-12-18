@@ -23,7 +23,7 @@ contractSuite("User Ban Logic", engine => {
     const now = new Date();
     jest.useFakeTimers({
       now: now.getTime(),
-      doNotFake: ["nextTick"]
+      doNotFake: ["nextTick", "setImmediate", "queueMicrotask", "performance", "hrtime"]
     });
     return now;
   };
