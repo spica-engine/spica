@@ -224,8 +224,8 @@ export const functionModule: FunctionModule = {
   async create(http, local) {
     const id = await this.createSchema(http, local.data.schema);
     if (!id) return;
-    await this.uploadIndex(http, id, local.data.index);
     await this.uploadDependencies(http, id, local.data.dependencies);
+    await this.uploadIndex(http, id, local.data.index);
   },
 
   async createSchema(http, schema) {
@@ -244,8 +244,8 @@ export const functionModule: FunctionModule = {
 
   async update(http, local, remoteId) {
     await this.updateSchema(http, remoteId, local.data.schema);
-    await this.uploadIndex(http, remoteId, local.data.index);
     await this.uploadDependencies(http, remoteId, local.data.dependencies);
+    await this.uploadIndex(http, remoteId, local.data.index);
   },
 
   async updateSchema(http, remoteId, schema) {
