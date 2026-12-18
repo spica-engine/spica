@@ -298,6 +298,10 @@
     "serialize-javascript@npm:^4.0.0": "7.1.5",
     "serialize-javascript@npm:^6.0.0": "7.1.5",
     "tar@npm:^6.1.11": "8.1.9",
-    "tar@npm:^7.5.4": "8.1.9"
+    "tar@npm:^7.5.4": "8.1.9",
+    "nth-check@npm:^1.0.2": "2.1.1",
+    "postcss@npm:^7.0.35": "8.5.35",
+    "svgo@npm:^1.2.2": "2.8.4",
+    "webpack-dev-middleware@npm:^5.3.4": "7.4.6"
   }
 }
