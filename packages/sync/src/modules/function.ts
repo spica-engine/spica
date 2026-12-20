@@ -43,6 +43,52 @@ export interface FunctionData {
   dependencies: Record<string, string>;
 }
 
+const LOCAL_FUNCTION_PREFIX = "@spica-fn/";
+
+interface BuildDiagnostic {
+  code: number;
+  text: string;
+  start: {line: number; column: number};
+}
+
+const createdIds = new WeakMap<object, string>();
+
+function isBuildDiagnostic(value: unknown): value is BuildDiagnostic {
+  const candidate = value as BuildDiagnostic | null;
+  return (
+    typeof candidate?.code == "number" &&
+    typeof candidate.text == "string" &&
+    typeof candidate.start?.line == "number"
+  );
+}
+
+function buildDiagnosticsOf(error: unknown): BuildDiagnostic[] {
+  const failure = error as {
+    status?: number;
+    message?: string;
+    response?: {status?: number; data?: unknown};
+  };
+  if ((failure?.status ?? failure?.response?.status) != 422) return [];
+  let body: unknown = failure.response?.data;
+  if (body === undefined) {
+    try {
+      body = JSON.parse(failure.message ?? "");
+    } catch {
+      return [];
+    }
+  }
+  return Array.isArray(body) ? body.filter(isBuildDiagnostic) : [];
+}
+
+function describeBuildFailure(error: unknown, indexFile: string): Error {
+  const diagnostics = buildDiagnosticsOf(error);
+  if (!diagnostics.length) return error as Error;
+  const lines = diagnostics.map(
+    d => `${indexFile}(${d.start.line},${d.start.column}): TS${d.code}: ${d.text}`
+  );
+  return new Error(`The build was rejected:\n${lines.join("\n")}`);
+}
+
 const SCHEMA_IGNORED = [...KEY_FIELDS, "env_vars", "secrets", "order"];
 const SCHEMA_UNORDERED = ["triggers.*.options.authenticate"];
 
@@ -134,7 +180,12 @@ export interface FunctionModule extends ResourceModule<FunctionData> {
   /** PUT schema + sync env_vars/secrets. */
   updateSchema(http: SyncHttpClient, remoteId: string, schema: FunctionSchema): Promise<void>;
   /** POST the index file content. */
-  uploadIndex(http: SyncHttpClient, remoteId: string, index: string): Promise<void>;
+  uploadIndex(
+    http: SyncHttpClient,
+    remoteId: string,
+    index: string,
+    language?: string
+  ): Promise<void>;
   /** Delta-sync dependencies (add new / remove missing). */
   uploadDependencies(
     http: SyncHttpClient,
@@ -222,10 +273,17 @@ export const functionModule: FunctionModule = {
   },
 
   async create(http, local) {
-    const id = await this.createSchema(http, local.data.schema);
+    const id = createdIds.get(local) ?? (await this.createSchema(http, local.data.schema));
     if (!id) return;
+    createdIds.set(local, id);
     await this.uploadDependencies(http, id, local.data.dependencies);
-    await this.uploadIndex(http, id, local.data.index);
+    await this.uploadIndex(http, id, local.data.index, local.data.schema.language);
+  },
+
+  dependenciesOf(local) {
+    return Object.keys(local.data.dependencies)
+      .filter(name => name.startsWith(LOCAL_FUNCTION_PREFIX))
+      .map(name => name.slice(LOCAL_FUNCTION_PREFIX.length));
   },
 
   async createSchema(http, schema) {
@@ -245,7 +303,7 @@ export const functionModule: FunctionModule = {
   async update(http, local, remoteId) {
     await this.updateSchema(http, remoteId, local.data.schema);
     await this.uploadDependencies(http, remoteId, local.data.dependencies);
-    await this.uploadIndex(http, remoteId, local.data.index);
+    await this.uploadIndex(http, remoteId, local.data.index, local.data.schema.language);
   },
 
   async updateSchema(http, remoteId, schema) {
@@ -278,8 +336,10 @@ export const functionModule: FunctionModule = {
     ]);
   },
 
-  async uploadIndex(http, remoteId, index) {
-    await http.post(`function/${remoteId}/index`, {index});
+  async uploadIndex(http, remoteId, index, language) {
+    await http
+      .post(`function/${remoteId}/index`, {index})
+      .catch(error => Promise.reject(describeBuildFailure(error, indexFilename(language))));
   },
 
   async uploadDependencies(http, remoteId, localDeps) {
@@ -503,7 +563,7 @@ export const functionModule: FunctionModule = {
         const schema = self.readSchema(rootDir, slug);
         const index = self.readIndex(rootDir, slug, schema?.language);
         await spin(fnLabel(yellow("~"), slug, "index"), "updated", () =>
-          self.uploadIndex(http, id, index)
+          self.uploadIndex(http, id, index, schema?.language)
         );
       }
     } else if (type !== "unlink" && isPackageFile(file)) {

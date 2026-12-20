@@ -335,6 +335,13 @@ export interface ApplyOptions {
   reporter?: SyncReporter;
 }
 
+interface ApplyTask {
+  label: string;
+  slug: string;
+  run: () => Promise<void>;
+  dependsOn: ApplyTask[];
+}
+
 export async function applyPlan(
   plan: Plan,
   unlimitedHttp: SyncHttpClient,
@@ -342,49 +349,120 @@ export async function applyPlan(
 ): Promise<{errors: string[]}> {
   const concurrency = opts.concurrency ?? DEFAULT_CONCURRENCY;
   const reporter = opts.reporter ?? silentReporter;
-  const errors: string[] = [];
   const abortController = new AbortController();
   const http = limitConcurrency(unlimitedHttp, concurrency, abortController.signal);
   let abortError: Error | undefined;
+  const failures = new Map<ApplyTask, string>();
 
-  const handleErr = (label: string, e: unknown) => {
-    if (abortError) throw abortError;
-    const full = `${label}: ${formatError(e)}`;
-    if (opts.abortOnError) {
-      abortError = new Error(full);
-      abortController.abort(abortError);
-      throw abortError;
+  const rethrow = (_label: string, e: unknown) => {
+    throw e;
+  };
+
+  const settle = (task: ApplyTask) => ({
+    slug: task.slug,
+    run: () =>
+      task.run().then(
+        () => {
+          failures.delete(task);
+        },
+        (e: unknown) => {
+          if (abortError) throw abortError;
+          const full = `${task.label}: ${task.slug}: ${formatError(e)}`;
+          if (opts.abortOnError) {
+            abortError = new Error(full);
+            abortController.abort(abortError);
+            throw abortError;
+          }
+          failures.set(task, full);
+        }
+      )
+  });
+
+  const runLayers = async (tasks: ApplyTask[], label: string) => {
+    for (const layer of layerByDependencies(tasks)) {
+      await runAllAtOnce(layer.map(settle), label, rethrow, reporter);
     }
-    reporter.warn(full);
-    errors.push(full);
   };
 
   for (const mp of plan.modules) {
     const {module: mod, creates, updates, deletes} = mp;
 
-    await runAllAtOnce(
-      deletes.map(e => ({slug: e.slug, run: () => mod.delete(http, e.remote!.id)})),
-      `Deleting ${mod.displayName}`,
-      handleErr,
-      reporter
+    await runLayers(
+      deletes.map(e => ({
+        label: `Deleting ${mod.displayName}`,
+        slug: e.slug,
+        run: () => mod.delete(http, e.remote!.id),
+        dependsOn: []
+      })),
+      `Deleting ${mod.displayName}`
     );
 
-    await runAllAtOnce(
-      updates.map(e => ({slug: e.slug, run: () => mod.update(http, e.local!, e.remote!.id)})),
-      `Updating ${mod.displayName}`,
-      handleErr,
-      reporter
-    );
+    const writes = linkDependencies(mod, [
+      ...updates.map(entry => ({
+        entry,
+        label: `Updating ${mod.displayName}`,
+        run: () => mod.update(http, entry.local!, entry.remote!.id)
+      })),
+      ...creates.map(entry => ({
+        entry,
+        label: `Creating ${mod.displayName}`,
+        run: () => mod.create(http, entry.local!)
+      }))
+    ]);
+    await runLayers(writes, `Applying ${mod.displayName}`);
 
-    await runAllAtOnce(
-      creates.map(e => ({slug: e.slug, run: () => mod.create(http, e.local!)})),
-      `Creating ${mod.displayName}`,
-      handleErr,
-      reporter
-    );
+    let retrying = writes.filter(task => failures.has(task));
+    while (!opts.abortOnError && retrying.length) {
+      await runLayers(retrying, `Retrying ${mod.displayName}`);
+      const stillFailing = retrying.filter(task => failures.has(task));
+      const madeProgress = stillFailing.length < retrying.length;
+      retrying = madeProgress ? stillFailing : [];
+    }
   }
 
+  const errors = [...failures.values()];
+  for (const error of errors) reporter.warn(error);
   return {errors};
+}
+
+function linkDependencies(
+  mod: ResourceModule,
+  entries: Array<{entry: PlanEntry; label: string; run: () => Promise<void>}>
+): ApplyTask[] {
+  const tasks: ApplyTask[] = entries.map(({entry, label, run}) => ({
+    label,
+    slug: entry.slug,
+    run,
+    dependsOn: []
+  }));
+  if (!mod.dependenciesOf) return tasks;
+
+  const taskByReference = new Map<string, ApplyTask>();
+  entries.forEach(({entry}, i) => {
+    taskByReference.set(entry.slug, tasks[i]);
+    const id = mod.extractLocalId?.(entry.local!.data);
+    if (id) taskByReference.set(id, tasks[i]);
+  });
+
+  entries.forEach(({entry}, i) => {
+    const dependencies = mod.dependenciesOf!(entry.local!).map(ref => taskByReference.get(ref));
+    tasks[i].dependsOn = [...new Set(dependencies)].filter(
+      (task): task is ApplyTask => !!task && task !== tasks[i]
+    );
+  });
+  return tasks;
+}
+
+function layerByDependencies(tasks: ApplyTask[]): ApplyTask[][] {
+  const pending = new Set(tasks);
+  const layers: ApplyTask[][] = [];
+  while (pending.size) {
+    const ready = [...pending].filter(task => task.dependsOn.every(dep => !pending.has(dep)));
+    const layer = ready.length ? ready : [...pending];
+    layer.forEach(task => pending.delete(task));
+    layers.push(layer);
+  }
+  return layers;
 }
 
 // ─── Fetch: write remote resources to disk ────────────────────────────────────

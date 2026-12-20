@@ -17,6 +17,14 @@ interface Bucket {
   [key: string]: unknown;
 }
 
+function relationTargets(node: unknown): string[] {
+  if (Array.isArray(node)) return node.flatMap(relationTargets);
+  if (node === null || typeof node != "object") return [];
+  return Object.entries(node).flatMap(([key, value]) =>
+    key == "bucketId" && typeof value == "string" ? [value] : relationTargets(value)
+  );
+}
+
 const IGNORED_FIELDS = [...KEY_FIELDS, "order"];
 const UNORDERED_PATHS = ["required", "properties.**.required", "indexes"];
 
@@ -76,5 +84,9 @@ export const bucketModule: ResourceModule<Bucket> = {
 
   extractLocalId(data) {
     return recordKey(data);
+  },
+
+  dependenciesOf(local) {
+    return relationTargets(local.data.properties);
   }
 };
