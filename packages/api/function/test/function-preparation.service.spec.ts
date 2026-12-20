@@ -53,4 +53,29 @@ describe("FunctionPreparationService", () => {
       expect(fs.readFileSync(path.join(root, "new", "index.mjs"), "utf-8")).toBe("downloaded");
     });
   });
+
+  describe("removeFile", () => {
+    let root: string;
+    let service: FunctionPreparationService;
+    const fn = {name: "fn"} as any;
+
+    beforeEach(() => {
+      root = fs.mkdtempSync(path.join(os.tmpdir(), "spica-fn-root-"));
+      service = new FunctionPreparationService({} as any, {root, timeout: 1, outDir: ".build"});
+    });
+
+    afterEach(() => fs.rmSync(root, {recursive: true, force: true}));
+
+    it("should delete the file", async () => {
+      await service.writeFileBuffer(fn, "index.ts", Buffer.from("code"));
+
+      await service.removeFile(fn, "index.ts");
+
+      expect(await service.readFileBuffer(fn, "index.ts")).toBeNull();
+    });
+
+    it("should not fail when the file does not exist", async () => {
+      await expect(service.removeFile(fn, "index.ts")).resolves.toBeUndefined();
+    });
+  });
 });

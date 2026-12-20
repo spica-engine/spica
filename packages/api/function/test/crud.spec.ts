@@ -40,6 +40,35 @@ describe("CRUD worker refresh", () => {
     expectLocalRefreshOnly();
   });
 
+  describe("when the build rejects the index", () => {
+    const diagnostics = [{code: 2322}];
+
+    beforeEach(() => {
+      engine.restoreIndex = jest.fn().mockResolvedValue(undefined);
+      engine.build.mockRejectedValue(diagnostics);
+    });
+
+    it("should put the previous index back and surface the diagnostics", async () => {
+      engine.read.mockResolvedValue("export default () => 1;");
+
+      await expect(
+        CRUD.index.write(fs as any, engine as any, fnId, "let a: number = 'x'")
+      ).rejects.toBe(diagnostics);
+
+      expect(engine.restoreIndex).toHaveBeenCalledWith(fn, "export default () => 1;");
+    });
+
+    it("should remove the index of a function that had none", async () => {
+      engine.read.mockRejectedValue("Not Found");
+
+      await expect(
+        CRUD.index.write(fs as any, engine as any, fnId, "let a: number = 'x'")
+      ).rejects.toBe(diagnostics);
+
+      expect(engine.restoreIndex).toHaveBeenCalledWith(fn, null);
+    });
+  });
+
   it("should refresh only the local replica after installing dependencies", async () => {
     await CRUD.dependencies.install(engine as any, fn, ["left-pad@1.3.0"]);
 

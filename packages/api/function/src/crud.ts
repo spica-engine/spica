@@ -226,8 +226,15 @@ export namespace index {
     }
 
     await engine.storeAssets(fn as Keyed<Function>, engine.getIndexFilename(fn), async () => {
+      const previous = await engine.read(fn, "index").catch(error => {
+        if (error == "Not Found") return null;
+        throw error;
+      });
       await engine.update(fn, index);
-      await engine.build(fn);
+      await engine.build(fn).catch(async error => {
+        await engine.restoreIndex(fn, previous);
+        throw error;
+      });
       return Buffer.from(index, "utf-8");
     });
 
