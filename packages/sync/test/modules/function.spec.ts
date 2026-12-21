@@ -909,7 +909,7 @@ describe("functionModule.create", () => {
       get: jest.fn().mockResolvedValue([]),
       put: jest.fn(),
       post: jest.fn(async (url: string) => {
-        if (url == "function") return {_id: "fn-id", name: "fn"};
+        if (url == "function") return {id: "fn-id", name: "fn"};
         if (http.post.mock.calls.filter(([u]) => u.endsWith("/index")).length == 1) {
           throw Object.assign(new Error("boom"), {status: 500});
         }
@@ -935,7 +935,7 @@ describe("functionModule.create", () => {
       get: jest.fn().mockResolvedValue([]),
       put: jest.fn(),
       post: jest.fn(async (url: string) => {
-        if (url == "function") return {_id: "fn-id", name: "fn"};
+        if (url == "function") return {id: "fn-id", name: "fn"};
         throw Object.assign(new Error(JSON.stringify(diagnostics)), {status: 422});
       })
     } as any;
@@ -951,7 +951,7 @@ describe("functionModule.create", () => {
     const http = {
       get: jest.fn().mockResolvedValue([]),
       post: jest.fn(async (url: string) => {
-        if (url == "function") return {_id: "fn-id", name: "fn"};
+        if (url == "function") return {id: "fn-id", name: "fn"};
         throw Object.assign(new Error("invalid"), {status: 422});
       })
     } as any;
