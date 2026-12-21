@@ -633,9 +633,124 @@ describe("applyPlan scheduling", () => {
 
     const {errors} = await applyPlan(plan, {} as any, {concurrency: 2});
 
-    expect(mod.create).toHaveBeenCalledTimes(6);
+    expect(mod.create).toHaveBeenCalledTimes(7);
     expect(errors).toHaveLength(1);
     warn.mockRestore();
+  });
+});
+
+describe("applyPlan dependency order", () => {
+  const entry = (slug: string, data: object = {}) => ({slug, data: {key: slug, ...data}});
+
+  async function planOf(
+    locals: LocalResource[],
+    remotes: RemoteResource[] = [],
+    dependenciesOf: (local: LocalResource) => string[] = l => l.data.needs ?? []
+  ) {
+    const mod = makeMockModule("test", locals, remotes);
+    mod.extractLocalId = (data: any) => data.key;
+    mod.dependenciesOf = dependenciesOf;
+    return {mod, plan: await buildPlan([mod], {} as any, "/tmp")};
+  }
+
+  it("creates a resource after the resources it depends on", async () => {
+    const {mod, plan} = await planOf([
+      entry("c", {needs: ["b"]}),
+      entry("b", {needs: ["a"]}),
+      entry("a")
+    ]);
+    const started: string[] = [];
+    mod.create.mockImplementation(async (_http: any, local: LocalResource) => {
+      await new Promise(resolve => setTimeout(resolve, 5));
+      started.push(local.slug);
+    });
+
+    const {errors} = await applyPlan(plan, {} as any);
+
+    expect(started).toEqual(["a", "b", "c"]);
+    expect(errors).toEqual([]);
+  });
+
+  it("matches a dependency by the key the resource carries", async () => {
+    const {mod, plan} = await planOf([
+      {slug: "orders", data: {key: "id-orders", needs: ["id-users"]}},
+      {slug: "users", data: {key: "id-users"}}
+    ]);
+    const started: string[] = [];
+    mod.create.mockImplementation(async (_http: any, local: LocalResource) => {
+      started.push(local.slug);
+    });
+
+    await applyPlan(plan, {} as any);
+
+    expect(started).toEqual(["users", "orders"]);
+  });
+
+  it("updates a resource after the resource it depends on is created", async () => {
+    const {mod, plan} = await planOf(
+      [entry("old", {needs: ["new"], v: 1}), entry("new")],
+      [{slug: "old", id: "old-id", data: {key: "old", v: 0}}]
+    );
+    const order: string[] = [];
+    mod.create.mockImplementation(async () => {
+      await new Promise(resolve => setTimeout(resolve, 5));
+      order.push("create");
+    });
+    mod.update.mockImplementation(async () => {
+      order.push("update");
+    });
+
+    await applyPlan(plan, {} as any);
+
+    expect(order).toEqual(["create", "update"]);
+  });
+
+  it("ignores references to itself and to resources outside the plan", async () => {
+    const {mod, plan} = await planOf([entry("a", {needs: ["a", "elsewhere"]})]);
+
+    const {errors} = await applyPlan(plan, {} as any);
+
+    expect(mod.create).toHaveBeenCalledTimes(1);
+    expect(errors).toEqual([]);
+  });
+
+  it("retries a failed resource once the others are in place", async () => {
+    const {mod, plan} = await planOf([entry("a", {needs: ["b"]}), entry("b", {needs: ["a"]})]);
+    const created = new Set<string>();
+    mod.create.mockImplementation(async (_http: any, local: LocalResource) => {
+      if (local.slug == "a" && !created.has("b") && !created.has("a-attempted")) {
+        created.add("a-attempted");
+        throw new Error("b does not exist");
+      }
+      created.add(local.slug);
+    });
+
+    const {errors} = await applyPlan(plan, {} as any);
+
+    expect(errors).toEqual([]);
+    expect([...created]).toEqual(expect.arrayContaining(["a", "b"]));
+  });
+
+  it("stops retrying when a pass makes no progress and reports what is left", async () => {
+    const {mod, plan} = await planOf([entry("a", {needs: ["b"]}), entry("b", {needs: ["a"]})]);
+    mod.create.mockRejectedValue(new Error("still missing"));
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+
+    const {errors} = await applyPlan(plan, {} as any);
+
+    expect(mod.create).toHaveBeenCalledTimes(4);
+    expect(errors).toHaveLength(2);
+    expect(errors[0]).toContain("still missing");
+    warn.mockRestore();
+  });
+
+  it("does not retry with abortOnError", async () => {
+    const {mod, plan} = await planOf([entry("a")]);
+    mod.create.mockRejectedValue(new Error("boom"));
+
+    await expect(applyPlan(plan, {} as any, {abortOnError: true})).rejects.toThrow("boom");
+
+    expect(mod.create).toHaveBeenCalledTimes(1);
   });
 });
 

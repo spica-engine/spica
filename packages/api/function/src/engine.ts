@@ -273,6 +273,13 @@ export class FunctionEngine implements OnModuleInit, OnModuleDestroy {
     );
   }
 
+  async restoreIndex(fn: Function, previous: string | null): Promise<void> {
+    if (previous === null) {
+      return this.preparationService.removeFile(fn, this.getIndexFilename(fn));
+    }
+    return this.update(fn, previous);
+  }
+
   readLockfile(fn: Function): Promise<Buffer | null> {
     return this.preparationService.readFileBuffer(fn, "package-lock.json");
   }

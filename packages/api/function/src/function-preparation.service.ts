@@ -76,6 +76,10 @@ export class FunctionPreparationService {
     }
   }
 
+  async removeFile(fn: Function, filename: string): Promise<void> {
+    await fs.promises.rm(path.join(this.getFunctionRoot(fn), filename), {force: true});
+  }
+
   async writeFileBuffer(fn: Function, filename: string, data: Buffer): Promise<void> {
     const filePath = path.join(this.getFunctionRoot(fn), filename);
     await fs.promises.mkdir(path.dirname(filePath), {recursive: true});

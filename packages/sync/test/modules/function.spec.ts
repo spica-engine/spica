@@ -878,3 +878,86 @@ describe("function dependency versions reported by the instance", () => {
     expect(http.delete).toHaveBeenCalledWith("function/fn1/dependencies/old");
   });
 });
+
+describe("functionModule.dependenciesOf", () => {
+  it("lists the functions imported as @spica-fn packages", () => {
+    const local = {
+      slug: "api",
+      data: {
+        schema: {name: "api"},
+        index: "",
+        dependencies: {"@spica-fn/notifications": "file:../notifications", axios: "^1.0.0"}
+      }
+    };
+
+    expect(functionModule.dependenciesOf!(local)).toEqual(["notifications"]);
+  });
+});
+
+describe("functionModule.create", () => {
+  const local = {
+    slug: "fn",
+    data: {
+      schema: {name: "fn", language: "typescript"},
+      index: "let a: number = 'x'",
+      dependencies: {}
+    }
+  };
+
+  it("resumes from the created function when a retry follows a failed index upload", async () => {
+    const http = {
+      get: jest.fn().mockResolvedValue([]),
+      put: jest.fn(),
+      post: jest.fn(async (url: string) => {
+        if (url == "function") return {id: "fn-id", name: "fn"};
+        if (http.post.mock.calls.filter(([u]) => u.endsWith("/index")).length == 1) {
+          throw Object.assign(new Error("boom"), {status: 500});
+        }
+      })
+    } as any;
+
+    await expect(functionModule.create(http, local)).rejects.toThrow("boom");
+    await functionModule.create(http, local);
+
+    const created = http.post.mock.calls.filter(([url]: [string]) => url == "function");
+    expect(created).toHaveLength(1);
+  });
+
+  it("reports the diagnostics of a rejected build with their position", async () => {
+    const diagnostics = [
+      {
+        code: 2322,
+        text: "Type 'string' is not assignable to type 'number'.",
+        start: {line: 1, column: 5}
+      }
+    ];
+    const http = {
+      get: jest.fn().mockResolvedValue([]),
+      put: jest.fn(),
+      post: jest.fn(async (url: string) => {
+        if (url == "function") return {id: "fn-id", name: "fn"};
+        throw Object.assign(new Error(JSON.stringify(diagnostics)), {status: 422});
+      })
+    } as any;
+
+    const error = await functionModule.create(http, local).catch(e => e);
+
+    expect(error.message).toBe(
+      "The build was rejected:\nindex.ts(1,5): TS2322: Type 'string' is not assignable to type 'number'."
+    );
+  });
+
+  it("keeps the original error when a 422 carries no diagnostics", async () => {
+    const http = {
+      get: jest.fn().mockResolvedValue([]),
+      post: jest.fn(async (url: string) => {
+        if (url == "function") return {id: "fn-id", name: "fn"};
+        throw Object.assign(new Error("invalid"), {status: 422});
+      })
+    } as any;
+
+    const error = await functionModule.create(http, local).catch(e => e);
+
+    expect(error.message).toBe("invalid");
+  });
+});

@@ -129,6 +129,13 @@ export interface ResourceModule<T = any> {
 
   missingValue?(local: T, remote: T | undefined): boolean;
 
+  /**
+   * References to other resources of this module that must exist before this one is written:
+   * their slug, or the key `extractLocalId` returns. References to resources outside the plan
+   * and to the resource itself are ignored.
+   */
+  dependenciesOf?(local: LocalResource<T>): string[];
+
   /** Read all local resources from the project directory (on disk unless a source is given) */
   readLocal(rootDir: string, source?: ResourceSource): Promise<LocalResource<T>[]>;
   /** Fetch all remote resources from the Spica API */

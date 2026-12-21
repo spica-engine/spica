@@ -172,6 +172,19 @@ Applying changes…
 | `--concurrency <n>`  | Parallel requests (default 5).                                        |
 | `--abort-on-error`   | Stop at the first failure.                                            |
 
+### Order of operations
+
+Inside a module, `apply` writes a resource after the ones it depends on: a bucket after the buckets its `relation` properties point to, and a function after the functions it imports as `@spica-fn/<name>`. A single run therefore works on an empty instance.
+
+An operation that still fails is retried until a pass makes no progress. Only the remaining errors are reported and `apply` exits with `1`. With `--abort-on-error` nothing is retried.
+
+TypeScript code that the server rejects fails the apply with each diagnostic and its position. The code isn't kept, so the next `apply` fails again until you fix it:
+
+```text
+✗ Creating Function: notifications: The build was rejected:
+index.ts(12,5): TS2322: Type 'string' is not assignable to type 'number'.
+```
+
 After you create new resources, run `spica fetch` once. The server fills in defaults (such as `acl`, `icon` and `indexes`) and ids, and fetching them keeps the next plan clean.
 
 ## Develop with live sync

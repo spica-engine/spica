@@ -253,3 +253,30 @@ describe("bucketModule.diffFields array order", () => {
     expect(changedLines).toEqual([]);
   });
 });
+
+describe("bucketModule.dependenciesOf", () => {
+  const dependencies = (properties: object) =>
+    bucketModule.dependenciesOf!({slug: "b", data: {title: "b", properties}});
+
+  it("lists the buckets that relation properties point to", () => {
+    expect(
+      dependencies({
+        project: {type: "relation", bucketId: "projects", relationType: "onetoone"},
+        title: {type: "string"}
+      })
+    ).toEqual(["projects"]);
+  });
+
+  it("finds relations nested in objects and array items", () => {
+    expect(
+      dependencies({
+        owner: {type: "object", properties: {user: {type: "relation", bucketId: "users"}}},
+        tags: {type: "array", items: {type: "relation", bucketId: "tags"}}
+      })
+    ).toEqual(["users", "tags"]);
+  });
+
+  it("returns nothing without properties", () => {
+    expect(bucketModule.dependenciesOf!({slug: "b", data: {title: "b"}})).toEqual([]);
+  });
+});
