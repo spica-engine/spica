@@ -210,5 +210,5 @@ const router = createBrowserRouter(
 );
 
 export default function AppRouter() {
-  return <RouterProvider router={router} future={{v7_startTransition: true}} />;
+  return <RouterProvider router={router} />;
 }

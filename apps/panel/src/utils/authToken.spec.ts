@@ -7,6 +7,7 @@ import {
   storeToken,
   TOKEN_STORAGE_KEY
 } from "./authToken";
+import {DEFAULT_KEY_FIELD as KEY} from "./recordKey";
 
 const base64url = (value: object) =>
   Buffer.from(JSON.stringify(value)).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
@@ -67,8 +68,8 @@ describe("authToken", () => {
   });
 
   it("decodes a JWT and tolerates garbage", () => {
-    expect(decodeToken(jwt({_id: "1", identifier: "spica"}))).toMatchObject({
-      _id: "1",
+    expect(decodeToken(jwt({[KEY]: "1", identifier: "spica"}))).toMatchObject({
+      [KEY]: "1",
       identifier: "spica"
     });
     expect(decodeToken("not-a-jwt")).toBeNull();

@@ -1,7 +1,7 @@
 import {describe, it, expect, beforeEach, jest} from "@jest/globals";
 
 const createTheme = jest.fn();
-jest.mock("@spica/ui-kit", () => ({createTheme: (...args: unknown[]) => createTheme(...args)}), {virtual: true});
+jest.unstable_mockModule("@spica/ui-kit", () => ({createTheme: (...args: unknown[]) => createTheme(...args)}));
 
 let systemDark = false;
 const store = new Map<string, string>();
@@ -16,8 +16,8 @@ const store = new Map<string, string>();
 };
 (globalThis as any).document = {documentElement: {style: {}}};
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const theme = require("./themePreference") as typeof import("./themePreference");
+// Jest runs the panel specs as ES modules: mock first, then import the module under test.
+const theme = await import("./themePreference");
 
 describe("theme preference", () => {
   beforeEach(() => {

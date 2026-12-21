@@ -1,13 +1,13 @@
 import {describe, it, expect} from "@jest/globals";
 import {nextOverviewSort, sortOverviewBuckets} from "./overviewSort";
 
-type Row = {_id: string; title: string};
+type Row = {id: string; title: string};
 const rows: Row[] = [
-  {_id: "a", title: "Bucket 10"},
-  {_id: "b", title: "bucket 2"},
-  {_id: "c", title: "Alpha"}
+  {id: "a", title: "Bucket 10"},
+  {id: "b", title: "bucket 2"},
+  {id: "c", title: "Alpha"}
 ];
-const id = (row: Row) => row._id;
+const id = (row: Row) => row.id;
 
 describe("sortOverviewBuckets", () => {
   it("keeps the original order without a sort", () => {

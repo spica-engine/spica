@@ -56,7 +56,7 @@ const EditBucket: FC<EditBucketProps> = ({ bucket, mode = 'edit', initialValue =
     const isDuplicateTitle = useMemo(
         () =>
             value.trim() !== (isCreateMode ? '' : bucket?.title?.trim()) &&
-            hasDuplicateTitle(value, buckets.map(b => ({ title: b.title, _id: idOf(b) })), ownId),
+            hasDuplicateTitle(value, buckets, ownId),
         [value, buckets, ownId, isCreateMode, bucket?.title]
     );
     

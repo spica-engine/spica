@@ -4,6 +4,7 @@ import RelationInput from "../relation-input/RelationInput";
 import type {TypeChangeEvent} from "@spica/ui-kit/dist/custom-hooks/useInputRepresenter";
 import FieldShell from "../field-shell/FieldShell";
 import styles from "./RelationFieldInput.module.scss";
+import {idOf} from "../../../utils/recordKey";
 
 type RelationValue = {value: string; label?: string};
 
@@ -45,7 +46,7 @@ const toLabeledValue = (item: unknown): RelationValue | null => {
   if (typeof item === "string") return item ? {value: item, label: item} : null;
   if (!item || typeof item !== "object") return null;
   const record = item as Record<string, unknown>;
-  const id = record.value ?? record._id ?? record.id;
+  const id = record.value ?? idOf(record);
   if (typeof id !== "string" || !id) return null;
   const label = [record.label, record.title, record.name].find(
     (candidate): candidate is string => typeof candidate === "string" && candidate.trim() !== ""

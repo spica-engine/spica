@@ -1,18 +1,18 @@
 import {describe, it, expect} from "@jest/globals";
 import {buildResourceListEntries, filterResourceListEntries} from "./resourceItemList";
 
-type Item = {_id: string; title: string};
+type Item = {id: string; title: string};
 
 const items: Item[] = [
-  {_id: "6b1dc4c9eee37c22c9d7012b", title: "Products"},
-  {_id: "6b1dbfd2eee37c22c9d6f849", title: "products"},
-  {_id: "6b1dbfd2eee37c22c9d6f850", title: "Orders"}
+  {id: "6b1dc4c9eee37c22c9d7012b", title: "Products"},
+  {id: "6b1dbfd2eee37c22c9d6f849", title: "products"},
+  {id: "6b1dbfd2eee37c22c9d6f850", title: "Orders"}
 ];
 
 const build = () =>
   buildResourceListEntries(
     items,
-    item => item._id,
+    item => item.id,
     item => item.title
   );
 

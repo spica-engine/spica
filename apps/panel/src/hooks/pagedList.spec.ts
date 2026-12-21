@@ -1,16 +1,17 @@
 import {describe, it, expect} from "@jest/globals";
 import {computeHasMore, mergePage} from "./pagedList";
+import {DEFAULT_KEY_FIELD as KEY} from "../utils/recordKey";
 
 describe("mergePage", () => {
   it("replaces items for the first page", () => {
-    expect(mergePage([{_id: "a"}], [{_id: "b"}], 0)).toEqual([{_id: "b"}]);
+    expect(mergePage([{[KEY]: "a"}], [{[KEY]: "b"}], 0)).toEqual([{[KEY]: "b"}]);
   });
 
   it("appends later pages without duplicates", () => {
-    expect(mergePage([{_id: "a"}, {_id: "b"}], [{_id: "b"}, {_id: "c"}], 2)).toEqual([
-      {_id: "a"},
-      {_id: "b"},
-      {_id: "c"}
+    expect(mergePage([{[KEY]: "a"}, {[KEY]: "b"}], [{[KEY]: "b"}, {[KEY]: "c"}], 2)).toEqual([
+      {[KEY]: "a"},
+      {[KEY]: "b"},
+      {[KEY]: "c"}
     ]);
   });
 });

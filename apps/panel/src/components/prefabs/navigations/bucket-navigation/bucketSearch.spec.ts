@@ -1,5 +1,6 @@
 import {describe, it, expect} from "@jest/globals";
 import {foldForSearch, hasDuplicateTitle, matchesBucketSearch, neighborAfterRemoval, sortBucketsForNavigation} from "./bucketSearch";
+import {DEFAULT_KEY_FIELD as KEY} from "../../../../utils/recordKey";
 
 describe("bucket navigation search", () => {
   it("should match Turkish dotted and dotless i regardless of case", () => {
@@ -27,7 +28,7 @@ describe("bucket navigation search", () => {
   });
 
   it("should detect duplicate titles ignoring case, spacing and the bucket itself", () => {
-    const buckets = [{_id: "1", title: "Products"}, {_id: "2", title: "Orders"}];
+    const buckets = [{[KEY]: "1", title: "Products"}, {[KEY]: "2", title: "Orders"}];
     expect(hasDuplicateTitle(" products ", buckets)).toBe(true);
     expect(hasDuplicateTitle("Products", buckets, "1")).toBe(false);
     expect(hasDuplicateTitle("Users", buckets)).toBe(false);
