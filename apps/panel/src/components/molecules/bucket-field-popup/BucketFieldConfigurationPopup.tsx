@@ -7,7 +7,7 @@ import {
   useCallback,
   type ReactNode
 } from "react";
-import {type IconName, Popover} from "oziko-ui-kit";
+import {type IconName, Popover} from "@spica/ui-kit";
 import {FieldKind} from "../../../domain/fields";
 import styles from "./BucketFieldPopup.module.scss";
 import BucketAddField from "../../organisms/bucket-add-field/BucketAddField";
@@ -144,6 +144,7 @@ const BucketFieldConfigurationPopup = ({
       content={
         isOpen && selectedType && (
           <BucketAddField
+            key={selectedType}
             onClose={handleClose}
             onSaveAndClose={onSaveAndClose}
             popupId={id}

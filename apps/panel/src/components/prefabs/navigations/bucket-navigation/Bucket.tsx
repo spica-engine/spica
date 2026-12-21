@@ -9,7 +9,7 @@ import {
   helperUtils,
   FlexElement,
   Button
-} from "oziko-ui-kit";
+} from "@spica/ui-kit";
 import styles from "../Navigation.module.scss";
 import bucketNavigationStyles from "./Bucket.module.scss";
 
@@ -34,6 +34,7 @@ import AddBucketPopup from "../../../molecules/add-bucket-popup/AddBucketPopup";
 import BucketNavigatorPopup from "../../../molecules/bucket-navigator-popup/BucketNavigatorPopup";
 import SortableNavigationItem, {shouldPreventHover} from "../SortableNavigationItem";
 import { idOf, type SystemRecord } from "../../../../utils/recordKey";
+import {matchesBucketSearch, sortBucketsForNavigation} from "./bucketSearch";
 
 const BUCKET_ITEM_TYPE = "BUCKET_NAVIGATION_ITEM";
 const CATEGORY_ITEM_TYPE = "BUCKET_NAVIGATION_CATEGORY";
@@ -230,7 +231,7 @@ const Bucket = () => {
   // reference on every render while the query is loading, which makes the
   // `sortedBuckets` memo (and its dependent effect that copies it into state)
   // fire every render — an infinite render loop.
-  const {data: buckets = EMPTY_BUCKETS} = useGetBucketsQuery();
+  const {data: buckets = EMPTY_BUCKETS, isLoading: bucketsLoading} = useGetBucketsQuery();
   const [orderedBuckets, setOrderedBuckets] = useState<BucketNavigationItemData[]>([]);
   const [openBucketId, setOpenBucketId] = useState<string | null>(null);
   const [updateBucketOrder] = useUpdateBucketOrderMutation();
@@ -244,20 +245,11 @@ const Bucket = () => {
       return [];
     }
 
-    return [...buckets].sort((a, b) => {
-      const orderA = typeof a.order === "number" ? a.order : Number.MAX_SAFE_INTEGER;
-      const orderB = typeof b.order === "number" ? b.order : Number.MAX_SAFE_INTEGER;
-
-      if (orderA !== orderB) {
-        return orderA - orderB;
-      }
-
-      return a.title.localeCompare(b.title);
-    });
+    return sortBucketsForNavigation(buckets);
   }, [buckets]);
 
   const activeBucketId = useMemo(() => {
-    const match = location.pathname.match(/^\/bucket\/(.+)/);
+    const match = location.pathname.match(/^\/bucket\/([^/]+)/);
     return match ? match[1] : null;
   }, [location.pathname]);
 
@@ -266,8 +258,7 @@ const Bucket = () => {
       return orderedBuckets;
     }
 
-    const q = searchQuery.toLowerCase();
-    return orderedBuckets.filter(b => b.title.toLowerCase().includes(q));
+    return orderedBuckets.filter(b => matchesBucketSearch(b.title, searchQuery));
   }, [orderedBuckets, searchQuery]);
 
   useEffect(() => {
@@ -445,6 +436,7 @@ const Bucket = () => {
         key={idOf(bucket) ?? index}
         id={idOf(bucket)!}
         title={bucket.title}
+        tooltip={`${bucket.title}\n${idOf(bucket)}`}
         index={index}
         groupKey={groupKey}
         dndType={BUCKET_ITEM_TYPE}
@@ -462,7 +454,7 @@ const Bucket = () => {
         renderSuffix={dragHandleRef => (
           <FlexElement gap={0}>
                <div ref={dragHandleRef}>
-              <Button
+              <Button aria-label={`Drag to reorder ${bucket.title}`}
                 variant="icon"
                 color="transparent"
                 className={bucketNavigationStyles.itemButton}
@@ -557,6 +549,11 @@ const Bucket = () => {
         </div>
       </div>
       <div className={bucketNavigationStyles.bucketsItemContainer}>
+        {!bucketsLoading && filteredBuckets.length === 0 && (
+          <Text size="small" className={bucketNavigationStyles.emptyState}>
+            {orderedBuckets.length === 0 ? "No buckets" : `No buckets match "${searchQuery.trim()}"`}
+          </Text>
+        )}
         {groupedCategoryItems}
         {filteredUngrouped.length > 0 && (
           <>

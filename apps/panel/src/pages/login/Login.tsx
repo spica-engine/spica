@@ -1,25 +1,21 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { useFormik } from "formik";
-import {
-  Button,
-  FlexElement,
-  Icon,
-  InputWithIcon,
-  type IconName,
-} from "oziko-ui-kit";
+import {Button, FlexElement, Icon, InputWithIcon, type IconName, OtpInput} from "@spica/ui-kit";
 import styles from "./Login.module.scss";
 import useAuthService from "../../hooks/useAuthService";
-import useLocalStorage from "../../hooks/useLocalStorage";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { selectIsAuthenticated } from "../../store/slices/authSlice";
+import { resolveReturnTo } from "../../utils/returnTo";
 import logo from "../../assets/images/logo.svg";
 import type { AuthFactorChallengeResponse } from "../../store/api";
-import OtpInput from "../../components/molecules/otp-input/OtpInput";
 import { idOf } from "../../utils/recordKey";
 
 const OTP_LENGTH = 6;
 
 const Login = () => {
-  const [token] = useLocalStorage("token", undefined);
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  const location = useLocation();
   const {
     fetchStrategies,
     strategies,
@@ -49,7 +45,7 @@ const Login = () => {
       return errors;
     },
     onSubmit: async values => {
-      const factorChallenge = await login(values.identifier, values.password);
+      const factorChallenge = await login(values.identifier, values.password).catch(() => null);
       if (factorChallenge) {
         setOtp("");
         setChallenge(factorChallenge);
@@ -121,18 +117,18 @@ const Login = () => {
     return () => { container.innerHTML = ""; };
   }, []);
 
-  if (token) {
-    return <Navigate to="/dashboard" replace />;
+  if (isAuthenticated) {
+    return <Navigate to={resolveReturnTo(location.state)} replace />;
   }
 
   const identifierError = formik.submitCount > 0 && formik.errors.identifier;
   const passwordError = formik.submitCount > 0 && formik.errors.password;
 
   return (
-    <div className={styles.container}>
+    <main className={styles.container}>
 
       {/* Background */}
-      <div className={styles.bg}>
+      <div className={styles.bg} aria-hidden="true">
         <div className={styles.bgLeft} />
         <div className={styles.bgRight} />
         <div className={styles.gridOverlay} />
@@ -155,7 +151,8 @@ const Login = () => {
 
           {/* Head */}
           <div className={styles.cardHead}>
-            <img src={logo} alt="Spica" width={90} height={90}/>
+            <img src={logo} alt="Spica" width={90} height={90} className={styles.cardLogo} />
+            <h1 className={styles.srOnly}>Sign in to Spica</h1>
           </div>
 
 
@@ -214,12 +211,13 @@ const Login = () => {
                   onChange={setOtp}
                   length={OTP_LENGTH}
                   disabled={verifyFactorLoading}
-                  hasError={!!verifyFactorError}
+                  invalid={!!verifyFactorError}
+                  autoFocus
                   onComplete={submitOtp}
                 />
 
                 <Button
-                  dimensionX="fill"
+                  fullWidth
                   type="submit"
                   loading={verifyFactorLoading}
                   disabled={otp.length < OTP_LENGTH || verifyFactorLoading}
@@ -257,7 +255,7 @@ const Login = () => {
                 inputProps={{
                   id: "identifier",
                   name: "identifier",
-                  placeholder: "Spica",
+                  placeholder: "Identifier",
                   autoComplete: "username",
                   value: formik.values.identifier,
                   onChange: (e) => formik.setFieldValue("identifier", e.target.value),
@@ -284,7 +282,9 @@ const Login = () => {
                       type="button"
                       className={styles.pwToggle}
                       onClick={() => setShowPassword(p => !p)}
-                      tabIndex={-1}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-pressed={showPassword}
+                      title={showPassword ? "Hide password" : "Show password"}
                     >
                       {showPassword ? (
                         <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
@@ -315,7 +315,7 @@ const Login = () => {
               {passwordError && <div className={styles.fieldError}>{passwordError}</div>}
 
             <Button
-              dimensionX="fill"
+              fullWidth
               type="submit"
               loading={loginLoading}
               disabled={
@@ -329,25 +329,11 @@ const Login = () => {
               Login
             </Button>
 
-            <div className={styles.formDivider}>
-              <span>or</span>
-            </div>
-
-            <Button
-              fullWidth
-              type="button"
-              color="default"
-              variant="outlined"
-              disabled={loginLoading}
-              onClick={() => {}}
-              style={{ height: 36 }}
-            >
-              <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
-              Login With Spica Account
-            </Button>
+            {strategies.length > 0 && (
+              <div className={styles.formDivider}>
+                <span>or</span>
+              </div>
+            )}
 
             {strategies?.map(strategy => (
               <Button
@@ -400,7 +386,7 @@ const Login = () => {
       </div>
 
 
-    </div>
+    </main>
   );
 };
 

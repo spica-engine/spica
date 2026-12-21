@@ -1,20 +1,21 @@
-.objectFieldInput {
+.body {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-5);
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  min-width: 0;
+}
+
+.child {
   width: 100%;
+  min-width: 0;
+}
 
-  .header {
-    color: var(--color-text-primary);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-5);
-    padding-left: var(--spacing-4);
-    border-left: var(--border-default);
-  }
+.childError {
+  display: block;
+  margin-top: 4px;
+  color: var(--color-danger);
+  font-size: var(--font-size-xs);
 }

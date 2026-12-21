@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
   TypeProperties,
   TypeRepresenterValue,
-} from "oziko-ui-kit/dist/custom-hooks/useInputRepresenter";
+} from "@spica/ui-kit/dist/custom-hooks/useInputRepresenter";
 import {
   useCreateApiKeyMutation,
   useUpdateApiKeyMutation,
@@ -42,8 +42,11 @@ export function useApiKeyDrawer({
   });
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
-  const { policyOptions, policyLabels, handleChange, inputValues, setAllPolicies } =
-    usePolicyFormBindings({ formValues, setFormValues, setFormErrors });
+  const { policyChoices, handleChange, setPolicies } = usePolicyFormBindings({
+    setFormValues,
+    setFormErrors,
+  });
+  const [saveError, setSaveError] = useState<string | null>(null);
   const isSaving = isCreating || isUpdating || isAddingPolicy || isRemovingPolicy;
 
   useEffect(() => {
@@ -66,6 +69,7 @@ export function useApiKeyDrawer({
         });
       }
       setFormErrors({});
+      setSaveError(null);
     }
   }, [isOpen, selectedApiKey]);
 
@@ -89,23 +93,19 @@ export function useApiKeyDrawer({
         type: "date",
         title: "Expires at (optional)",
       },
-      policies: {
-        type: "multiselect",
-        title: "Policies",
-        enum: policyLabels,
-      },
     }),
-    [policyLabels]
+    []
   );
 
   const handleSave = useCallback(async () => {
     const name = String(formValues.name ?? "").trim();
 
     if (!name) {
-      setFormErrors({ name: "Name is required" });
+      setFormErrors({ name: "Name is required." });
       return;
     }
 
+    setSaveError(null);
     try {
       const selectedPolicies = (formValues.policies as string[]) ?? [];
       const expiresAt = formValues.expires_at
@@ -153,9 +153,7 @@ export function useApiKeyDrawer({
 
       onClose();
     } catch (error: any) {
-      const message =
-        error?.data?.message || "Failed to save. Please try again.";
-      alert(message);
+      setSaveError(error?.data?.message || "Couldn't save. Please try again.");
     }
   }, [
     formValues,
@@ -173,12 +171,12 @@ export function useApiKeyDrawer({
     isEditMode,
     isSaving,
     formValues,
-    inputValues,
     formErrors,
+    saveError,
     properties,
-    policyOptions,
+    policyChoices,
     handleChange,
-    setAllPolicies,
+    setPolicies,
     handleSave,
   };
 }

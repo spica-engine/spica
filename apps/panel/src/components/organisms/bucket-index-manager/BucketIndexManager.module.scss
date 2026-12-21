@@ -6,6 +6,7 @@
   height: 100%;
   width: 100%;
   min-width: 0;
+  box-sizing: border-box;
   overflow: hidden;
 
   .header {
@@ -67,6 +68,7 @@
     gap: var(--spacing-6);
     min-width: 0;
     width: 100%;
+    box-sizing: border-box;
   }
 
   .section {
@@ -132,7 +134,7 @@
     padding: 3px 6px;
     border-radius: var(--radius-sm);
     background: var(--color-accent-subtle);
-    color: var(--color-accent);
+    color: var(--color-accent-text);
     white-space: nowrap;
   }
 
@@ -205,10 +207,6 @@
     min-width: 0;
   }
 
-  .pathInput {
-    min-width: 0;
-  }
-
   .kindSelect {
     height: 32px;
     min-width: 0;
@@ -271,14 +269,6 @@
     gap: var(--gap-md);
   }
 
-  .inlineField {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--gap-sm);
-    min-width: 0;
-  }
-
   .stackedField {
     display: flex;
     flex-direction: column;
@@ -292,19 +282,48 @@
     white-space: nowrap;
   }
 
-  .numberInput {
-    width: 140px;
+  .twoColumns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--gap-sm);
+    min-width: 0;
+  }
+
+  .nativeInput {
+    height: 32px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 0 var(--padding-sm);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md-sm);
+    background: var(--color-input-background);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-sm);
+
+    &::placeholder {
+      color: var(--color-text-muted);
+    }
+
+    &:focus {
+      outline: none;
+      border-color: var(--color-primary);
+    }
+  }
+
+  .weightInput {
+    width: 120px;
     flex-shrink: 0;
   }
 
-  .textInput {
-    width: 200px;
-    flex-shrink: 0;
-    min-width: 0;
+  .hint {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
   }
 
   .textarea {
     width: 100%;
+    box-sizing: border-box;
     min-width: 0;
     resize: vertical;
     padding: var(--padding-sm);
@@ -324,6 +343,7 @@
 
   .rawTextarea {
     width: 100%;
+    box-sizing: border-box;
     min-width: 0;
     resize: vertical;
     padding: var(--padding-sm);

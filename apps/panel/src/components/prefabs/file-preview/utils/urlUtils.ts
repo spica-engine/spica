@@ -4,7 +4,7 @@
  * email: rio.kenan@gmail.com
  */
 
-import type { TypeFile } from "oziko-ui-kit";
+import type { TypeFile } from "@spica/ui-kit";
 import { idOf } from "../../../../utils/recordKey";
 
 export function isLocalServerUrl(urlStr?: string): boolean {

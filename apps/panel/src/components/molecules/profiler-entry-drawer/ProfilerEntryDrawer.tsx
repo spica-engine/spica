@@ -1,5 +1,5 @@
 import React from "react";
-import {Drawer} from "oziko-ui-kit";
+import {Drawer} from "@spica/ui-kit";
 import type {ProfilerEntry} from "../../../store/api/userApi";
 import {idOf} from "../../../utils/recordKey";
 import styles from "./ProfilerEntryDrawer.module.scss";

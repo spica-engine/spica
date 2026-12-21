@@ -71,7 +71,7 @@
 }
 
 // Standard gutter for the non-converted cells whose inner wrapper padding is
-// zeroed by .bucketCell (they keep their always-open oziko inputs).
+// zeroed by .bucketCell (they keep their always-open ui-kit inputs).
 .gutterCell {
     width: 100%;
     padding: 0 var(--spacing-7);
@@ -234,6 +234,25 @@
     white-space: nowrap;
     cursor: pointer;
     color: var(--color-text-primary);
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.cellText {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.numberDisplay {
+    justify-content: flex-end;
+    font-variant-numeric: tabular-nums;
+}
+
+.monoText {
+    font-family: var(--font-mono);
+    font-size: var(--font-size-sm);
 }
 
 // Single relation value (id or primary) shown at rest by the relation cell.
@@ -248,7 +267,7 @@
 // signal it is navigable and distinguish it from the inline edit affordance.
 .relationLink {
     cursor: pointer;
-    color: var(--color-accent);
+    color: var(--color-accent-text);
 
     &:hover {
         text-decoration: underline;
@@ -287,11 +306,14 @@
 }
 
 .arrayBadge {
-    display: inline-flex;
-    align-items: center;
+    // inline-block (not inline-flex): text-overflow only applies to a block's own
+    // text, so a flex badge would clip its label without the ellipsis.
+    display: inline-block;
     max-width: 120px;
     padding: 0 var(--spacing-6);
     height: 18px;
+    line-height: 16px;
+    box-sizing: border-box;
     border-radius: var(--radius-sm);
     background: var(--color-surface-2);
     border: 1px solid var(--color-border);
@@ -300,7 +322,15 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    flex-shrink: 0;
+    // Badges shrink (with ellipsis) so the "+N" counter after them always stays
+    // inside a narrow column instead of being clipped along with the chips.
+    flex: 0 1 auto;
+    min-width: 28px;
+}
+
+// Later badges give up space first, so the first value stays readable.
+.arrayBadge + .arrayBadge {
+    flex-shrink: 6;
 }
 
 .arrayBadgeMore {
@@ -332,11 +362,48 @@
 // The relation picker needs more room than the default complex editor so its
 // `_id + primary` option rows read without clipping into empty white rows.
 .relationEditorPopover {
-    width: max-content;
+    width: min(560px, 90vw);
     min-width: 360px;
+    max-height: min(80vh, 640px);
 }
 
-// The oziko Popover container defaults to height:max-content, which shrinks the
+.relationSelection {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-5);
+    margin-bottom: var(--spacing-7);
+    min-height: 22px;
+    align-items: center;
+}
+
+.relationChip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-4);
+    max-width: 220px;
+    height: 22px;
+    padding: 0 var(--spacing-4) 0 var(--spacing-6);
+    border-radius: var(--radius-sm);
+    background: var(--color-accent-subtle);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-sm);
+}
+
+.relationChipRemove {
+    display: inline-flex;
+    align-items: center;
+    border: none;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+    color: var(--color-text-muted);
+
+    &:hover {
+        color: var(--color-danger);
+    }
+}
+
+// The ui-kit Popover container defaults to height:max-content, which shrinks the
 // trigger and leaves a vertical gap between the selection ring and the cell
 // borders. Force the trigger chain to fill the full cell so the ring is
 // full-height — identical to the non-popover String cell.
@@ -381,7 +448,7 @@
 }
 
 // Airtable-style expand affordance: a hover-revealed icon button that opens the
-// full entry drawer. The <tr> is rendered by oziko (global); the button class is
+// full entry drawer. The <tr> is rendered by ui-kit (global); the button class is
 // scoped, so reveal keys off the global row hover.
 .expandCell {
     width: 100%;
@@ -392,7 +459,7 @@
 }
 
 // Bare pencil icon — no border, background or box. Subtle at rest, fades to
-// full opacity when its row is hovered (the <tr> is oziko-global, so the reveal
+// full opacity when its row is hovered (the <tr> is ui-kit-global, so the reveal
 // keys off the global row hover).
 .expandButton {
     display: inline-flex;
@@ -413,4 +480,183 @@
 
 .expandButton:focus-visible {
     opacity: 1;
+}
+
+.editInputInvalid {
+    box-shadow: inset 0 0 0 2px var(--color-danger);
+    border-radius: var(--radius-sm);
+}
+
+.editorFooter {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-7);
+    margin-top: var(--spacing-7);
+    flex-wrap: wrap;
+}
+
+// When a cell editor's content is taller than the popover, Save/Cancel stay in view
+// instead of scrolling away with the content.
+.complexEditorPopover .editorFooter {
+    position: sticky;
+    bottom: calc(-1 * var(--spacing-8));
+    z-index: 1;
+    margin-bottom: calc(-1 * var(--spacing-8));
+    padding: var(--spacing-7) 0 var(--spacing-8);
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+}
+
+.editorHint {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+}
+
+.editorError {
+    color: var(--color-danger);
+    font-size: var(--font-size-sm);
+}
+
+.editorActions {
+    display: flex;
+    gap: var(--spacing-6);
+    margin-left: auto;
+}
+
+.textareaEditor {
+    width: min(480px, 90vw);
+    padding: var(--spacing-7);
+    box-sizing: border-box;
+
+    .textareaEdit {
+        min-height: 160px;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-sm);
+    }
+}
+
+.colorEditor {
+    min-height: 0;
+}
+
+.colorEditorRow {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-7);
+}
+
+.colorNativeInput {
+    width: 36px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: none;
+    cursor: pointer;
+}
+
+.colorHexInput {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    padding: 0 var(--spacing-7);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    background: var(--color-surface);
+    color: var(--color-text-primary);
+}
+
+// A color item inside an array chip: a small swatch before the hex code.
+.badgeSwatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 4px;
+    border-radius: 2px;
+    vertical-align: -1px;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+
+.colorSwatch {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+
+.locationEditor {
+    width: min(420px, 90vw);
+}
+
+.multiSelectEditor {
+    min-height: 0;
+}
+
+.multiSelectOptions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-4);
+}
+
+.multiSelectOption {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-6);
+    padding: var(--spacing-4) 0;
+    cursor: pointer;
+    font-size: var(--font-size-sm-plus);
+}
+
+.arrayCount {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    flex-shrink: 0;
+}
+
+.storageMissing {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-4);
+    color: var(--color-danger);
+    font-size: var(--font-size-sm);
+}
+
+.storageThumb {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    object-fit: cover;
+    border-radius: 3px;
+}
+
+.storageEditor {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-7);
+}
+
+.storageEditorName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--font-size-sm-plus);
+}
+
+.textButton {
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-text-primary);
+    border-radius: var(--radius-sm);
+    padding: var(--spacing-4) var(--spacing-7);
+    cursor: pointer;
+    font: inherit;
+    font-size: var(--font-size-sm);
+}
+
+.textButtonDanger {
+    color: var(--color-danger);
 }

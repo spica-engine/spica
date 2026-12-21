@@ -1,6 +1,7 @@
 import React, {memo, useState, useCallback, useEffect, useMemo} from "react";
 import styles from "../../molecules/bucket-action-bar/BucketActionBar.module.scss";
-import {Button, Icon, Popover} from "oziko-ui-kit";
+import wrapStyles from "../access-action-bar/AccessActionBar.module.scss";
+import {Button, Icon, Popover} from "@spica/ui-kit";
 import SearchBar from "../../atoms/search-bar/SearchBar";
 import debounce from "lodash/debounce";
 import FilterPanel from "../../prefabs/filter-panel/FilterPanel";
@@ -69,12 +70,13 @@ const IdentityActionBar = ({onSearch, onNewIdentity, onFilter}: IdentityActionBa
   }, [onFilter]);
 
   return (
-    <div className={styles.container}>
-      {/* LEFT: search */}
-      <div className={styles.toolbarLeft}>
+    <div className={`${styles.container} ${wrapStyles.container}`}>
+      <div className={`${styles.toolbarLeft} ${wrapStyles.left}`}>
         <SearchBar
-          className={styles.searchBar}
+          className={`${styles.searchBar} ${wrapStyles.search}`}
           inputProps={{
+            placeholder: "Search by identifier",
+            "aria-label": "Search by identifier",
             value: searchValue,
             onChange: handleSearchChange,
             onKeyDown: handleKeyDown,
@@ -110,8 +112,7 @@ const IdentityActionBar = ({onSearch, onNewIdentity, onFilter}: IdentityActionBa
         </Popover>
       </div>
 
-      {/* RIGHT: actions */}
-      <div className={styles.toolbarRight}>
+      <div className={`${styles.toolbarRight} ${wrapStyles.right}`}>
         <div className={styles.newEntryWrapper}>
           <Button onClick={onNewIdentity}>
             <Icon name="plus" />

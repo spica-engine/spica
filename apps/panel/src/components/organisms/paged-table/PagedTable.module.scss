@@ -1,0 +1,53 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.tableContainer {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+.stickyLastColumn {
+  :global(th:last-child),
+  :global(td:last-child) {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    background: var(--color-surface);
+    box-shadow: -1px 0 0 var(--color-border);
+  }
+
+  :global(th:last-child) {
+    z-index: 11;
+    background: var(--color-surface-2);
+  }
+}
+
+.statusBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-7);
+  padding: var(--spacing-6) var(--spacing-7);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  flex-shrink: 0;
+}
+
+.loadingMore {
+  color: var(--color-text-muted);
+}
+
+.loadMore {
+  margin-left: auto;
+}

@@ -4,7 +4,7 @@
  */
 
 import React, { memo } from "react";
-import { Button, FluidContainer, Icon, Text, type IconName } from "oziko-ui-kit";
+import { Button, FluidContainer, Icon, Text, type IconName } from "@spica/ui-kit";
 import type { AuthenticationStrategy } from "../../../store/api/authenticationStrategyApi";
 import styles from "./StrategyItem.module.scss";
 
@@ -35,7 +35,7 @@ const StrategyItem = memo(function StrategyItem({
       }}
       suffix={{
         children: (
-          <Button
+          <Button aria-label={`Delete ${strategy.title || strategy.name}`}
             variant="icon"
             color="danger"
             onClick={e => onDelete(e, strategy)}

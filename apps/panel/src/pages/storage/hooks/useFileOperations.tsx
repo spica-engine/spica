@@ -1,4 +1,4 @@
-import type {TypeFile} from "oziko-ui-kit";
+import type {TypeFile} from "@spica/ui-kit";
 import type {TypeDirectories, DirectoryItem} from "src/types/storage";
 import {ROOT_PATH} from "../constants";
 import {useStorageConverter} from "./useStorageConverter";

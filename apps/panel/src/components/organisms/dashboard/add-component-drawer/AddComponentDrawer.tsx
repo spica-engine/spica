@@ -1,10 +1,11 @@
 import React, {useState, useCallback, useMemo, useEffect} from "react";
-import {Button, Drawer, FlexElement, Icon, Input, Select, Text, Chart} from "oziko-ui-kit";
+import {Button, Drawer, FlexElement, Icon, Input, Select, Text, Chart} from "@spica/ui-kit";
 import styles from "./AddComponentDrawer.module.scss";
 import type {DashboardComponent, DashboardComponentType} from "../../../../store/api/dashboardApi";
 import {DashboardRatio, CHART_TYPES, isChartType} from "../../../../store/api/dashboardApi";
 import {dashboardExamples} from "../../../../pages/dashboard/utils/exampleData";
 import type {ChartType} from "chart.js";
+import {componentUrlError, normalizeChartData} from "../utils/transformComponentData";
 
 type AddComponentDrawerProps = {
   isOpen: boolean;
@@ -49,6 +50,9 @@ const AddComponentDrawer = ({
   const [url, setUrl] = useState(component?.url ?? "");
   const [type, setType] = useState<DashboardComponentType>(component?.type ?? "line");
   const [ratio, setRatio] = useState<DashboardRatio>(component?.ratio ?? DashboardRatio.TwoByTwo);
+  const [submitted, setSubmitted] = useState(false);
+  const urlError = componentUrlError(url);
+  const nameError = name.trim() ? null : "Name is required";
 
   // Reset form when component changes or drawer opens
   useEffect(() => {
@@ -57,10 +61,18 @@ const AddComponentDrawer = ({
       setUrl(component?.url ?? "");
       setType(component?.type ?? "line");
       setRatio(component?.ratio ?? DashboardRatio.TwoByTwo);
+      setSubmitted(false);
     }
   }, [isOpen, component]);
 
-  const exampleJson = useMemo(() => dashboardExamples[type] ?? "{}", [type]);
+  const exampleJson = useMemo(() => {
+    const raw = dashboardExamples[type] ?? "{}";
+    try {
+      return JSON.stringify(JSON.parse(raw), null, 2);
+    } catch {
+      return raw;
+    }
+  }, [type]);
 
   const previewData = useMemo(() => {
     try {
@@ -71,20 +83,16 @@ const AddComponentDrawer = ({
   }, [exampleJson]);
 
   const handleSave = useCallback(() => {
-    onSave({name, url, type, ratio});
-  }, [name, url, type, ratio, onSave]);
+    setSubmitted(true);
+    if (urlError || nameError) return;
+    onSave({name: name.trim(), url: url.trim(), type, ratio});
+  }, [name, url, type, ratio, onSave, urlError, nameError]);
 
   const handleDelete = useCallback(() => {
     onDelete?.();
   }, [onDelete]);
 
-  const chartData = useMemo(() => {
-    if (!previewData) return null;
-    return {
-      labels: previewData.labels ?? [],
-      datasets: previewData.datasets ?? []
-    };
-  }, [previewData]);
+  const chartData = useMemo(() => (previewData ? normalizeChartData(previewData) : null), [previewData]);
 
   const showChartPreview = isChartType(type) && chartData;
 
@@ -103,45 +111,65 @@ const AddComponentDrawer = ({
         alignment="leftTop"
         className={styles.drawerContent}
       >
-        <Text className={styles.drawerTitle}>
-          {component ? "Edit Component" : "Add Component"}
-        </Text>
+        <FlexElement dimensionX="fill" alignment="leftCenter" className={styles.titleRow}>
+          <Text className={styles.drawerTitle}>{component ? "Edit Component" : "Add Component"}</Text>
+          <button type="button" className={styles.closeButton} onClick={onClose} aria-label="Close">
+            <Icon name="close" size="sm" />
+          </button>
+        </FlexElement>
 
-        <FlexElement direction="vertical" dimensionX="fill" gap={14} className={styles.form}>
+        <FlexElement direction="vertical" dimensionX="fill" alignment="leftTop" gap={14} className={styles.form}>
           {/* Name field */}
-          <FlexElement direction="vertical" dimensionX="fill" gap={4}>
+          <FlexElement direction="vertical" dimensionX="fill" alignment="leftTop" gap={4}>
             <Text size="small" className={styles.fieldLabel}>
               Name
             </Text>
             <FlexElement gap={5} dimensionX="fill" className={styles.inputContainer}>
               <Icon name="formatQuoteClose" size="md" />
               <Input
-                placeholder="Name"
+                placeholder="e.g. Orders per day"
+                aria-label="Name"
                 value={name}
                 onChange={e => setName(e.target.value)}
                 className={styles.input}
               />
             </FlexElement>
+            {submitted && nameError && (
+              <Text size="small" className={styles.fieldError}>
+                {nameError}
+              </Text>
+            )}
           </FlexElement>
 
           {/* URL / data source name field */}
-          <FlexElement direction="vertical" dimensionX="fill" gap={4}>
+          <FlexElement direction="vertical" dimensionX="fill" alignment="leftTop" gap={4}>
             <Text size="small" className={styles.fieldLabel}>
               URL
             </Text>
             <FlexElement gap={5} dimensionX="fill" className={styles.inputContainer}>
               <Icon name="formatQuoteClose" size="md" />
               <Input
-                placeholder="Name"
+                placeholder="https://… or /fn-execute/stats"
+                aria-label="URL"
+                aria-invalid={Boolean((submitted || url) && urlError)}
                 value={url}
                 onChange={e => setUrl(e.target.value)}
                 className={styles.input}
               />
             </FlexElement>
+            {(submitted || url.trim()) && urlError ? (
+              <Text size="small" className={styles.fieldError}>
+                {urlError}
+              </Text>
+            ) : (
+              <Text size="small" className={styles.fieldHint}>
+                The URL must return JSON in the shape shown in the example below.
+              </Text>
+            )}
           </FlexElement>
 
           {/* Type dropdown */}
-          <FlexElement direction="vertical" dimensionX="fill" gap={4}>
+          <FlexElement direction="vertical" dimensionX="fill" alignment="leftTop" gap={4}>
             <Text size="small" className={styles.fieldLabel}>
               Type
             </Text>
@@ -154,7 +182,7 @@ const AddComponentDrawer = ({
           </FlexElement>
 
           {/* Aspect Ratio dropdown */}
-          <FlexElement direction="vertical" dimensionX="fill" gap={4}>
+          <FlexElement direction="vertical" dimensionX="fill" alignment="leftTop" gap={4}>
             <Text size="small" className={styles.fieldLabel}>
               Aspect Ratio
             </Text>
@@ -194,6 +222,10 @@ const AddComponentDrawer = ({
           gap={10}
           className={styles.footer}
         >
+          <Button variant="text" onClick={onClose}>
+            <Icon name="close" size="sm" />
+            <Text>Cancel</Text>
+          </Button>
           <Button onClick={handleSave}>
             <Icon name="save" size="sm" />
             <Text className={styles.saveButtonText}>Save</Text>

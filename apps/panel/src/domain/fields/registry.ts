@@ -6,7 +6,8 @@
  */
 
 import type {BucketType, Property} from "src/store/api/bucketApi";
-import {BASE_FORM_DEFAULTS, DEFAULT_COORDINATES, freezeFormDefaults} from "./defaults";
+import {BASE_FORM_DEFAULTS, freezeFormDefaults} from "./defaults";
+import {toGeoPoint} from "./location";
 import {buildAclExpression} from "./field-acl";
 import {applyPresetLogic} from "./presets";
 import {
@@ -39,7 +40,7 @@ import {
 import type {
   TypeInputTypeMap,
   TypeProperties
-} from "oziko-ui-kit/dist/custom-hooks/useInputRepresenter";
+} from "@spica/ui-kit/dist/custom-hooks/useInputRepresenter";
 
 import {
   BaseFields,
@@ -50,6 +51,7 @@ import {
   OnlyRequiredConfig,
   PresetPanel,
   PrimaryAndIndexConfig,
+  SelectPresetPanel,
   RelationFieldConfig,
   SpecializedInputs,
   TranslatableConfig,
@@ -71,7 +73,7 @@ export function isFieldKind(value: string): value is FieldKind {
 }
 
 function buildBaseProperty(values: FieldFormState): Property {
-  const {fieldValues, configurationValues, securityValues, type, innerFields} = values;
+  const {fieldValues, configurationValues, securityValues, type} = values;
   return {
     type,
     title: fieldValues.title,
@@ -79,40 +81,57 @@ function buildBaseProperty(values: FieldFormState): Property {
     acl: buildAclExpression(securityValues),
     options: {
       translate: configurationValues.translate || undefined
-    },
-    required:
-      innerFields && innerFields.length > 0
-        ? innerFields
-            .filter(i => i.configurationValues.requiredField)
-            ?.map?.(i => i.fieldValues.title)
-        : undefined
+    }
   } as Property;
+}
+
+export function requiredInnerFieldNames(innerFields?: FieldFormState["innerFields"]): string[] | undefined {
+  const names = (innerFields ?? [])
+    .filter(inner => inner.configurationValues?.requiredField)
+    .map(inner => inner.fieldValues.title);
+  return names.length ? names : undefined;
+}
+
+export function buildInnerProperties(
+  innerFields?: FieldFormState["innerFields"]
+): Record<string, Property> | undefined {
+  if (!Array.isArray(innerFields)) return undefined;
+  return innerFields.reduce<Record<string, Property>>((acc, inner) => {
+    const innerDef = FIELD_REGISTRY[inner.type as FieldKind];
+    if (!innerDef?.buildCreationFormApiProperty) {
+      throw new Error(`Cannot build property for field type ${inner?.type}`);
+    }
+    acc[inner.fieldValues.title] = innerDef.buildCreationFormApiProperty(inner);
+    return acc;
+  }, {});
+}
+
+export function withoutUndefined<T extends Record<string, any>>(value: T): T {
+  return Object.fromEntries(
+    Object.entries(value).filter(([, v]) => v !== undefined)
+  ) as T;
+}
+
+function bucketOptions(buckets?: BucketType[]) {
+  const titleCounts = new Map<string, number>();
+  for (const bucket of buckets ?? []) {
+    titleCounts.set(bucket.title, (titleCounts.get(bucket.title) ?? 0) + 1);
+  }
+  return (buckets ?? []).map(bucket => {
+    const id = idOf(bucket)!;
+    const isDuplicate = (titleCounts.get(bucket.title) ?? 0) > 1;
+    return {label: isDuplicate ? `${bucket.title} (${id})` : bucket.title, value: id};
+  });
+}
+
+export function isRichTextEmpty(value: unknown): boolean {
+  if (typeof value !== "string") return true;
+  if (/<(img|video|iframe|hr)\b/i.test(value)) return false;
+  return value.replace(/<[^>]*>/g, "").replace(/&nbsp;|\u00a0/g, "").trim() === "";
 }
 
 function isValidDate(dateObject: Date) {
   return dateObject instanceof Date && !isNaN(dateObject.getTime());
-}
-
-type TypeLocation =
-  | {lat: number; lng: number}
-  | {
-      type: "Point";
-      coordinates: [number, number];
-    };
-
-function getLocationType(value: any): "geojson" | "latlng" | "unknown" | "none" {
-  if (value === null || value === undefined) return "none";
-  if (
-    value?.type === "Point" &&
-    Array.isArray(value?.coordinates) &&
-    value.coordinates.length === 2
-  ) {
-    return "geojson";
-  }
-  if (typeof value?.lat === "number" && typeof value?.lng === "number") {
-    return "latlng";
-  }
-  return "unknown";
 }
 
 const STRING_DEFINITION: FieldDefinition = {
@@ -140,8 +159,7 @@ const STRING_DEFINITION: FieldDefinition = {
     ({
       ...property,
       type: FieldKind.String,
-      id: crypto.randomUUID(),
-      description: undefined
+      id: crypto.randomUUID()
     }) as TypeProperty,
   applyPresetLogic: (form, oldValues) => applyPresetLogic(FieldKind.String, form, oldValues),
   buildCreationFormApiProperty: form => {
@@ -204,8 +222,7 @@ const NUMBER_DEFINITION: FieldDefinition = {
     ({
       ...property,
       type: FieldKind.Number as keyof TypeInputTypeMap,
-      id: crypto.randomUUID(),
-      description: undefined
+      id: crypto.randomUUID()
     }) as TypeProperty,
   buildCreationFormApiProperty: form => {
     const base = buildBaseProperty(form);
@@ -243,9 +260,9 @@ const BOOLEAN_DEFINITION: FieldDefinition = {
     defaultValue: false,
     type: FieldKind.Boolean
   }),
-  getDefaultValue: property => property.default || false,
-  getDisplayValue: value => value,
-  getSaveReadyValue: value => value,
+  getDefaultValue: property => (typeof property.default === "boolean" ? property.default : false),
+  getDisplayValue: value => value === true,
+  getSaveReadyValue: value => (typeof value === "boolean" ? value : undefined),
   validateCreationForm: form => runYupValidation(BOOLEAN_FIELD_CREATION_FORM_SCHEMA, form),
   validateValue: (value, properties, required) =>
     validateFieldValue(value, FieldKind.Boolean, properties, required),
@@ -258,15 +275,13 @@ const BOOLEAN_DEFINITION: FieldDefinition = {
     ({
       ...property,
       type: FieldKind.Boolean as keyof TypeInputTypeMap,
-      id: crypto.randomUUID(),
-      description: undefined
+      id: crypto.randomUUID()
     }) as TypeProperty,
   buildCreationFormApiProperty: form => {
     const base = buildBaseProperty(form);
-    const def = form.defaultValue;
     return {
       ...base,
-      default: def
+      default: form.defaultValue === true
     };
   },
   capabilities: {hasDefaultValue: true, primaryEligible: true, indexable: true}
@@ -281,13 +296,9 @@ const DATE_DEFINITION: FieldDefinition = {
     defaultValue: undefined,
     type: FieldKind.Date
   }),
-  getDefaultValue: property => {
-    if (property.default === ":created_at" || property.default === ":updated_at") {
-      return new Date();
-    }
-    return property.default || "";
-  },
+  getDefaultValue: () => null,
   getDisplayValue: value => {
+    if (value === null || value === undefined || value === "") return null;
     const date = new Date(value);
     return isValidDate(date) ? date : null;
   },
@@ -308,8 +319,7 @@ const DATE_DEFINITION: FieldDefinition = {
     ({
       ...property,
       type: FieldKind.Date,
-      id: crypto.randomUUID(),
-      description: undefined
+      id: crypto.randomUUID()
     }) as TypeProperty,
   buildCreationFormApiProperty: form => {
     const base = buildBaseProperty(form);
@@ -345,8 +355,7 @@ const TEXTAREA_DEFINITION: FieldDefinition = {
     ({
       ...property,
       type: FieldKind.Textarea,
-      id: crypto.randomUUID(),
-      description: undefined
+      id: crypto.randomUUID()
     }) as TypeProperty,
   buildCreationFormApiProperty: buildBaseProperty,
   capabilities: {translatable: true, indexable: true}
@@ -361,80 +370,82 @@ const MULTISELECT_DEFINITION: FieldDefinition = {
       ...BASE_FORM_DEFAULTS.fieldValues,
       chip: []
     },
+    presetValues: {...BASE_FORM_DEFAULTS.presetValues, makeEnumerated: true},
     configurationValues: Object.fromEntries(Object.keys(MinimalConfig).map(key => [key, false])),
     multipleSelectionTab: {
-      multipleSelectionType: "",
+      multiple: false,
+      multipleSelectionType: "string",
       maxItems: undefined
     },
     type: FieldKind.Multiselect
   }),
-  getDefaultValue: property => property.default || "",
-  getDisplayValue: value => value || "",
-  getSaveReadyValue: value => value || [],
+  getDefaultValue: property => (Array.isArray(property.default) ? property.default : []),
+  getDisplayValue: value => (Array.isArray(value) ? value : []),
+  getSaveReadyValue: value => (Array.isArray(value) ? value : []),
   validateCreationForm: form => runYupValidation(MULTISELECT_FIELD_CREATION_FORM_SCHEMA, form),
   validateValue: (value, properties, required) =>
     validateFieldValue(value, FieldKind.Multiselect, properties, required),
   buildCreationFormProperties: () => ({
     fieldValues: BaseFields,
     configurationValues: MinimalConfig,
-    presetValues: PresetPanel,
+    presetValues: SelectPresetPanel,
     multipleSelectionTab: {
+      multiple: SpecializedInputs.multipleSelection,
       multipleSelectionType: SpecializedInputs.multipleSelectionType,
-      maxItems: ValidationInputs.maxItems
+      maxItems: {...ValidationInputs.maxItems, renderCondition: {field: "multiple", equals: true}}
     }
   }),
   buildValueProperty: property =>
     ({
       ...property,
       type: FieldKind.Multiselect,
-      id: crypto.randomUUID(),
-      description: undefined
+      id: crypto.randomUUID()
     }) as TypeProperty,
   buildCreationFormApiProperty: form => {
     const base = buildBaseProperty(form);
     const fv = form.fieldValues;
     const pv = form.presetValues;
-    const multipleSelectionTab = form.multipleSelectionTab;
-    // Enum values live in presetValues.enumeratedValues (the chip input in the Presets tab).
-    // fieldValues.chip is checked as a backward-compat fallback.
-    const enumValues =
+    const tab = form.multipleSelectionTab ?? {};
+    const itemType = tab.multipleSelectionType === "number" ? "number" : "string";
+    const rawValues: (string | number)[] =
       Array.isArray(pv?.enumeratedValues) && pv.enumeratedValues.length
         ? pv.enumeratedValues
-        : Array.isArray(fv.chip) && fv.chip.length
+        : Array.isArray(fv.chip)
           ? fv.chip
-          : undefined;
-    return {
+          : [];
+    const enumValues =
+      itemType === "number"
+        ? rawValues.map(v => Number(v)).filter(v => !Number.isNaN(v))
+        : rawValues.map(v => String(v));
+    const options = enumValues.length ? enumValues : undefined;
+
+    if (!tab.multiple) {
+      return withoutUndefined({...base, type: itemType, enum: options} as Property);
+    }
+    return withoutUndefined({
       ...base,
-      items: {
-        type: multipleSelectionTab?.multipleSelectionType || "string",
-        enum: enumValues
-      },
-      maxItems: multipleSelectionTab?.maxItems
-    };
+      items: {type: itemType, enum: options},
+      maxItems: typeof tab.maxItems === "number" ? tab.maxItems : undefined
+    } as Property);
   },
   applyPresetLogic: (form, oldValues) => applyPresetLogic(FieldKind.String, form, oldValues),
   applySelectionTypeLogic: (form, properties) => {
-    const newSelectionType = form.multipleSelectionTab?.multipleSelectionType;
+    const isNumber = form.multipleSelectionTab?.multipleSelectionType === "number";
+    const coerce = (values: unknown) =>
+      Array.isArray(values)
+        ? isNumber
+          ? values.map(v => Number(v)).filter(v => !Number.isNaN(v))
+          : values.map(v => String(v))
+        : [];
     const updatedForm = {
       ...form,
-      fieldValues: {
-        ...form.fieldValues,
-        chip:
-          newSelectionType === "string"
-            ? (form.fieldValues.chip ?? []).map((v: string | number) => String(v))
-            : (form.fieldValues.chip ?? [])
-                .map((v: string | number) => Number(v))
-                .filter((v: number) => !isNaN(v))
+      fieldValues: {...form.fieldValues, chip: coerce(form.fieldValues.chip)},
+      presetValues: {
+        ...form.presetValues,
+        enumeratedValues: coerce(form.presetValues?.enumeratedValues)
       }
     };
-    const updatedFieldProperties = {
-      ...properties,
-      chip: {
-        ...SpecializedInputs.chip,
-        valueType: newSelectionType
-      }
-    };
-    return {updatedForm, updatedFieldProperties};
+    return {updatedForm, updatedFieldProperties: properties};
   },
   capabilities: {enumerable: true, indexable: true}
 };
@@ -485,12 +496,12 @@ const RELATION_DEFINITION: FieldDefinition = {
 
     if (isOneToMany) {
       const list = Array.isArray(value) ? value : [value];
-      return list.map(i => ({value: getValue(i), label: getLabel(i)}));
+      return list.map(i => ({value: getValue(i), label: getLabel(i) || getValue(i)}));
     }
 
     return {
       value: getValue(value),
-      label: getLabel(value)
+      label: getLabel(value) || getValue(value)
     };
   },
   getSaveReadyValue: (value, property) => {
@@ -512,8 +523,7 @@ const RELATION_DEFINITION: FieldDefinition = {
       type: FieldKind.Relation,
       className: styles.relationInput,
       ...relationProps,
-      id: crypto.randomUUID(),
-      description: undefined
+      id: crypto.randomUUID()
     }) as TypeProperty,
   buildCreationFormProperties: (_, buckets?: BucketType[]) =>
     ({
@@ -521,7 +531,7 @@ const RELATION_DEFINITION: FieldDefinition = {
         ...BaseFields,
         bucket: {
           ...SpecializedInputs.bucket,
-          enum: buckets?.map(b => ({label: b.title, value: idOf(b)!})) || []
+          enum: bucketOptions(buckets)
         },
         relationType: SpecializedInputs.relationType
       },
@@ -550,22 +560,9 @@ const LOCATION_DEFINITION: FieldDefinition = {
     ),
     type: FieldKind.Location
   }),
-  getDefaultValue: property => property.default || DEFAULT_COORDINATES,
-  getDisplayValue: value => {
-    const locationType = getLocationType(value);
-    const normalizedLocationByType = {
-      geojson: value,
-      latlng: {type: "Point", coordinates: [value?.lat, value?.lng]},
-      none: null,
-      unknown: DEFAULT_COORDINATES
-    };
-    return normalizedLocationByType[locationType];
-  },
-  getSaveReadyValue: value => {
-    const displayValue = LOCATION_DEFINITION.getDisplayValue(value);
-    if (displayValue === null) return null;
-    return {lat: displayValue.coordinates[0], lng: displayValue.coordinates[1]};
-  },
+  getDefaultValue: property => toGeoPoint(property.default),
+  getDisplayValue: value => toGeoPoint(value) ?? null,
+  getSaveReadyValue: value => toGeoPoint(value),
   validateCreationForm: form => runYupValidation(LOCATION_FIELD_CREATION_FORM_SCHEMA, form),
   validateValue: (value, properties, required) =>
     validateFieldValue(value, FieldKind.Location, properties, required),
@@ -577,8 +574,7 @@ const LOCATION_DEFINITION: FieldDefinition = {
     ({
       ...property,
       type: FieldKind.Location,
-      id: crypto.randomUUID(),
-      description: undefined
+      id: crypto.randomUUID()
     }) as TypeProperty,
   buildCreationFormApiProperty: buildBaseProperty,
   capabilities: {indexable: true}
@@ -592,7 +588,21 @@ function formatArrayFieldValues(
   if (!Array.isArray(value)) return [];
   const type = property?.items?.type || "string";
   const field = FIELD_REGISTRY[type as FieldKind];
-  return value.map(item => field?.[method]?.(item, property?.items) || item);
+  return value.map(item => (field ? field[method](item, property?.items) : item));
+}
+
+function mapObjectChildren(
+  value: any,
+  property: any,
+  method: "getDisplayValue" | "getSaveReadyValue"
+): Record<string, any> {
+  const result: Record<string, any> = {};
+  const children = (property?.properties ?? {}) as Record<string, Property>;
+  for (const [key, child] of Object.entries(children)) {
+    const field = FIELD_REGISTRY[child?.type as FieldKind];
+    result[key] = field ? field[method](value?.[key], child) : value?.[key];
+  }
+  return result;
 }
 
 const ARRAY_DEFINITION: FieldDefinition = {
@@ -718,7 +728,6 @@ const ARRAY_DEFINITION: FieldDefinition = {
               }
             : property.items,
       id: crypto.randomUUID(),
-      description: undefined,
       className: styles.arrayInput,
     }) as TypeProperty,
   buildCreationFormApiProperty: form => {
@@ -733,10 +742,12 @@ const ARRAY_DEFINITION: FieldDefinition = {
       default: definedDefault(form.defaultValue)
     };
 
-    if (pv.enumeratedValues?.length) item.enum = pv.enumeratedValues;
-    if (pv.regularExpression?.length) item.pattern = pv.regularExpression;
-    if (fv.maxNumber != null) item.maximum = fv.maxNumber;
-    if (fv.minNumber != null) item.minimum = fv.minNumber;
+    const isStringItem = fv.arrayType === "string";
+    const isNumberItem = fv.arrayType === "number";
+    if ((isStringItem || isNumberItem) && pv.enumeratedValues?.length) item.enum = pv.enumeratedValues;
+    if (isStringItem && pv.regularExpression?.length) item.pattern = pv.regularExpression;
+    if (isNumberItem && fv.maxNumber != null) item.maximum = fv.maxNumber;
+    if (isNumberItem && fv.minNumber != null) item.minimum = fv.minNumber;
 
     if (fv.arrayType === "multiselect") {
       item.items = {
@@ -746,26 +757,19 @@ const ARRAY_DEFINITION: FieldDefinition = {
       item.maxItems = fv.maxItems;
     }
 
-    if (fv.arrayType === "object" && Array.isArray(form.innerFields)) {
-        item.properties = form.innerFields.reduce<Record<string, Property>>((acc, inner) => {
-        const innerDef = FIELD_REGISTRY[inner.type as FieldKind];
-        if (innerDef?.buildCreationFormApiProperty) {
-          const builtProperty = innerDef.buildCreationFormApiProperty(inner);   
-          acc[inner.fieldValues.title] = builtProperty;
-        } else {
-          throw new Error(`Cannot build property for field type ${inner?.type}`);
-        }
-        return acc;
-      }, {});
+    if (fv.arrayType === "object") {
+      item.properties = buildInnerProperties(form.innerFields) ?? {};
+      const requiredItems = requiredInnerFieldNames(form.innerFields);
+      if (requiredItems) item.required = requiredItems;
     }
 
-    return {
+    return withoutUndefined({
       ...base,
       maxItems: fv.arrayType === "multiselect" ? undefined : (fv.maxItems ?? undefined),
       minItems: fv.minItems ?? undefined,
-      uniqueItems: fv.uniqueItems ?? undefined,
-      items: item
-    };
+      uniqueItems: fv.uniqueItems || undefined,
+      items: withoutUndefined(item)
+    });
   },
   requiresInnerFields: form => form.fieldValues?.arrayType === "object",
   applyPresetLogic: (form, oldValues) =>
@@ -786,51 +790,8 @@ const OBJECT_DEFINITION: FieldDefinition = {
     type: FieldKind.Object
   }),
   getDefaultValue: property => property.default || {},
-  getDisplayValue: (value, properties) => {
-    const result: Record<string, any> = {};
-    const propertyArray = Object.values(properties?.properties || properties || {}) as Property[];
-    propertyArray.forEach(property => {
-      if (property.type === FieldKind.Object) {
-        const nestedValue = value?.[property.title];
-        result[property.title] = OBJECT_DEFINITION.getDisplayValue(
-          nestedValue,
-          property.properties as Property
-        );
-      } else if (property.type === FieldKind.Location) {
-        const formattedValue = LOCATION_DEFINITION.getDisplayValue(
-          value?.[property.title],
-          property
-        );
-        result[property.title] = formattedValue ?? DEFAULT_COORDINATES;
-      } else if (property.type === FieldKind.Number) {
-        const formattedValue = NUMBER_DEFINITION.getDisplayValue(value?.[property.title], property);
-        result[property.title] = formattedValue ?? "";
-      } else {
-        const field = FIELD_REGISTRY?.[property.type as FieldKind];
-        const fn = field?.getDisplayValue as ((v: any, p: Property) => any) | undefined;
-        result[property.title] = fn?.(value?.[property.title], property);
-      }
-    });
-    return result;
-  },
-  getSaveReadyValue: (value, properties) => {
-    const result: Record<string, any> = {};
-    const propertyArray = Object.values(properties?.properties || properties || {}) as Property[];
-    propertyArray.forEach(property => {
-      if (property.type === FieldKind.Object) {
-        const nestedValue = value?.[property.title];
-        result[property.title] = OBJECT_DEFINITION.getSaveReadyValue(
-          nestedValue,
-          property.properties as Property
-        );
-      } else {
-        const field = FIELD_REGISTRY?.[property.type as FieldKind];
-        const fn = field?.getSaveReadyValue as ((v: any, p: Property) => any) | undefined;
-        result[property.title] = fn?.(value?.[property.title], property);
-      }
-    });
-    return result;
-  },
+  getDisplayValue: (value, property) => mapObjectChildren(value, property, "getDisplayValue"),
+  getSaveReadyValue: (value, property) => mapObjectChildren(value, property, "getSaveReadyValue"),
   validateCreationForm: form => runYupValidation(OBJECT_FIELD_CREATION_FORM_SCHEMA, form),
   validateValue: (value, properties, required) =>
     validateFieldValue(value, FieldKind.Object, properties, required),
@@ -843,7 +804,6 @@ const OBJECT_DEFINITION: FieldDefinition = {
       return {
         type: FieldKind.Object,
         properties: {},
-        description: undefined,
         id: crypto.randomUUID(),
         className: styles.objectInput
       } as TypeProperty;
@@ -887,7 +847,7 @@ const OBJECT_DEFINITION: FieldDefinition = {
             break;
           }
           default: {
-            const field = FIELD_REGISTRY[property.type];
+            const field = FIELD_REGISTRY[property.type as FieldKind];
             builtChild = field?.buildValueProperty(property);
             break;
           }
@@ -901,32 +861,18 @@ const OBJECT_DEFINITION: FieldDefinition = {
       ...(rawProperty as Property),
       type: FieldKind.Object,
       properties: builtProperties,
-      description: undefined,
       id: crypto.randomUUID(),
       className: styles.objectInput
     } as TypeProperty;
 
     return result;
   },
-  buildCreationFormApiProperty: form => {
-    const base = buildBaseProperty(form); 
-    const properties = Array.isArray(form.innerFields)
-      ? form.innerFields.reduce<Record<string, Property>>((acc, inner) => {
-          const innerDef = FIELD_REGISTRY[inner.type as FieldKind];
-          if (innerDef?.buildCreationFormApiProperty) {
-            const builtProperty = innerDef.buildCreationFormApiProperty(inner); 
-            acc[inner.fieldValues.title] = builtProperty;
-          } else {
-            throw new Error(`Cannot build property for field type ${inner?.type}`);
-          }
-          return acc;
-        }, {})
-      : undefined;
-    return {
-      ...base,
-      properties
-    } as Property;
-  },
+  buildCreationFormApiProperty: form =>
+    withoutUndefined({
+      ...buildBaseProperty(form),
+      properties: buildInnerProperties(form.innerFields) ?? {},
+      required: requiredInnerFieldNames(form.innerFields)
+    } as Property),
   requiresInnerFields: _ => true,
   capabilities: {supportsInnerFields: true}
 };
@@ -941,9 +887,9 @@ const FILE_DEFINITION: FieldDefinition = {
     ),
     type: FieldKind.File
   }),
-  getDefaultValue: property => property.default,
-  getDisplayValue: value => value || null,
-  getSaveReadyValue: value => value || null,
+  getDefaultValue: property => property.default ?? null,
+  getDisplayValue: value => (typeof value === "string" && value ? value : null),
+  getSaveReadyValue: value => (typeof value === "string" && value ? value : undefined),
   validateCreationForm: form => runYupValidation(FILE_FIELD_CREATION_FORM_SCHEMA, form),
   validateValue: (value, properties, required) =>
     validateFieldValue(value, FieldKind.File, properties, required),
@@ -955,8 +901,7 @@ const FILE_DEFINITION: FieldDefinition = {
     ({
       ...property,
       type: FieldKind.File,
-      id: crypto.randomUUID(),
-      description: undefined
+      id: crypto.randomUUID()
     }) as TypeProperty,
   buildCreationFormApiProperty: buildBaseProperty,
   capabilities: {}
@@ -974,7 +919,7 @@ const RICHTEXT_DEFINITION: FieldDefinition = {
   }),
   getDefaultValue: property => property.default || "",
   getDisplayValue: value => value || "",
-  getSaveReadyValue: value => value || "",
+  getSaveReadyValue: value => (isRichTextEmpty(value) ? "" : value),
   validateCreationForm: form => runYupValidation(RICHTEXT_FIELD_CREATION_FORM_SCHEMA, form),
   validateValue: (value, properties, required) =>
     validateFieldValue(value, FieldKind.Richtext, properties, required),
@@ -987,7 +932,6 @@ const RICHTEXT_DEFINITION: FieldDefinition = {
       ...property,
       type: FieldKind.Richtext,
       id: crypto.randomUUID(),
-      description: undefined,
       placeholder: "Enter your text here"
     }) as TypeProperty,
   buildCreationFormApiProperty: buildBaseProperty,
@@ -1027,8 +971,7 @@ const JSON_DEFINITION: FieldDefinition = {
     ({
       ...property,
       type: FieldKind.Json,
-      id: crypto.randomUUID(),
-      description: undefined
+      id: crypto.randomUUID()
     }) as TypeProperty,
   buildCreationFormApiProperty: buildBaseProperty,
   capabilities: {indexable: true}
@@ -1042,9 +985,9 @@ const COLOR_DEFINITION: FieldDefinition = {
     configurationValues: Object.fromEntries(Object.keys(MinimalConfig).map(key => [key, false])),
     type: FieldKind.Color
   }),
-  getDefaultValue: property => property.default || "",
-  getDisplayValue: value => value ?? "#000000",
-  getSaveReadyValue: value => value ?? "",
+  getDefaultValue: property => (typeof property.default === "string" && property.default ? property.default : null),
+  getDisplayValue: value => (typeof value === "string" && value ? value : null),
+  getSaveReadyValue: value => (typeof value === "string" && value ? value : undefined),
   validateCreationForm: form => runYupValidation(COLOR_FIELD_CREATION_FORM_SCHEMA, form),
   validateValue: (value, properties, required) =>
     validateFieldValue(value, FieldKind.Color, properties, required),
@@ -1056,8 +999,7 @@ const COLOR_DEFINITION: FieldDefinition = {
     ({
       ...property,
       type: FieldKind.Color as keyof TypeInputTypeMap,
-      id: crypto.randomUUID(),
-      description: undefined
+      id: crypto.randomUUID()
     }) as TypeProperty,
   buildCreationFormApiProperty: buildBaseProperty,
   capabilities: {hasDefaultValue: true, indexable: true}

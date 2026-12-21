@@ -18,7 +18,7 @@ const BUCKET_COLLECTION_PREFIX = "bucket_";
 
 export type HealthState = "ok" | "down" | "unknown";
 
-export type StatTile = {value: number; displayValue?: string; loading: boolean};
+export type StatTile = {value: number; displayValue?: string; percent?: number; loading: boolean};
 
 export type LimitGauge = {
   key: string;
@@ -67,6 +67,9 @@ function asMetric(section: StatusSection | undefined): Metric {
     unit: typeof s?.unit === "string" ? s.unit : "count"
   };
 }
+
+const usagePercent = (metric: Metric): number | undefined =>
+  metric.limit && metric.limit > 0 ? (metric.current / metric.limit) * 100 : undefined;
 
 const formatMetric = (value: number, unit: string): string =>
   unit === "mb" ? formatBytes(value * 1_000_000) : formatCount(value);
@@ -129,16 +132,24 @@ export function useDashboardData(): DashboardData {
     const fnMod = byModule.get("function");
     const storageMod = byModule.get("storage");
 
-    const bucketsCount = asMetric(bucketMod?.status?.buckets).current;
-    const documentsCount = asMetric(bucketMod?.status?.bucketData).current;
-    const functionsCount = asMetric(fnMod?.status?.functions).current;
-    const storageMb = asMetric(storageMod?.status?.size).current;
-    const storageBytes = storageMb * 1_000_000;
+    const buckets = asMetric(bucketMod?.status?.buckets);
+    const documents = asMetric(bucketMod?.status?.bucketData);
+    const functions = asMetric(fnMod?.status?.functions);
+    const storage = asMetric(storageMod?.status?.size);
+    const storageBytes = storage.current * 1_000_000;
 
     return {
-      buckets: {value: bucketsCount, loading: statusesLoading},
-      documents: {value: documentsCount, loading: statusesLoading},
-      functions: {value: functionsCount, loading: statusesLoading},
+      buckets: {value: buckets.current, percent: usagePercent(buckets), loading: statusesLoading},
+      documents: {
+        value: documents.current,
+        percent: usagePercent(documents),
+        loading: statusesLoading
+      },
+      functions: {
+        value: functions.current,
+        percent: usagePercent(functions),
+        loading: statusesLoading
+      },
       users: {
         value: usersQuery.data?.meta?.total ?? usersQuery.data?.data?.length ?? 0,
         loading: usersQuery.isLoading
@@ -146,6 +157,7 @@ export function useDashboardData(): DashboardData {
       storage: {
         value: storageBytes,
         displayValue: formatBytes(storageBytes),
+        percent: usagePercent(storage),
         loading: statusesLoading
       }
     };

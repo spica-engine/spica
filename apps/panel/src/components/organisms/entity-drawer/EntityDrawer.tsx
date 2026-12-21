@@ -1,10 +1,13 @@
-import React, { useRef } from "react";
-import { Drawer, FlexElement, useInputRepresenter } from "oziko-ui-kit";
+import React from "react";
+import { Drawer, useInputRepresenter } from "@spica/ui-kit";
 import { useEntityDrawer, type EntityWithPolicies } from "../../../hooks/useEntityDrawer";
-import drawerStyles from "../BucketEntryDrawer/BucketEntryDrawer.module.scss";
-import formStyles from "../../molecules/BucketEntryForm/BucketEntryForm.module.scss";
-import { PolicySelectAll } from "../../molecules/PolicySelectAll";
+import styles from "./EntityDrawer.module.scss";
+import { PolicyPicker } from "../../molecules/policy-picker";
 import { BucketEntryActions } from "../../molecules/BucketEntryActions/BucketEntryActions";
+import EntityDrawerHeader from "./EntityDrawerHeader";
+import { useDrawerWidth } from "../BucketEntryDrawer/useDrawerWidth";
+
+const ENTITY_DRAWER_WIDTH_PX = 380;
 
 type EntityDrawerProps<TEntity extends EntityWithPolicies> = {
   isOpen: boolean;
@@ -18,7 +21,6 @@ type EntityDrawerProps<TEntity extends EntityWithPolicies> = {
   removePolicyMutation: (arg: any) => { unwrap: () => Promise<any> };
   isCreating: boolean;
   isUpdating: boolean;
-  /** Optional content rendered in the drawer body after the form fields. */
   extraContent?: React.ReactNode;
 };
 
@@ -36,18 +38,18 @@ function EntityDrawer<TEntity extends EntityWithPolicies>({
   isUpdating,
   extraContent,
 }: EntityDrawerProps<TEntity>) {
-  const formContainerRef = useRef<HTMLDivElement>(null);
+  const drawerWidth = useDrawerWidth(ENTITY_DRAWER_WIDTH_PX);
 
   const {
     isEditMode,
     isSaving,
     formValues,
-    inputValues,
-    policyOptions,
+    policyChoices,
     formErrors,
+    saveError,
     properties,
     handleChange,
-    setAllPolicies,
+    setPolicies,
     handleSave,
   } = useEntityDrawer<TEntity>({
     isOpen,
@@ -64,56 +66,45 @@ function EntityDrawer<TEntity extends EntityWithPolicies>({
 
   const fields = useInputRepresenter({
     properties,
-    value: inputValues,
+    value: formValues,
     onChange: handleChange,
     error: formErrors,
-    containerClassName: formStyles.inputFieldContainer,
+    errorClassName: styles.error,
+    containerClassName: styles.inputFieldContainer,
   });
-
-  const selectedPolicyCount = ((formValues.policies as string[] | undefined) ?? []).length;
-
-  const subtitle = (selectedEntity as any)?.[nameField] ?? (isEditMode ? "edit" : "new");
 
   return (
     <Drawer
       placement="right"
-      size={380}
+      size={drawerWidth}
       isOpen={isOpen}
       onClose={onClose}
       showCloseButton={false}
-      scrollableContentClassName={drawerStyles.scrollableWrapper}
+      scrollableContentClassName={styles.scrollableWrapper}
     >
-      <div className={drawerStyles.drawerContent}>
-        <div className={drawerStyles.drawerHeader}>
-          <div className={drawerStyles.drawerHeaderInfo}>
-            <div className={drawerStyles.drawerTitle}>
-              {isEditMode ? `Edit ${entityLabel}` : `New ${entityLabel}`}
-            </div>
-            <div className={drawerStyles.drawerSubtitle}>
-              {entityLabel}&nbsp;·&nbsp;{subtitle}
-            </div>
+      <div className={styles.drawerContent}>
+        <EntityDrawerHeader
+          title={isEditMode ? `Edit ${entityLabel.toLowerCase()}` : `New ${entityLabel.toLowerCase()}`}
+          subtitle={isEditMode ? (selectedEntity as any)?.[nameField] : undefined}
+          onClose={onClose}
+        />
+
+        <div className={styles.drawerBody}>
+          {fields}
+          <PolicyPicker
+            options={policyChoices}
+            value={(formValues.policies as string[] | undefined) ?? []}
+            onChange={setPolicies}
+            disabled={isSaving}
+          />
+          {extraContent}
+        </div>
+
+        {saveError && (
+          <div className={styles.drawerFooterError} role="alert">
+            {saveError}
           </div>
-          <button className={drawerStyles.drawerClose} onClick={onClose}>
-            <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        </div>
-
-        <div className={drawerStyles.drawerBody} ref={formContainerRef}>
-          <FlexElement direction="vertical" gap={10} className={formStyles.formContent}>
-            {fields}
-            <PolicySelectAll
-              selectedCount={selectedPolicyCount}
-              totalCount={policyOptions.length}
-              onToggle={setAllPolicies}
-              disabled={isSaving}
-            />
-            {extraContent}
-          </FlexElement>
-        </div>
-
+        )}
         <BucketEntryActions
           onSubmit={handleSave}
           onCancel={onClose}

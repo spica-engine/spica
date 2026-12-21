@@ -26,8 +26,8 @@ import {
   FlexElement,
   Text,
   type TypeFluidContainer
-} from "oziko-ui-kit";
-import {timeUtil} from "oziko-ui-kit";
+} from "@spica/ui-kit";
+import {timeUtil} from "@spica/ui-kit";
 import {type _DeepPartialObject} from "../../../../../../node_modules/chart.js/dist/types/utils";
 import DraggableBar from "../../atoms/draggable-bar/DraggableBar";
 
@@ -209,7 +209,7 @@ const Timeline: FC<TypeTimeline> = ({
       gap={0}
       prefix={{
         children: showArrows && (
-          <Button
+          <Button aria-label="Earlier"
             variant="filled"
             color="transparent"
             className={styles.pan}
@@ -258,7 +258,7 @@ const Timeline: FC<TypeTimeline> = ({
       }}
       suffix={{
         children: showArrows && (
-          <Button
+          <Button aria-label="Later"
             variant="filled"
             color="transparent"
             className={styles.pan}

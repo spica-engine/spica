@@ -21,7 +21,7 @@
   flex-direction: column;
   // Cap the whole panel to the viewport so long field lists scroll internally
   // instead of pushing the footer/legend off-screen.
-  max-height: 80vh;
+  height: min(80vh, 640px);
   overflow: hidden;
 
   .header {
@@ -46,7 +46,7 @@
   }
 
   .subtitle {
-    color: var(--color-font-secondary);
+    color: var(--color-text-muted);
     font-size: var(--font-size-sm);
   }
 
@@ -54,15 +54,9 @@
     color: var(--color-font-primary);
   }
 
-  .tableHead {
-    flex-shrink: 0;
-    padding: var(--padding-md) var(--padding-xl) 0;
-  }
-
   .table {
     display: flex;
     flex-direction: column;
-    // Only the rows scroll; header, legend and footer stay pinned.
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
@@ -71,21 +65,34 @@
 
   .row {
     display: grid;
-    grid-template-columns: 1.4fr 1fr 2fr auto;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 2fr) 32px;
     align-items: center;
     gap: var(--gap-md);
     padding: var(--padding-sm) 0;
     border-bottom: var(--border-default);
+    > * {
+      min-width: 0;
+      text-align: left;
+      justify-self: start;
+    }
   }
 
   .headRow {
-    color: var(--color-font-secondary);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-top: var(--padding-md);
+    background-color: var(--color-surface);
+    color: var(--color-text-muted);
     font-size: var(--font-size-xs);
     text-transform: uppercase;
   }
 
   .field {
     font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .access {
@@ -103,7 +110,7 @@
     color: var(--color-font-primary);
   }
 
-  .editButton {
+  .row > .editButton {
     justify-self: end;
   }
 
@@ -159,42 +166,18 @@
     border-top: var(--border-default);
     flex-shrink: 0;
   }
-}
 
-.editModal {
-  width: 100%;
-  padding: 0;
-  height: fit-content;
-  max-height: fit-content;
-  min-height: fit-content;
-}
-
-.editBody {
-  width: 460px !important;
-  height: fit-content;
-  padding: 0;
-  overflow: visible;
-}
-
-.editHeader {
-  padding: var(--padding-xl);
-  border-bottom: var(--border-default);
-
-  .editTitle {
-    font-size: var(--font-size-md) !important;
-    font-weight: bold !important;
-  }
-}
-
-.editContent {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: var(--padding-xl);
-
-  .editActions {
+  .editContent {
     display: flex;
-    justify-content: flex-end;
-    gap: var(--gap-md);
+    flex-direction: column;
+    gap: 18px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--padding-xl);
+  }
+
+  .saveError {
+    font-size: var(--font-size-sm);
   }
 }

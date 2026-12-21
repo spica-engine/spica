@@ -4,7 +4,6 @@
  */
 
 import React, {useCallback, useState, useEffect, useMemo} from "react";
-import InfiniteScroll from "react-infinite-scroll-component";
 import {useFillScrollContainer} from "../../../hooks/useFillScrollContainer";
 import {useEngine} from "../../../hooks/useEngine";
 import {useKeyField} from "../../../hooks/useKeyField";
@@ -12,7 +11,7 @@ import FilterPanel from "../filter-panel/FilterPanel";
 import type {FilterConditionRow, FilterField} from "../filter-panel/types";
 import {conditionsToExpression} from "../filter-panel/filterPanelUtils";
 import type {Property} from "src/store/api/bucketApi";
-import {Button, FlexElement, FluidContainer, Text} from "oziko-ui-kit";
+import {Button, FlexElement, FluidContainer, InfiniteList, Text} from "@spica/ui-kit";
 import styles from "./RelationPicker.module.scss";
 import {useGetBucketDataQuery, useGetBucketQuery, useLazyGetBucketDataQuery} from "../../../store/api/bucketApi";
 import { extractPrimaryColumns, extractPrimaryFieldValue } from "./primaryFieldUtils";
@@ -26,6 +25,8 @@ type RelationPickerProps = {
   onSelect?: (value: any) => void;
   onCancel?: () => void;
   currentValue?: any;
+  selectedIds?: string[];
+  hideCancel?: boolean;
   bucketProperties?: Record<string, Property>;
 };
 
@@ -34,13 +35,15 @@ const RelationPicker: React.FC<RelationPickerProps> = ({
   onSelect,
   onCancel,
   currentValue,
+  selectedIds,
+  hideCancel,
   bucketProperties: providedBucketProperties
 }) => {
   const [appliedFilter, setAppliedFilter] = useState<Record<string, any> | string | null>(null);
   const [additionalPages, setAdditionalPages] = useState<any[]>([]);
   const [currentPage, setCurrentPage] = useState(0);
   const [isFetchingMore, setIsFetchingMore] = useState(false);
-  const LIMIT = 7;
+  const LIMIT = 15;
   const hasBucketId = typeof bucketId === "string" && bucketId.trim().length > 0;
   const resolvedBucketId = hasBucketId ? bucketId : undefined;
   const keyField = useKeyField(resolvedBucketId);
@@ -207,7 +210,7 @@ const RelationPicker: React.FC<RelationPickerProps> = ({
           <span>Primary</span>
         </div>
         <div id="scrollableDiv" className={styles.scrollableContainer}>
-          <InfiniteScroll
+          <InfiniteList
             dataLength={items.length}
             next={fetchMoreData}
             hasMore={hasMore}
@@ -247,10 +250,13 @@ const RelationPicker: React.FC<RelationPickerProps> = ({
                   });
                 };
 
+                const isSelected = selectedIds ? selectedIds.includes(itemKey) : false;
+
                 return (
                   <FluidContainer
                     key={itemKey}
-                    className={styles.item}
+                    className={`${styles.item} ${isSelected ? styles.itemSelected : ""}`}
+                    aria-selected={isSelected}
                     mode="fill"
                     dimensionX="fill"
                     gap={10}
@@ -258,6 +264,7 @@ const RelationPicker: React.FC<RelationPickerProps> = ({
                       children: (
                         <span className={styles.optionRow}>
                           <span className={styles.optionId} title={itemKey}>
+                            {isSelected && <span className={styles.optionCheck} aria-hidden="true">✓</span>}
                             {itemKey}
                           </span>
                           <span
@@ -282,16 +289,18 @@ const RelationPicker: React.FC<RelationPickerProps> = ({
                 );
               })}
             </FlexElement>
-          </InfiniteScroll>
+          </InfiniteList>
         </div>
         </div>
       )}
 
-      <FlexElement dimensionX="fill" direction="horizontal" gap={10} alignment="rightCenter">
-        <Button variant="filled" onClick={onCancel}>
-          Cancel
-        </Button>
-      </FlexElement>
+      {!hideCancel && (
+        <FlexElement dimensionX="fill" direction="horizontal" gap={10} alignment="rightCenter">
+          <Button variant="filled" onClick={onCancel}>
+            Cancel
+          </Button>
+        </FlexElement>
+      )}
     </FlexElement>
   );
 };

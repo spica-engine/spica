@@ -5,7 +5,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Button, Drawer, FlexElement, Icon } from "oziko-ui-kit";
+import { Button, Drawer, FlexElement, Icon } from "@spica/ui-kit";
 import { useGetAuthenticationStrategiesQuery, useDeleteStrategyMutation } from "../../store/api/authenticationStrategyApi";
 import type { AuthenticationStrategy } from "../../store/api/authenticationStrategyApi";
 import Page from "../../components/organisms/page-layout/Page";
@@ -84,6 +84,7 @@ const Strategy = () => {
           error={error}
           onSelectStrategy={handleOpenStrategyDrawer}
           onDeleteClick={handleDeleteClick}
+          onAddStrategy={handleOpenDrawer}
         />
       </FlexElement>
 

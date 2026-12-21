@@ -4,7 +4,7 @@
  */
  
 
-import {FlexElement, Text} from "oziko-ui-kit";
+import {FlexElement, Text} from "@spica/ui-kit";
 import styles from "./FileMetada.module.scss";
 import type {DirectoryItem} from "src/types/storage";
 import {useMemo} from "react";

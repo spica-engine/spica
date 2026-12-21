@@ -15,7 +15,7 @@ interface ErrorBoundaryState {
 }
 
 /**
- * Contains transient render throws from third-party inputs (oziko's field renderers
+ * Contains transient render throws from third-party inputs (ui-kit's field renderers
  * can throw `.map is not a function` on non-array values during the drawer's
  * outside-click close transition) so they can never white-screen the whole app.
  */

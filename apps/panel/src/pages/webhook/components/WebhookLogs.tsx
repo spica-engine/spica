@@ -7,7 +7,7 @@ import React, { useState } from "react";
 import Loader from "../../../components/atoms/loader/Loader";
 import type { WebhookLog } from "../../../store/api/webhookApi";
 import styles from "../Webhook.module.scss";
-import { FlexElement } from "oziko-ui-kit";
+import { FlexElement } from "@spica/ui-kit";
 import { idOf } from "../../../utils/recordKey";
 
 type LogFilter = "all" | "success" | "error";

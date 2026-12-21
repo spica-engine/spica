@@ -87,15 +87,17 @@ const PanelAccordionItemComponent = ({
 
   return (
     <div className={itemClassName}>
-      <div
-        className={resolvedHeaderClassName}
-        role="button"
-        tabIndex={disabled ? -1 : 0}
-        aria-expanded={open}
-        onClick={handleToggle}
-        onKeyDown={handleKeyDown}
-      >
-        <div className={styles.headerMain}>
+      {/* The whole row toggles on click, but only the title is the button: the row also holds
+          action buttons, and a button may not contain other buttons. */}
+      <div className={resolvedHeaderClassName} onClick={handleToggle}>
+        <div
+          className={styles.headerMain}
+          role="button"
+          tabIndex={disabled ? -1 : 0}
+          aria-expanded={open}
+          aria-disabled={disabled || undefined}
+          onKeyDown={handleKeyDown}
+        >
           <div className={titleClassName}>{header}</div>
         </div>
         <div className={styles.headerSuffix}>

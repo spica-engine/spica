@@ -1,55 +1,44 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { RootState } from '../index';
+import {createSlice, type PayloadAction} from "@reduxjs/toolkit";
+import type {RootState} from "../index";
+import {getStoredToken, removeStoredToken, storeToken} from "../../utils/authToken";
 
 interface AuthState {
   token: string | null;
   isAuthenticated: boolean;
 }
 
+const storedToken = getStoredToken();
+
 const initialState: AuthState = {
-  token: typeof window !== 'undefined' ? localStorage.getItem('token') : null,
-  isAuthenticated: false,
+  token: storedToken,
+  isAuthenticated: !!storedToken
 };
 
-// Initialize authentication state from localStorage if available
-if (initialState.token) {
-  // Token is stored as a plain string, so just check if it exists and is not empty
-  initialState.isAuthenticated = !!initialState.token.trim();
-}
-
 const authSlice = createSlice({
-  name: 'auth',
+  name: "auth",
   initialState,
   reducers: {
     setToken: (state, action: PayloadAction<string>) => {
       state.token = action.payload;
       state.isAuthenticated = true;
-      // Still persist to localStorage for browser refresh persistence
-      if (typeof window !== 'undefined') {
-        console.log("Setting token in localStorage:", action.payload);
-        
-        localStorage.setItem('token', action.payload);
-      }
+      storeToken(action.payload);
     },
-    clearToken: (state) => {
+    clearToken: state => {
       state.token = null;
       state.isAuthenticated = false;
-      // Clear from localStorage as well
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('token');
-      }
+      removeStoredToken();
     },
-  },
+    syncToken: (state, action: PayloadAction<string | null>) => {
+      state.token = action.payload;
+      state.isAuthenticated = !!action.payload;
+    }
+  }
 });
 
-export const { setToken, clearToken } = authSlice.actions;
+export const {setToken, clearToken, syncToken} = authSlice.actions;
 
-// Selectors
 export const selectToken = (state: RootState): string | null => state.auth.token;
 export const selectIsAuthenticated = (state: RootState): boolean => state.auth.isAuthenticated;
-export const selectParsedToken = (state: RootState): string | null => {
-  const token = state.auth.token;
-  return token;
-};
+export const selectParsedToken = (state: RootState): string | null => state.auth.token;
 
 export default authSlice.reducer;

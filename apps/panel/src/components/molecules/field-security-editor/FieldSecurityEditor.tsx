@@ -1,6 +1,6 @@
-import {FlexElement, Icon, ListItem, Select, Text, type TypeValue} from "oziko-ui-kit";
+import {FlexElement, Select, Text, type TypeValue} from "@spica/ui-kit";
 import Editor from "@monaco-editor/react";
-import {memo, useCallback, useMemo, type FC} from "react";
+import {memo, useCallback, useId, useMemo, type FC} from "react";
 import styles from "./FieldSecurityEditor.module.scss";
 import {buildAclExpression, type FieldAclMode, type FieldSecurity} from "../../../domain/fields/field-acl";
 import type {Properties} from "../../../store/api/bucketApi";
@@ -81,6 +81,7 @@ const FieldSecurityEditor: FC<FieldSecurityEditorProps> = ({
   className
 }) => {
   const principalKey = usePrincipalKey();
+  const radioName = useId();
   const propertyKeys = useMemo(() => Object.keys(bucketProperties ?? {}), [bucketProperties]);
 
   const {language, theme, beforeMount} = useRuleEditor({properties: bucketProperties});
@@ -145,29 +146,26 @@ const FieldSecurityEditor: FC<FieldSecurityEditorProps> = ({
       dimensionX="fill"
       className={`${styles.fieldSecurityEditor} ${className ?? ""}`}
     >
-      <FlexElement direction="vertical" gap={0} dimensionX="fill" className={styles.options}>
-        {MODE_OPTIONS.map(option => (
-          <ListItem
-            key={option.mode}
-            label={option.label}
-            active={option.mode === value.mode}
-            dimensionX="fill"
-            className={styles.option}
-            onClick={() => handleModeChange(option.mode)}
-            prefix={{
-              children: (
-                <Icon
-                  name={option.mode === value.mode ? "check" : "checkboxBlankOutline"}
-                  size="sm"
-                />
-              )
-            }}
-            suffix={{
-              children: <Text className={styles.optionDescription}>{option.description}</Text>
-            }}
-          />
-        ))}
-      </FlexElement>
+      <div role="radiogroup" aria-label="Read access" className={styles.options}>
+        {MODE_OPTIONS.map(option => {
+          const checked = option.mode === value.mode;
+          return (
+            <label key={option.mode} className={`${styles.option} ${checked ? styles.optionChecked : ""}`}>
+              <input
+                type="radio"
+                name={radioName}
+                className={styles.radio}
+                checked={checked}
+                onChange={() => handleModeChange(option.mode)}
+              />
+              <span className={styles.optionText}>
+                <span className={styles.optionLabel}>{option.label}</span>
+                <span className={styles.optionDescription}>{option.description}</span>
+              </span>
+            </label>
+          );
+        })}
+      </div>
 
       {value.mode === "owner" && (
         <FlexElement direction="vertical" gap={5} dimensionX="fill" className={styles.body}>

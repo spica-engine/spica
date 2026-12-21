@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useRef} from "react";
-import {BooleanMinimizedInput, Switch} from "oziko-ui-kit";
+import {BooleanMinimizedInput, Switch} from "@spica/ui-kit";
 import type {CellRendererProps} from "../types";
 import {useCellState} from "../useCellSelection";
 import styles from "./Cells.module.scss";
@@ -55,6 +55,7 @@ export const BooleanCell: React.FC<CellRendererProps> = ({value, onChange, prope
           checked={checked}
           size="small"
           onChange={handleToggle}
+          aria-label={propertyKey}
           containerProps={{className: styles.booleanSwitch}}
         />
       ) : (

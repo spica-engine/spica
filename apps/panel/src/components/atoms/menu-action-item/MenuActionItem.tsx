@@ -1,4 +1,4 @@
-import {Icon, FluidContainer, type IconName} from "oziko-ui-kit";
+import {Icon, FluidContainer, type IconName} from "@spica/ui-kit";
 import styles from "./MenuActionItem.module.scss";
 
 interface MenuActionItemProps {
@@ -28,7 +28,7 @@ const MenuActionItem = ({
       root={{children: <span>{label}</span>}}
       dimensionX="fill"
       mode="hug"
-      className={`${combinedClassName} ${variant === "danger" ? styles.danger : ""}`}
+      className={`${combinedClassName ?? ""} ${variant === "danger" ? styles.danger : ""}`}
       onClick={handleClick}
     />
   );

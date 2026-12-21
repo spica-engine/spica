@@ -24,4 +24,3 @@ export const BASE_FORM_DEFAULTS = {
   presetValues: BASE_PRESET_DEFAULTS
 };
 
-export const DEFAULT_COORDINATES = {lat: 36.8969, lng: 30.7133}; // Default to Antalya, Turkiye

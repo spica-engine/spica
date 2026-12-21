@@ -1,10 +1,5 @@
-/**
- * @owner Kanan Gasimov
- * email: rio.kenan@gmail.com
- */
-
 import React, { memo } from "react";
-import { FlexElement, Text } from "oziko-ui-kit";
+import { Button, FlexElement, Icon, Text } from "@spica/ui-kit";
 import type { AuthenticationStrategy } from "../../../store/api/authenticationStrategyApi";
 import StrategyItem from "./StrategyItem";
 import styles from "./StrategyList.module.scss";
@@ -16,6 +11,7 @@ type StrategyListProps = {
   error: unknown;
   onSelectStrategy: (strategy: AuthenticationStrategy) => void;
   onDeleteClick: (e: React.MouseEvent, strategy: AuthenticationStrategy) => void;
+  onAddStrategy: () => void;
 };
 
 const StrategyList = memo(function StrategyList({
@@ -23,7 +19,8 @@ const StrategyList = memo(function StrategyList({
   isLoading,
   error,
   onSelectStrategy,
-  onDeleteClick
+  onDeleteClick,
+  onAddStrategy
 }: StrategyListProps) {
   if (isLoading) {
     return (
@@ -47,7 +44,19 @@ const StrategyList = memo(function StrategyList({
   }
 
   if (!strategies || strategies.length === 0) {
-    return <Text>No strategies available.</Text>;
+    return (
+      <div className={styles.emptyState}>
+        <Icon name="key" size={28} className={styles.emptyIcon} />
+        <div className={styles.emptyTitle}>No sign-in strategies yet</div>
+        <p className={styles.emptyDescription}>
+          A strategy lets people sign in through an external identity provider over SAML or OAuth,
+          instead of with an identifier and password. Add one to connect a provider.
+        </p>
+        <Button onClick={onAddStrategy}>
+          <Icon name="plus" /> Add strategy
+        </Button>
+      </div>
+    );
   }
 
   return (

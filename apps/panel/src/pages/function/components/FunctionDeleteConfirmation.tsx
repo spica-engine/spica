@@ -1,8 +1,10 @@
-import {Icon} from "oziko-ui-kit";
+import {Icon} from "@spica/ui-kit";
 import Confirmation from "../../../components/molecules/confirmation/Confirmation";
 
 type FunctionDeleteConfirmationProps = {
   isOpen: boolean;
+  /** The user types this name to confirm. */
+  functionName: string;
   loading: boolean;
   error?: string;
   onConfirm: () => void;
@@ -11,6 +13,7 @@ type FunctionDeleteConfirmationProps = {
 
 const FunctionDeleteConfirmation = ({
   isOpen,
+  functionName,
   loading,
   error,
   onConfirm,
@@ -27,7 +30,7 @@ const FunctionDeleteConfirmation = ({
         <>
           <span>This action will permanently delete this function.</span>
           <span>
-            Please type <strong>agree</strong> to confirm deletion.
+            Please type <strong>{functionName}</strong> to confirm deletion.
           </span>
         </>
       }
@@ -44,7 +47,7 @@ const FunctionDeleteConfirmation = ({
           Cancel
         </>
       }
-      confirmCondition={input => input === "agree"}
+      confirmCondition={input => input === functionName}
       showInput
       onConfirm={onConfirm}
       onCancel={onCancel}

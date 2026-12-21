@@ -1,5 +1,15 @@
 import {describe, it, expect} from "@jest/globals";
-import {combineFilters, conditionsToExpression, filterForEngine, matchesConditions} from "./filterPanelUtils";
+import {
+  combineFilters,
+  conditionsToExpression,
+  conditionsToMongoFilter,
+  defaultOperatorFor,
+  filterForEngine,
+  isConditionActive,
+  matchesConditions,
+  operatorsFor,
+  parseGeoCircle
+} from "./filterPanelUtils";
 import type {FilterConditionRow, FilterField} from "./types";
 
 const fields: FilterField[] = [
@@ -214,5 +224,56 @@ describe("conditionsToExpression for a bigint field", () => {
 
   it("should not touch a plain number field", () => {
     expect(conditionsToExpression([row("age", "equals", "7")], fields)).toBe("(document.age == 7)");
+  });
+});
+
+describe("filters for lists, files, locations and JSON", () => {
+  const more: FilterField[] = [
+    {key: "tags", label: "Tags", type: "array", itemType: "string"},
+    {key: "scores", label: "Scores", type: "array", itemType: "number"},
+    {key: "image", label: "Image", type: "file"},
+    {key: "place", label: "Place", type: "location"},
+    {key: "meta", label: "Meta", type: "json"}
+  ];
+  const row = (field: string, operator: string, value = ""): FilterConditionRow => ({
+    id: field,
+    logicalOp: "AND",
+    field,
+    operator,
+    value
+  });
+
+  it("matches list items", () => {
+    expect(conditionsToMongoFilter([row("scores", "has item", "7")], more)).toEqual({scores: 7});
+    expect(conditionsToMongoFilter([row("tags", "has no item", "old")], more)).toEqual({tags: {$ne: "old"}});
+    expect(conditionsToMongoFilter([row("tags", "has item containing", "sp")], more)).toEqual({
+      tags: {$regex: expect.any(String), $options: "i"}
+    });
+    expect(conditionsToMongoFilter([row("tags", "is empty")], more)).toEqual({"tags.0": {$exists: false}});
+    expect(conditionsToMongoFilter([row("tags", "is not empty")], more)).toEqual({"tags.0": {$exists: true}});
+  });
+
+  it("finds points within a distance, in GeoJSON order", () => {
+    const filter = conditionsToMongoFilter([row("place", "within", "41.0082,28.9784,5")], more);
+    expect(filter).toEqual({place: {$geoWithin: {$centerSphere: [[28.9784, 41.0082], 5 / 6378.1]}}});
+    expect(parseGeoCircle("91,0,5")).toBeNull();
+    expect(parseGeoCircle("41,29,")).toBeNull();
+    expect(isConditionActive(row("place", "within", "41,29,"))).toBe(false);
+  });
+
+  it("checks JSON keys and empty files", () => {
+    expect(conditionsToMongoFilter([row("meta", "has key", "a.b")], more)).toEqual({"meta.a.b": {$exists: true}});
+    expect(isConditionActive(row("meta", "has key", "a b"))).toBe(false);
+    expect(conditionsToMongoFilter([row("image", "is empty")], more)).toEqual({image: {$in: [null, ""]}});
+  });
+
+  it("only offers operators the engine can run", () => {
+    const values = (field: FilterField, engine?: "mongodb" | "postgresql") =>
+      operatorsFor(field, engine).map(op => op.value);
+    expect(values(more[0])).toContain("has item containing");
+    expect(values(more[1])).not.toContain("has item containing");
+    expect(values(more[3], "postgresql")).toEqual(["is empty", "is not empty"]);
+    expect(defaultOperatorFor(more[3], "postgresql")).toBe("is empty");
+    expect(defaultOperatorFor(more[3], "mongodb")).toBe("within");
   });
 });

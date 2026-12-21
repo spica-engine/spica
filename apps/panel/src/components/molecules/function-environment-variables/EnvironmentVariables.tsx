@@ -6,7 +6,7 @@ import {
   Icon,
   Text,
   type TypeAccordionItem
-} from "oziko-ui-kit";
+} from "@spica/ui-kit";
 import React, {memo, type FC} from "react";
 import styles from "./EnvironmentVariables.module.scss";
 
@@ -52,7 +52,7 @@ const EnvironmentVariables: FC<TypeEnvironmentVariablesProps> = ({
                   gap: 10,
                   children: (
                     <>
-                      <Button
+                      <Button aria-label="Edit variable"
                         className={styles.button}
                         color="default"
                         variant="icon"
@@ -60,7 +60,7 @@ const EnvironmentVariables: FC<TypeEnvironmentVariablesProps> = ({
                       >
                         <Icon name="pencil" />
                       </Button>
-                      <Button
+                      <Button aria-label="Delete variable"
                         className={`${styles.button} ${styles.dangerButton}`}
                         color="default"
                         variant="icon"

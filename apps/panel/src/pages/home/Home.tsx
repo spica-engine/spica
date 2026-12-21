@@ -1,17 +1,16 @@
 import {memo, useCallback, useMemo, useState} from "react";
 import styles from "./Home.module.scss";
-import {FlexElement, Text} from "oziko-ui-kit";
-import "oziko-ui-kit/dist/index.css";
+import {FlexElement, Text} from "@spica/ui-kit";
+import "@spica/ui-kit/dist/index.css";
 import Quicklinks from "../../components/molecules/quicklinks/Quicklinks";
 import WelcomeText from "../../components/atoms/welcome-text/WelcomeText";
 import StatSparklineTile from "../../components/molecules/stat-sparkline-tile/StatSparklineTile";
 import ChartPanel, {type ChartPanelStatus} from "../../components/molecules/chart-panel/ChartPanel";
 import TrendChart from "../../components/molecules/trend-chart/TrendChart";
 import GaugeCard from "../../components/molecules/gauge-card/GaugeCard";
-import DateRangePicker, {
-  type DateRange,
-  type RangePreset
-} from "../../components/molecules/date-range-picker/DateRangePicker";
+import {DateRangePicker, type TypeDateRange as DateRange} from "@spica/ui-kit";
+
+type RangePreset = "1h" | "24h" | "7d" | "30d" | "custom";
 import {CATEGORICAL_PALETTE, formatBytes, formatCount} from "../../components/molecules/chart-kit/chartTheme";
 import {useDashboardData, type HealthState, type LimitGauge} from "./useDashboardData";
 import {useTrafficTimeline} from "./useTrafficTimeline";
@@ -57,8 +56,8 @@ const Home = () => {
   const [rangePreset, setRangePreset] = useState<RangePreset>("24h");
   const [range, setRange] = useState<DateRange>(DEFAULT_RANGE);
 
-  const handleRangeChange = useCallback((preset: RangePreset, next: DateRange) => {
-    setRangePreset(preset);
+  const handleRangeChange = useCallback((preset: string, next: DateRange) => {
+    setRangePreset(preset as RangePreset);
     setRange(next);
   }, []);
 
@@ -111,6 +110,7 @@ const Home = () => {
             label="Buckets"
             value={tiles.buckets.value}
             accent={CATEGORICAL_PALETTE[0]}
+            percent={tiles.buckets.percent}
             loading={tiles.buckets.loading}
           />
           <StatSparklineTile
@@ -118,6 +118,7 @@ const Home = () => {
             label="Documents"
             value={tiles.documents.value}
             accent={CATEGORICAL_PALETTE[2]}
+            percent={tiles.documents.percent}
             loading={tiles.documents.loading}
           />
           <StatSparklineTile
@@ -125,6 +126,7 @@ const Home = () => {
             label="Functions"
             value={tiles.functions.value}
             accent={CATEGORICAL_PALETTE[4]}
+            percent={tiles.functions.percent}
             loading={tiles.functions.loading}
           />
           <StatSparklineTile
@@ -140,6 +142,7 @@ const Home = () => {
             value={tiles.storage.value}
             displayValue={tiles.storage.displayValue}
             accent={CATEGORICAL_PALETTE[6]}
+            percent={tiles.storage.percent}
             loading={tiles.storage.loading}
           />
         </div>

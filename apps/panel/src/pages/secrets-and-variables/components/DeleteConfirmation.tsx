@@ -1,5 +1,5 @@
 import React, { memo } from "react";
-import { Icon } from "oziko-ui-kit";
+import { Icon } from "@spica/ui-kit";
 import Confirmation from "../../../components/molecules/confirmation/Confirmation";
 
 type DeleteConfirmationProps = {

@@ -1,16 +1,17 @@
 import React, { useCallback, useState } from "react";
-import { Drawer, FlexElement, Text } from "oziko-ui-kit";
+import { Drawer, FlexElement, Text } from "@spica/ui-kit";
 import { useGetConfigsQuery, useGetConfigSchemasQuery } from "../../store/api/configApi";
 import type { ConfigItem } from "../../store/api/configApi";
 import Page from "../../components/organisms/page-layout/Page";
 import ConfigForm from "./ConfigForm";
 import styles from "./Config.module.scss";
+import { humanize } from "./configHelpers";
 
 function getConfigSummary(config: ConfigItem | undefined): string {
   if (!config) return "Not configured yet";
   const keys = Object.keys(config.options || {});
   if (keys.length === 0) return "No options configured";
-  return `${keys.length} option${keys.length > 1 ? "s" : ""}: ${keys.join(", ")}`;
+  return `${keys.length} option${keys.length > 1 ? "s" : ""}: ${keys.map(humanize).join(", ")}`;
 }
 
 const Config = () => {

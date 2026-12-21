@@ -14,3 +14,4 @@ export { LocationCell } from "./LocationCell";
 export { RelationCell } from "./RelationCell";
 export { JsonCell } from "./JsonCell";
 export { ReadonlyCell } from "./ReadonlyCell";
+export { RichtextCell } from "./RichtextCell";

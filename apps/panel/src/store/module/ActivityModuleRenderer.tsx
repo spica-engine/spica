@@ -5,7 +5,7 @@
 
 import React from "react";
 import type { BaseModuleContext, ModuleRenderer } from "../../pages/policy/moduleRenderers";
-import { Checkbox, FlexElement } from "oziko-ui-kit";
+import { Checkbox, FlexElement } from "@spica/ui-kit";
 import styles from "../../pages/policy/Policy.module.css";
 
 export class ActivityModuleRenderer implements ModuleRenderer<BaseModuleContext> {

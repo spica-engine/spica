@@ -38,6 +38,7 @@ export const StringCell: React.FC<CellRendererProps> = React.memo(
       return (
         <span
           className={cx(styles.readDisplay, isSelected && styles.cellSelected)}
+          title={value != null && value !== "" ? String(value) : undefined}
           onClick={(e) => {
             e.stopPropagation();
             isSelected ? requestEdit() : select();
@@ -47,7 +48,7 @@ export const StringCell: React.FC<CellRendererProps> = React.memo(
             requestEdit();
           }}
         >
-          {value ?? ""}
+          <span className={styles.cellText}>{value != null ? String(value) : ""}</span>
         </span>
       );
     }

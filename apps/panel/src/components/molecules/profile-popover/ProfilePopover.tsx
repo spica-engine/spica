@@ -1,4 +1,4 @@
-import {Popover} from "oziko-ui-kit";
+import {Popover} from "@spica/ui-kit";
 import React, {memo, useState, type FC} from "react";
 import styles from "./ProfilePopover.module.scss";
 

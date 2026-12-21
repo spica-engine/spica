@@ -1,8 +1,11 @@
-import React, { useState, type FC, type ReactNode } from 'react'
-import { Button, FluidContainer, Icon, Text, FlexElement, Modal, Input } from "oziko-ui-kit";
+import React, { useEffect, useMemo, useState, type FC, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom';
+import { Button, FluidContainer, Icon, Text, FlexElement, Modal, Input } from "@spica/ui-kit";
 import type { BucketType, Property } from "../../../store/api/bucketApi";
 import styles from "./EditBucket.module.scss";
-import { useRenameBucketMutation, useCreateBucketMutation, useGetBucketCapabilitiesQuery, type CreateBucketRequest } from '../../../store/api/bucketApi';
+import { useRenameBucketMutation, useCreateBucketMutation, useGetBucketCapabilitiesQuery, useGetBucketsQuery, type CreateBucketRequest } from '../../../store/api/bucketApi';
+import { idOf } from "../../../utils/recordKey";
+import { hasDuplicateTitle } from "../navigations/bucket-navigation/bucketSearch";
 
 const UUID_KEY_PROPERTY = {
     type: "uuid",
@@ -15,23 +18,47 @@ type EditBucketProps = {
     bucket?: BucketType;
     mode?: 'edit' | 'create';
     initialValue?: string;
-    children: (props: { 
+    isOpen?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    children?: (props: { 
         isOpen: boolean;
         onOpen: (e: React.MouseEvent) => void;
         onClose: () => void;
     }) => ReactNode;
 }
 
-const EditBucket: FC<EditBucketProps> = ({ bucket, mode = 'edit', initialValue = 'New Bucket', children }) => {
+const EditBucket: FC<EditBucketProps> = ({ bucket, mode = 'edit', initialValue = 'New Bucket', isOpen, onOpenChange, children }) => {
+    const navigate = useNavigate();
+    const { data: buckets = [] } = useGetBucketsQuery();
     const [renameBucket] = useRenameBucketMutation();
     const [createBucket] = useCreateBucketMutation();
     const { data: capabilities } = useGetBucketCapabilitiesQuery();
     const hasUuidKey = Boolean(capabilities?.propertyTypes.includes('uuid'));
     const isCreateMode = mode === 'create' || !bucket;
-    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [internalOpen, setInternalOpen] = useState(false);
+    const isModalOpen = isOpen ?? internalOpen;
+    const setIsModalOpen = (open: boolean) => {
+        setInternalOpen(open);
+        onOpenChange?.(open);
+    };
     const [value, setValue] = useState(isCreateMode ? '' : (bucket?.title || initialValue));
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string>("");
+
+    useEffect(() => {
+        if (isOpen) {
+            setValue(isCreateMode ? '' : (bucket?.title || initialValue));
+            setError("");
+        }
+    }, [isOpen]);
+
+    const ownId = bucket ? idOf(bucket) : undefined;
+    const isDuplicateTitle = useMemo(
+        () =>
+            value.trim() !== (isCreateMode ? '' : bucket?.title?.trim()) &&
+            hasDuplicateTitle(value, buckets, ownId),
+        [value, buckets, ownId, isCreateMode, bucket?.title]
+    );
     
     const handleSave = async () => {
         try {
@@ -71,13 +98,19 @@ const EditBucket: FC<EditBucketProps> = ({ bucket, mode = 'edit', initialValue =
                 const result = await createBucket(createBucketRequest);
                 if (result.data) {
                     setIsModalOpen(false);
+                    const createdId = idOf(result.data);
+                    if (createdId) navigate(`/bucket/${createdId}`);
+                } else if (result.error) {
+                    const apiError = result.error as { data?: { message?: string } };
+                    setError(apiError.data?.message ?? "Failed to create the bucket.");
                 }
             } else {
-                await renameBucket({ newTitle: value, bucket: bucket! });
+                await renameBucket({ newTitle: value, bucket: bucket! }).unwrap();
                 setIsModalOpen(false);
             }
         } catch (err) {
-            setError(err instanceof Error ? err.message : "An error occurred");
+            const apiMessage = (err as { data?: { message?: string } })?.data?.message;
+            setError(apiMessage ?? (err instanceof Error ? err.message : "An error occurred"));
         } finally {
             setLoading(false);
         }
@@ -97,7 +130,7 @@ const EditBucket: FC<EditBucketProps> = ({ bucket, mode = 'edit', initialValue =
 
     return (
         <>
-            {children({
+            {children?.({
                 isOpen: isModalOpen,
                 onOpen: handleOpen,
                 onClose: handleClose
@@ -115,7 +148,7 @@ const EditBucket: FC<EditBucketProps> = ({ bucket, mode = 'edit', initialValue =
                                     <Text className={styles.headerText}>
                                         {isCreateMode ? 'ADD NEW BUCKET' : 'EDIT NAME'}
                                     </Text>
-                                    <button className={styles.closeButton} onClick={handleClose} type="button">
+                                    <button aria-label="Close" className={styles.closeButton} onClick={handleClose} type="button">
                                         <Icon name="close" size="sm" />
                                     </button>
                                 </div>
@@ -135,6 +168,11 @@ const EditBucket: FC<EditBucketProps> = ({ bucket, mode = 'edit', initialValue =
                                             value={value}
                                         />
                                     </FlexElement>
+                                    {!error && isDuplicateTitle && (
+                                        <Text className={styles.warningText}>
+                                            A bucket named "{value.trim()}" already exists. You can still save, but the two will be hard to tell apart.
+                                        </Text>
+                                    )}
                                     {error && (
                                         <Text variant="danger" className={styles.errorText}>
                                             {error}

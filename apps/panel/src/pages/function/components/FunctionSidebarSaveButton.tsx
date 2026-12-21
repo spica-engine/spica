@@ -1,4 +1,4 @@
-import {Button, Icon} from "oziko-ui-kit";
+import {Button, Icon} from "@spica/ui-kit";
 import styles from "./FunctionSidebarSaveButton.module.scss";
 
 type FunctionSidebarSaveButtonProps = {

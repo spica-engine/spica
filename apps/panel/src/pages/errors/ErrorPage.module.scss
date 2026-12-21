@@ -1,0 +1,41 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--color-text-primary);
+  background-color: var(--color-background);
+
+  &.fullScreen {
+    min-height: 100vh;
+  }
+}
+
+.code {
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-text-muted);
+}
+
+.title {
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+}
+
+.message {
+  max-width: 520px;
+  font-size: var(--font-size-md);
+  color: var(--color-text-muted);
+  word-break: break-word;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}

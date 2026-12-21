@@ -1,6 +1,6 @@
 import React, {type FC, useMemo} from "react";
 import styles from "./DashboardComponentRenderer.module.scss";
-import {Text} from "oziko-ui-kit";
+import {Text} from "@spica/ui-kit";
 import type {DashboardComponent} from "../../../../store/api/dashboardApi";
 import {isChartType} from "../../../../store/api/dashboardApi";
 import type {ChartType} from "chart.js";
@@ -8,7 +8,7 @@ import DashboardItem from "../../../atoms/dashboard-item/DashboardItem";
 import DashboardTable from "../../../atoms/dashboard-table/DashboardTable";
 import DashboardCard from "../../../atoms/dashboard-card/DashboardCard";
 import DashboardStatistic from "../../../atoms/dashboard-statistic/DashboardStatistic";
-import {normalizeChartData, normalizeTableData} from "../utils/transformComponentData";
+import {detectDataShapeProblem, normalizeChartData, normalizeTableData} from "../utils/transformComponentData";
 
 type Props = {
   component: DashboardComponent;
@@ -37,9 +37,24 @@ const DashboardComponentRenderer: FC<Props> = ({
 
   if (error) {
     return (
-      <div className={styles.errorContainer}>
-        <Text size="small">Failed to load component</Text>
-      </div>
+      <ComponentMessage
+        title={component.name}
+        message={`Failed to load component${describeError(error)}`}
+        detail={component.url}
+        onSettingsClick={onSettingsClick}
+      />
+    );
+  }
+
+  const shapeProblem = detectDataShapeProblem(component.type, data);
+  if (shapeProblem) {
+    return (
+      <ComponentMessage
+        title={component.name}
+        message={shapeProblem}
+        detail={component.url}
+        onSettingsClick={onSettingsClick}
+      />
     );
   }
 
@@ -83,6 +98,35 @@ const DashboardComponentRenderer: FC<Props> = ({
 // ---------------------------------------------------------------------------
 // Sub-renderers (keep parent component lean)
 // ---------------------------------------------------------------------------
+
+function describeError(error: any): string {
+  const status = error?.status;
+  const message = error?.data?.message ?? error?.message ?? error?.error;
+  if (status && message) return ` (${status}: ${message})`;
+  if (status) return ` (${status})`;
+  if (message) return ` (${message})`;
+  return "";
+}
+
+const ComponentMessage: FC<{
+  title: string;
+  message: string;
+  detail?: string;
+  onSettingsClick: () => void;
+}> = ({title, message, detail, onSettingsClick}) => (
+  <div className={styles.messageFrame}>
+    <div className={styles.messageHeader}>
+      <span className={styles.messageTitle}>{title}</span>
+      <button type="button" className={`${styles.settingsButton} noDrag`} onClick={onSettingsClick}>
+        Edit
+      </button>
+    </div>
+    <div className={styles.errorContainer} role="alert">
+      <Text size="small" className={styles.messageText}>{message}</Text>
+      {detail && <code className={styles.messageDetail}>{detail}</code>}
+    </div>
+  </div>
+);
 
 const ChartRenderer: FC<{
   component: DashboardComponent;

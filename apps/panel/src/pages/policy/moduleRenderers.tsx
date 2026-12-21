@@ -4,7 +4,7 @@
  */
 
 import React, { useCallback, useMemo, useState } from "react";
-import {Accordion, Checkbox, FlexElement} from "oziko-ui-kit";
+import {Accordion, Checkbox, FlexElement} from "@spica/ui-kit";
 import type {ModuleStatement} from "./hook/useStatement";
 import type {DisplayedStatement} from "./policyStatements";
 import {isActionActive} from "./policyStatements";
@@ -62,7 +62,7 @@ export class AccordionModuleRenderer implements ModuleRenderer<BaseModuleContext
       return {
         title: (
           <div className={styles.actionTitleContainer}>
-            <span>{formatActionName(moduleAction.action, moduleStatement.module)}</span>
+            <span className={styles.checkboxRowLabel}>{formatActionName(moduleAction.action, moduleStatement.module)}</span>
             <Checkbox
               checked={active}
               onChange={e => {

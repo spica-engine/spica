@@ -1,6 +1,5 @@
 import React, {useCallback, useMemo, useState} from "react";
-import {FlexElement, Icon, Spinner, type TableColumn} from "oziko-ui-kit";
-import InfiniteScroll from "react-infinite-scroll-component";
+import {FlexElement, Icon, InfiniteList, Spinner, type TableColumn} from "@spica/ui-kit";
 import {useFillScrollContainer} from "../../../hooks/useFillScrollContainer";
 import SpicaTable from "../table/Table";
 import type {ProfilerEntry} from "../../../store/api/userApi";
@@ -23,7 +22,6 @@ function extractQueryText(row: ProfilerEntry): string {
   const cmd = row.command;
   if (!cmd || Object.keys(cmd).length === 0) return "-";
 
-  // named operation fields
   const opKeys = [
     "find", "aggregate", "update", "insert", "delete",
     "count", "findAndModify", "distinct", "mapReduce", "getMore",
@@ -38,7 +36,6 @@ function extractQueryText(row: ProfilerEntry): string {
     }
   }
 
-  // fallback: stringify the whole command
   return JSON.stringify(cmd);
 }
 
@@ -263,7 +260,7 @@ const ProfilerTable = ({
         </FlexElement>
       ) : isError ? (
         <div className={styles.stateMessage}>
-          <Icon name="alertCircleOutline" size={28} />
+          <Icon name="help" size={28} />
           <span className={styles.stateTitle}>Failed to load profiler entries</span>
           <span className={styles.stateHint}>
             The profile request did not complete. The server may be unreachable or
@@ -281,7 +278,7 @@ const ProfilerTable = ({
           id={scrollContainerId}
           style={{overflowY: "auto", width: "100%", flex: 1}}
         >
-          <InfiniteScroll
+          <InfiniteList
             dataLength={entries.length}
             next={onLoadMore}
             hasMore={hasMore && entries.length > 0}
@@ -295,10 +292,9 @@ const ProfilerTable = ({
             <SpicaTable
               columns={columns}
               data={entries}
-              cellClassName={styles.clickableCell}
               onRowClick={handleRowClick}
             />
-          </InfiniteScroll>
+          </InfiniteList>
         </div>
       )}
 

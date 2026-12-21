@@ -69,7 +69,7 @@
 
 .tabActive {
   composes: tab;
-  color: var(--color-primary);
+  color: var(--color-accent-text);
   font-weight: 600;
   border-bottom-color: var(--color-primary);
 }
@@ -81,7 +81,7 @@
   padding: 1px 6px;
   border-radius: 4px;
   background: rgba(var(--color-primary-rgb), 0.08);
-  color: var(--color-primary);
+  color: var(--color-accent-text);
 }
 
 .tab:not(.tabActive) .tabCount {
@@ -137,7 +137,7 @@
 }
 
 .keyIcon {
-  color: var(--color-font-secondary);
+  color: var(--color-text-muted);
 }
 
 .secretBadge {
@@ -159,14 +159,14 @@
 
 .valueMasked {
   font-family: monospace;
-  color: var(--color-font-secondary);
+  color: var(--color-text-muted);
   letter-spacing: 0.1em;
 }
 
 .revealButton {
   padding: 0;
   width: unset !important;
-  color: var(--color-font-secondary);
+  color: var(--color-text-muted);
 }
 
 .chipList {

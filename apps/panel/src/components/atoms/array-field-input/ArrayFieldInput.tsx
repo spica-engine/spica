@@ -1,8 +1,15 @@
-import React, {useCallback, useMemo} from "react";
-import {ArrayInput} from "oziko-ui-kit";
-import type {TypeChangeEvent} from "oziko-ui-kit/dist/custom-hooks/useInputRepresenter";
-import ObjectFieldInput from "../object-field-input/ObjectFieldInput";
+import React, {useCallback, useMemo, useState} from "react";
+import {Icon, useInputRepresenter} from "@spica/ui-kit";
+import type {
+  TypeChangeEvent,
+  TypeInputTypeMap,
+  TypeProperties
+} from "@spica/ui-kit/dist/custom-hooks/useInputRepresenter";
 import JsonFieldInput from "../../molecules/json-field-input/JsonFieldInput";
+import FieldShell from "../field-shell/FieldShell";
+import {FIELD_REGISTRY} from "../../../domain/fields/registry";
+import type {FieldKind} from "../../../domain/fields/types";
+import {summarizeArrayItem} from "./arrayItemSummary";
 import styles from "./ArrayFieldInput.module.scss";
 
 interface ArrayFieldInputProps {
@@ -16,22 +23,39 @@ interface ArrayFieldInputProps {
   maxItems?: number;
   errors?: any;
   onChange?: (event: TypeChangeEvent<any>) => void;
+  typeOverrides?: Partial<TypeInputTypeMap>;
 }
 
-/**
- * oziko's default `array` renderer forwards the raw value straight to ArrayInput,
- * which does `value.map(...)`. When the form value is empty the drawer passes "" for
- * every field, and during the outside-click close transition an array field can hold a
- * non-array transient — both throw "map is not a function" inside oziko. Coercing to an
- * array here (the exact prop oziko maps) makes that crash unreachable. onChange still
- * keys on `title`, matching oziko's own array renderer, so save behavior is unchanged.
- *
- * Arrays of objects and free-form arrays are additionally special-cased: oziko renders
- * each item through its own useInputRepresenter WITHOUT our typeOverrides, so nested
- * object leaves collapse to "[object Object]" and schema-less items get no editor at all.
- * We render those ourselves — one recursive ObjectFieldInput per item, or a single JSON
- * editor for a fully free-form array — so no array item can ever show "[object Object]".
- */
+const ITEM_KEY = "item";
+
+type ItemEditorProps = {
+  itemProperty: any;
+  value: unknown;
+  onChange: (next: unknown) => void;
+  typeOverrides?: Partial<TypeInputTypeMap>;
+};
+
+const ArrayItemEditor = ({itemProperty, value, onChange, typeOverrides}: ItemEditorProps) => {
+  const properties = useMemo(
+    () => ({[ITEM_KEY]: {...itemProperty, title: ""}}) as TypeProperties,
+    [itemProperty]
+  );
+  const inputs = useInputRepresenter({
+    properties,
+    value: {[ITEM_KEY]: value} as any,
+    onChange: next => onChange(next?.[ITEM_KEY]),
+    typeOverrides
+  });
+  return <>{inputs}</>;
+};
+
+const defaultItemValue = (items: any) => {
+  if (items?.type === "object") return {};
+  const field = FIELD_REGISTRY[items?.type as FieldKind];
+  const value = field?.getDefaultValue({...items, default: undefined});
+  return value === undefined ? null : value;
+};
+
 const ArrayFieldInput: React.FC<ArrayFieldInputProps> = ({
   fieldKey,
   title,
@@ -41,90 +65,22 @@ const ArrayFieldInput: React.FC<ArrayFieldInputProps> = ({
   items,
   minItems,
   maxItems,
-  errors,
-  onChange
+  onChange,
+  typeOverrides
 }) => {
   const itemType: string | undefined = items?.type;
-  const itemProperties = items?.properties;
-  const hasItemProperties = useMemo(
-    () => !!itemProperties && Object.keys(itemProperties).length > 0,
-    [itemProperties]
-  );
+  const hasItemProperties = !!items?.properties && Object.keys(items.properties).length > 0;
+  const useFreeFormJson =
+    !items || (itemType === "object" && !hasItemProperties) || itemType === "array";
 
-  const useObjectItems = itemType === "object" && hasItemProperties;
-  // No usable item schema → the user must edit the whole array as raw JSON.
-  const useFreeFormJson = !items || (itemType === "object" && !hasItemProperties) || itemType === "array";
-
-  const currentItems: any[] = Array.isArray(value) ? value : [];
+  const currentItems: any[] = useMemo(() => (Array.isArray(value) ? value : []), [value]);
+  const [expanded, setExpanded] = useState<Record<number, boolean>>({});
+  const [removed, setRemoved] = useState<{index: number; item: unknown} | null>(null);
 
   const emitArray = useCallback(
-    (next: any[]) => {
-      onChange?.({key: fieldKey, value: next});
-    },
+    (next: any[]) => onChange?.({key: fieldKey, value: next}),
     [onChange, fieldKey]
   );
-
-  const handleAdd = useCallback(() => {
-    if (maxItems != null && currentItems.length >= maxItems) return;
-    emitArray([...currentItems, {}]);
-  }, [emitArray, currentItems, maxItems]);
-
-  const safeValue = useMemo(() => {
-    if (Array.isArray(value)) return value;
-    // undefined/null is already guarded inside oziko (and seeds a default item);
-    // any other non-array (e.g. "" or a stray object) would throw on `.map`.
-    if (value == null) return value as undefined;
-    return [];
-  }, [value]);
-
-  const handleChange = useCallback(
-    (next: any) => {
-      onChange?.({key: title, value: next});
-    },
-    [onChange, title]
-  );
-
-  if (useObjectItems) {
-    const canRemove = minItems == null || currentItems.length > minItems;
-    const canAdd = maxItems == null || currentItems.length < maxItems;
-
-    return (
-      <div className={`${styles.arrayFieldInput} ${className ?? ""}`}>
-        {title && <div className={styles.header}>{title}</div>}
-        <div className={styles.items}>
-          {currentItems.map((item, index) => (
-            <div className={styles.item} key={index}>
-              <div className={styles.itemHeader}>
-                <span className={styles.itemIndex}>{index}</span>
-                <button
-                  type="button"
-                  className={styles.itemRemove}
-                  onClick={() => emitArray(currentItems.filter((_, i) => i !== index))}
-                  disabled={!canRemove}
-                  aria-label={`Remove item ${index}`}
-                >
-                  Remove
-                </button>
-              </div>
-              <ObjectFieldInput
-                fieldKey={`${fieldKey}.${index}`}
-                properties={itemProperties}
-                value={item}
-                onChange={next => {
-                  const nextItems = currentItems.slice();
-                  nextItems[index] = next.value;
-                  emitArray(nextItems);
-                }}
-              />
-            </div>
-          ))}
-        </div>
-        <button type="button" className={styles.addButton} onClick={handleAdd} disabled={!canAdd}>
-          Add item
-        </button>
-      </div>
-    );
-  }
 
   if (useFreeFormJson) {
     return (
@@ -139,19 +95,134 @@ const ArrayFieldInput: React.FC<ArrayFieldInputProps> = ({
     );
   }
 
+  const canRemove = minItems == null || currentItems.length > minItems;
+  const canAdd = maxItems == null || currentItems.length < maxItems;
+  const collapsible = itemType === "object";
+
+  const handleAdd = () => {
+    if (!canAdd) return;
+    setExpanded(prev => ({...prev, [currentItems.length]: true}));
+    setRemoved(null);
+    emitArray([...currentItems, defaultItemValue(items)]);
+  };
+
+  const handleRemove = (index: number) => {
+    setRemoved({index, item: currentItems[index]});
+    setExpanded({});
+    emitArray(currentItems.filter((_, i) => i !== index));
+  };
+
+  const handleUndo = () => {
+    if (!removed) return;
+    const next = currentItems.slice();
+    next.splice(Math.min(removed.index, next.length), 0, removed.item);
+    setRemoved(null);
+    emitArray(next);
+  };
+
+  const handleMove = (index: number, offset: number) => {
+    const target = index + offset;
+    if (target < 0 || target >= currentItems.length) return;
+    const next = currentItems.slice();
+    [next[index], next[target]] = [next[target], next[index]];
+    setExpanded(prev => ({...prev, [index]: prev[target], [target]: prev[index]}));
+    emitArray(next);
+  };
+
+  const countLabel = `${currentItems.length} item${currentItems.length === 1 ? "" : "s"}`;
+
   return (
-    <ArrayInput
-      title={title}
+    <FieldShell
+      label={title}
       description={description}
-      value={safeValue as any}
-      onChange={handleChange}
-      minItems={minItems}
-      maxItems={maxItems}
-      items={items}
-      propertyKey={fieldKey}
-      errors={errors}
       className={className}
-    />
+      actions={<span className={styles.count}>{countLabel}</span>}
+    >
+      <div className={styles.arrayFieldInput}>
+        {currentItems.length === 0 && <div className={styles.empty}>No items yet.</div>}
+        {currentItems.map((item, index) => {
+          const isOpen = !collapsible || expanded[index] === true;
+          const summary = collapsible ? summarizeArrayItem(item, items?.properties) : "";
+          return (
+            <div className={styles.item} key={index}>
+              <div className={styles.itemHeader}>
+                {collapsible ? (
+                  <button
+                    type="button"
+                    className={styles.itemToggle}
+                    onClick={() => setExpanded(prev => ({...prev, [index]: !isOpen}))}
+                    aria-expanded={isOpen}
+                  >
+                    <span className={`${styles.chevron} ${isOpen ? styles.chevronOpen : ""}`}>
+                      <Icon name="chevronDown" size={12} />
+                    </span>
+                    <span className={styles.itemIndex}>Item {index + 1}</span>
+                    {!isOpen && summary && <span className={styles.summary}>{summary}</span>}
+                  </button>
+                ) : (
+                  <span className={styles.itemIndex}>Item {index + 1}</span>
+                )}
+                <div className={styles.itemActions}>
+                  <button
+                    type="button"
+                    className={styles.iconButton}
+                    onClick={() => handleMove(index, -1)}
+                    disabled={index === 0}
+                    aria-label={`Move item ${index + 1} up`}
+                  >
+                    <Icon name="arrowUp" size={12} />
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.iconButton}
+                    onClick={() => handleMove(index, 1)}
+                    disabled={index === currentItems.length - 1}
+                    aria-label={`Move item ${index + 1} down`}
+                  >
+                    <Icon name="arrowDown" size={12} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.iconButton} ${styles.remove}`}
+                    onClick={() => handleRemove(index)}
+                    disabled={!canRemove}
+                    aria-label={`Remove item ${index + 1}`}
+                  >
+                    <Icon name="delete" size={12} />
+                  </button>
+                </div>
+              </div>
+              {isOpen && (
+                <div className={styles.itemBody}>
+                  <ArrayItemEditor
+                    itemProperty={items}
+                    value={item}
+                    typeOverrides={typeOverrides}
+                    onChange={next => {
+                      const nextItems = currentItems.slice();
+                      nextItems[index] = next;
+                      emitArray(nextItems);
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          );
+        })}
+        {removed && (
+          <div className={styles.undo}>
+            Item {removed.index + 1} removed.
+            <button type="button" className={styles.linkButton} onClick={handleUndo}>
+              Undo
+            </button>
+          </div>
+        )}
+        <button type="button" className={styles.addButton} onClick={handleAdd} disabled={!canAdd}>
+          <Icon name="plus" size={12} />
+          Add item
+        </button>
+      </div>
+    </FieldShell>
   );
 };
 

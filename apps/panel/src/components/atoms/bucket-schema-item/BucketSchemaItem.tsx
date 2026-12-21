@@ -7,7 +7,7 @@ import {
   Text,
   type TypeFluidContainer,
   type TypeInputType
-} from "oziko-ui-kit";
+} from "@spica/ui-kit";
 import styles from "./BucketSchemaItem.module.scss";
 
 type TypeBucketSchemaItem = {
@@ -100,7 +100,7 @@ const BucketSchemaItem: FC<TypeBucketSchemaItem> = ({
         children: (
           <>
             {itemDepth === 0 && isHovered && (
-              <Button
+              <Button aria-label="Drag to reorder"
                 variant="icon"
                 color="default"
                 className={`${styles.buttons} ${styles.dragDropButton}`}
@@ -125,7 +125,7 @@ const BucketSchemaItem: FC<TypeBucketSchemaItem> = ({
             gap={10}
             prefix={{
               children: addIcon ? (
-                <Button
+                <Button aria-label="Add inner field"
                   variant="icon"
                   className={styles.buttons}
                   onClick={e => handleButtonClick(e, "add")}
@@ -136,7 +136,7 @@ const BucketSchemaItem: FC<TypeBucketSchemaItem> = ({
             }}
             root={{
               children: editIcon ? (
-                <Button
+                <Button aria-label="Edit field"
                   variant="icon"
                   className={styles.buttons}
                   onClick={e => handleButtonClick(e, "edit")}
@@ -147,7 +147,7 @@ const BucketSchemaItem: FC<TypeBucketSchemaItem> = ({
             }}
             suffix={{
               children: deleteIcon ? (
-                <Button
+                <Button aria-label="Delete field"
                   variant="icon"
                   color="danger"
                   className={styles.buttons}
@@ -161,7 +161,7 @@ const BucketSchemaItem: FC<TypeBucketSchemaItem> = ({
         )
       }}
       {...props}
-      className={`${styles.bucketSchemaItem} ${props.className}`}
+      className={`${styles.bucketSchemaItem} ${props.className ?? ""}`}
     />
   );
 };

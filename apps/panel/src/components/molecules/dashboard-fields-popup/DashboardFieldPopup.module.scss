@@ -3,12 +3,12 @@
   background-color: var(--color-menu-background);
   border-radius: var(--border-radius-md);
   .title {
-    color: #000000;
+    color: var(--color-text-primary);
     font-weight: bold;
     padding: var(--padding-sm) 0;
   }
   .buttonText {
-    color: var(--color-font-secondary);
+    color: var(--color-text-muted);
   }
   .cancelButton {
     border: 0;

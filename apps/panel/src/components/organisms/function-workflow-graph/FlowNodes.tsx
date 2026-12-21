@@ -1,6 +1,6 @@
 import React, {memo} from "react";
 import {Handle, Position, type NodeProps} from "@xyflow/react";
-import {Icon, type IconName} from "oziko-ui-kit";
+import {Icon, type IconName} from "@spica/ui-kit";
 import type {FunctionHubData, DataSatelliteData, NodeFocus} from "./graphModel";
 import styles from "./FunctionWorkflowGraph.module.scss";
 

@@ -1,4 +1,4 @@
-import {FlexElement} from "oziko-ui-kit";
+import {FlexElement} from "@spica/ui-kit";
 import styles from "./WelcomeText.module.scss";
 import {memo} from "react";
 const WelcomeText = () => {

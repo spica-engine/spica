@@ -1,9 +1,7 @@
 import {useEffect} from "react";
-import {useNavigate} from "react-router-dom";
 import {useAuth} from "../contexts/AuthContext";
 
 export function useRequestTracker() {
-  const navigate = useNavigate();
   const {logout} = useAuth();
   useEffect(() => {
     if (typeof PerformanceObserver === "undefined") return;
@@ -16,7 +14,6 @@ export function useRequestTracker() {
           entry.responseStatus === 401
         ) {
           logout();
-          navigate("/passport/identify");
           observer.disconnect();
         }
       }
@@ -29,5 +26,5 @@ export function useRequestTracker() {
     }
 
     return () => observer.disconnect();
-  }, []);
+  }, [logout]);
 }

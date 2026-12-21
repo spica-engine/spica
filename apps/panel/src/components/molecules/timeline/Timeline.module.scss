@@ -2,7 +2,7 @@
   padding: 0 !important;
   height: unset;
   svg {
-    color: #5187ed;
+    color: var(--color-accent-text);
   }
 }
 
@@ -10,13 +10,13 @@
   position: relative;
   .date {
     min-width: 120px;
-    border: 1.5px solid #5187ed;
+    border: 1.5px solid var(--color-accent-text);
     border-radius: var(--border-radius-round);
     padding: var(--padding-sm) var(--padding-md);
     position: absolute;
     bottom: -10px;
-    background: white;
-    color: #5187ed !important;
+    background: var(--color-surface);
+    color: var(--color-accent-text) !important;
     font-size: var(--font-size-sm) !important;
     font-weight: 600;
 

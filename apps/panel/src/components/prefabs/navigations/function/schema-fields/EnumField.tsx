@@ -1,4 +1,4 @@
-import {EnumInput} from "oziko-ui-kit";
+import {EnumInput} from "@spica/ui-kit";
 import type {SchemaFieldProps, SchemaFieldRenderer} from "./types";
 
 const EnumField = ({fieldKey, label, schema, value, onChange}: SchemaFieldProps) => {

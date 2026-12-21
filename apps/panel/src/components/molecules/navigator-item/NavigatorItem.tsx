@@ -1,10 +1,12 @@
 import React, {type FC, memo} from "react";
 import styles from "./NavigatorItem.module.scss";
-import {Text, Icon, FluidContainer, type TypeFluidContainer, type IconName} from "oziko-ui-kit";
+import {Text, Icon, FluidContainer, type TypeFluidContainer, type IconName} from "@spica/ui-kit";
 import Button from "../../atoms/button/Button";
 
 type SuffixIcon = {
   name: IconName;
+  /** Accessible name of the icon-only button. */
+  label?: string;
   onClick?: () => void;
   ref?: React.Ref<HTMLButtonElement>;
 };
@@ -43,9 +45,10 @@ const NavigatorItem: FC<NavigatorItemProps> = ({
           <>
             {
               <>
-                {suffixIcons.map(({name, onClick, ref}, index) => (
+                {suffixIcons.map(({name, label, onClick, ref}, index) => (
                   <Button
                     key={index}
+                    aria-label={label ?? name}
                     color="transparent"
                     className={styles.suffixButton}
                     onClick={onClick}
@@ -63,7 +66,7 @@ const NavigatorItem: FC<NavigatorItemProps> = ({
         )
       }}
       {...props}
-      className={`${styles.navigatorItem} ${props.className}`}
+      className={`${styles.navigatorItem} ${props.className ?? ""}`}
     />
   );
 };

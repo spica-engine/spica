@@ -12,6 +12,34 @@
     border-bottom: 1px solid var(--color-border);
   }
 
+  .sortHeader {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--gap-xs);
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .bucketNameCell {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-sm);
+    min-width: 0;
+    width: 100%;
+  }
+
+  .bucketName {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .title {
     font-size: var(--font-size-md);
     font-weight: 600;

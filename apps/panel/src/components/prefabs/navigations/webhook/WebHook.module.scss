@@ -49,7 +49,7 @@
 
 .webhookItemActive {
   background: var(--color-accent-subtle);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-weight: var(--font-weight-medium);
 
   .dotsMenu {
@@ -294,8 +294,24 @@
 
   &:hover {
     border-color: var(--color-accent);
-    color: var(--color-accent);
+    color: var(--color-accent-text);
     background: var(--color-accent-subtle);
   }
 }
 
+
+.loadMoreBtn {
+  margin: var(--spacing-5) var(--spacing-7);
+  padding: var(--spacing-4) var(--spacing-7);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}

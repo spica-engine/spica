@@ -1,7 +1,7 @@
 import React, {useCallback, useRef, type FC, type ReactNode} from "react";
 import {useDrag, useDrop} from "react-dnd";
 import type {Identifier, XYCoord} from "dnd-core";
-import {FluidContainer, Icon, type IconName} from "oziko-ui-kit";
+import {FluidContainer, Icon, Text, type IconName} from "@spica/ui-kit";
 
 type NavigationDragItem = {
   id: string;
@@ -48,6 +48,7 @@ export const shouldPreventHover = (
 export type SortableNavigationItemProps = {
   id: string;
   title: string;
+  tooltip?: string;
   index: number;
   groupKey: string;
   dndType: string;
@@ -68,6 +69,7 @@ export type SortableNavigationItemProps = {
 const SortableNavigationItem: FC<SortableNavigationItemProps> = ({
   id,
   title,
+  tooltip,
   index,
   groupKey,
   dndType,
@@ -159,12 +161,10 @@ const SortableNavigationItem: FC<SortableNavigationItemProps> = ({
         className={`${itemClassName ?? ''}${isActive && activeClassName ? ` ${activeClassName}` : ''}`}
         onClick={handleClick}
       >
-        <Icon
-          name={iconName}
-          size="sm"
-          style={{flexShrink: 0, opacity: isActive ? 1 : 0.6} as React.CSSProperties}
-        />
-        <span className={titleClassName}>{title}</span>
+        <span style={{display: "inline-flex", flexShrink: 0, opacity: isActive ? 1 : 0.6}}>
+          <Icon name={iconName} size="sm" />
+        </span>
+        <span className={titleClassName} title={tooltip ?? title}>{title}</span>
         {renderSuffix && (
           <div className={suffixClassName}>{renderSuffix(setDragHandleRef)}</div>
         )}

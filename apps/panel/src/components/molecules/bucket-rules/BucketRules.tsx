@@ -1,4 +1,4 @@
-import {Button, FluidContainer, Icon, Modal, Popover, Text} from "oziko-ui-kit";
+import {Button, FluidContainer, Icon, Modal, Popover, Text} from "@spica/ui-kit";
 import {memo, useCallback, useEffect, useState} from "react";
 import styles from "./BucketRules.module.scss";
 import Editor from "@monaco-editor/react";
@@ -158,7 +158,8 @@ const EditorForm = ({bucket, handleClose}: EditorFormProps) => {
 
   useEffect(() => {
     if (apiError) {
-      setError(typeof apiError === 'string' ? apiError : 'An error occurred');
+      const message = (apiError as {data?: {message?: string}})?.data?.message;
+      setError(typeof apiError === 'string' ? apiError : message || 'An error occurred');
     } else {
       setError(null);
     }
@@ -191,8 +192,7 @@ const EditorForm = ({bucket, handleClose}: EditorFormProps) => {
             return;
           }
 
-          console.error("Failed to change bucket rules");
-          setError("Failed to change bucket rules");
+          setError(result.error?.data?.message || "Failed to change bucket rules");
         });
       } catch (error) {
         console.error("Error parsing rules:", error);
@@ -255,7 +255,7 @@ const EditorForm = ({bucket, handleClose}: EditorFormProps) => {
         </Button>
 
         <Button disabled={loading} loading={loading} onClick={() => handleSubmit(value)}>
-          <Icon name="filter" size="sm" />
+          <Icon name="save" size="sm" />
           Apply
         </Button>
       </div>

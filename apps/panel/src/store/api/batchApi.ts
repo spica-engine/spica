@@ -44,7 +44,8 @@ export const batchApi = baseApi.injectEndpoints({
         url: "/batch",
         method: "POST",
         body
-      })
+      }),
+      invalidatesTags: ["Stats"]
     })
   })
 });

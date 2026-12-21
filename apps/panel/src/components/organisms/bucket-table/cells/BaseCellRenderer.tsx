@@ -1,4 +1,4 @@
-import { FlexElement } from "oziko-ui-kit";
+import { FlexElement } from "@spica/ui-kit";
 import React from "react";
 import styles from "./Cells.module.scss";
 

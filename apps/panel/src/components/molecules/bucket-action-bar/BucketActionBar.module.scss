@@ -1,5 +1,6 @@
 .container {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   padding: 7px 16px;
@@ -12,9 +13,10 @@
 
 .toolbarLeft {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  flex: 1;
+  flex: 1 1 320px;
   min-width: 0;
 }
 
@@ -24,8 +26,37 @@
 
 .toolbarRight {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
+  margin-left: auto;
+}
+
+@media (max-width: 600px) {
+  .container {
+    padding: 6px 12px;
+  }
+
+  .toolbarLeft {
+    flex-basis: 100%;
+  }
+
+  .searchBar {
+    flex: 1 1 100%;
+    min-width: 0;
+    justify-content: flex-start !important;
+
+    > * {
+      flex: 1 1 auto;
+      max-width: none;
+    }
+  }
+
+  .toolbarRight {
+    margin-left: 0;
+    justify-content: flex-start;
+  }
 }
 
 .ghostButton {
@@ -72,6 +103,22 @@
   width: 100%;
 }
 
+.displayAllRow,
+.columnRow {
+  width: 100%;
+  border: 0;
+  margin: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+}
+
 .displayAllRow {
   display: flex;
   align-items: center;
@@ -95,17 +142,26 @@
   color: var(--color-font-primary);
 }
 
+// Rows are 36px. The list is sized to a whole number of rows plus half of the
+// next one, so it is obvious there is more below instead of looking cut off.
 .columnList {
-  max-height: 340px;
+  max-height: min(9.5 * 36px, calc(100vh - 220px));
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-text-faint) transparent;
 
   &::-webkit-scrollbar {
-    width: 3px;
+    width: 6px;
   }
   &::-webkit-scrollbar-thumb {
-    background: var(--color-border);
-    border-radius: 2px;
+    background: var(--color-text-faint);
+    border-radius: 3px;
   }
+}
+
+.columnListMore {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
 }
 
 .columnRow {
@@ -143,7 +199,6 @@
   flex: 1;
   font-size: 12px;
   color: var(--color-font-tertiary);
-  font-family: "JetBrains Mono", "Courier New", monospace;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -203,18 +258,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: "JetBrains Mono", "Courier New", monospace;
 }
 
 .columnButtonActive {
   background: rgba(var(--color-primary-rgb), 0.07) !important;
   border-color: var(--color-primary) !important;
-  color: var(--color-primary) !important;
+  color: var(--color-accent-text) !important;
 }
 
 .chipActive {
   border-color: var(--color-primary) !important;
-  color: var(--color-primary) !important;
+  color: var(--color-accent-text) !important;
   background: rgba(var(--color-primary-rgb), 0.07) !important;
   font-weight: 500 !important;
 }
@@ -231,7 +285,6 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: "JetBrains Mono", "Courier New", monospace;
 }
 
 .filterChipsBar {
@@ -251,7 +304,7 @@
   gap: 5px;
   background: rgba(var(--color-primary-rgb), 0.07);
   border: 1px solid rgba(var(--color-primary-rgb), 0.13);
-  color: var(--color-primary);
+  color: var(--color-accent-text);
   border-radius: 5px;
   padding: 3px 5px 3px 8px;
   font-size: 11.5px;
@@ -259,7 +312,6 @@
 }
 
 .filterChipField {
-  font-family: "JetBrains Mono", "Courier New", monospace;
   font-size: 10.5px;
 }
 

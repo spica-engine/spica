@@ -1,5 +1,5 @@
 import {memo, useState} from "react";
-import {Button, Icon} from "oziko-ui-kit";
+import {Button, Icon} from "@spica/ui-kit";
 import {useDeleteStorageItemMutation} from "../../../store/api";
 import Confirmation from "../../molecules/confirmation/Confirmation";
 import styles from "./DeleteFileButton.module.scss";

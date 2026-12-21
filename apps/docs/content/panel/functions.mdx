@@ -18,7 +18,11 @@ The code editor gives you syntax highlighting, type information for TypeScript a
 | **Dependencies**       | Install, update and remove npm packages.                                                                                  |
 | **Environment**        | Attach [environment variables and secrets](/functions/environment).                                                       |
 
-**Save** builds and deploys the function. The **Logs** drawer at the bottom shows the function's latest logs while you work.
+**Save** (or Cmd/Ctrl+S) builds and deploys the function. The panel checks the code for syntax errors first: if it finds any, it does not save and lists each error with its line and column (click one to jump to it). Build errors returned by the API are listed the same way. A dot next to the function name marks unsaved changes. A function that has no saved code yet shows a **No index yet** notice. The **Logs** drawer at the bottom shows the function's latest logs while you work.
+
+The **Scheduled** trigger validates the cron expression as you type (`*`, a number or `*/step` per field, with an optional leading seconds field), previews the next three runs in the chosen timezone, and offers common presets. Pick the timezone from the searchable list.
+
+On screens narrower than 900 px, the configuration panel moves below the editor.
 
 ## Logs
 

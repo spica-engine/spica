@@ -3,7 +3,7 @@
  * email: rio.kenan@gmail.com
  */
 
-import {useCallback, useEffect, useMemo, useState} from "react";
+import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {useParams, useNavigate} from "react-router-dom";
 import type {KeyboardEvent} from "react";
 import {
@@ -25,12 +25,40 @@ import Loader from "../../components/atoms/loader/Loader";
 import FunctionModal from "../../components/prefabs/navigations/function/FunctionModal";
 import FunctionDeleteConfirmation from "./components/FunctionDeleteConfirmation";
 import FunctionEditorLayout from "./components/FunctionEditorLayout";
-import FunctionEditorPanel from "./components/FunctionEditorPanel";
+import FunctionEditorPanel, {type SaveFeedback} from "./components/FunctionEditorPanel";
+import type {CodeEditorApi, EditorDiagnostic} from "./components/CodeEditor";
+import {validateCron} from "./utils/cron";
 import FunctionHeader from "./components/FunctionHeader";
 import FunctionLogFooter from "./components/FunctionLogFooter";
 import FunctionSidebar from "./components/FunctionSidebar";
 import styles from "./FunctionPage.module.scss";
 import { idOf } from "../../utils/recordKey";
+
+type BuildDiagnostic = {text?: string; message?: string; start?: {line?: number; column?: number}};
+
+function toSaveFeedback(error: unknown): SaveFeedback {
+  const data = (error as {data?: unknown})?.data;
+  const diagnostics = Array.isArray(data)
+    ? data
+    : Array.isArray((data as {message?: unknown})?.message)
+      ? ((data as {message: unknown[]}).message)
+      : null;
+  if (diagnostics && diagnostics.length) {
+    return {
+      kind: "build",
+      diagnostics: (diagnostics as BuildDiagnostic[]).map(diagnostic => ({
+        line: diagnostic.start?.line ?? 1,
+        column: diagnostic.start?.column ?? 1,
+        message: diagnostic.text ?? diagnostic.message ?? String(diagnostic),
+      })),
+    };
+  }
+  const message =
+    typeof data === "string"
+      ? data
+      : (data as {message?: string})?.message ?? (error as {error?: string})?.error ?? "The code could not be saved.";
+  return {kind: "error", message};
+}
 
 const IMPORT_REGEX = /^import\s+\*\s+as\s+(\w+)\s+from\s+["']\.\.\/\.\.\/([^/]+)\/\.build["'];?\s*$/gm;
 
@@ -42,9 +70,16 @@ const FunctionPage = () => {
   const {data: fn, isLoading: isFnLoading} = useGetFunctionQuery(functionId, {
     skip: !functionId,
   });
-  const {data: indexData, isLoading: isIndexLoading} = useGetFunctionIndexQuery(functionId, {
+  const {
+    data: indexData,
+    isLoading: isIndexLoading,
+    error: indexError,
+  } = useGetFunctionIndexQuery(functionId, {
     skip: !functionId,
   });
+  const isIndexMissing = (indexError as {status?: number} | undefined)?.status === 404;
+  const editorApiRef = useRef<CodeEditorApi | null>(null);
+  const [saveFeedback, setSaveFeedback] = useState<SaveFeedback | null>(null);
   const {data: information} = useGetFunctionInformationQuery();
   const [updateIndex, {isLoading: isIndexSaving}] = useUpdateFunctionIndexMutation();
   const [updateFunction] = useUpdateFunctionMutation();
@@ -81,6 +116,13 @@ const FunctionPage = () => {
     }
     return [];
   }, [fn]);
+
+  useEffect(() => {
+    setCode("");
+    setLastSavedCode("");
+    setLastSaveTime(null);
+    setSaveFeedback(null);
+  }, [functionId]);
 
   useEffect(() => {
     if (indexData?.index != null) {
@@ -151,19 +193,54 @@ const FunctionPage = () => {
     JSON.stringify(localEnvVars) !== JSON.stringify(fn?.env_vars ?? []) ||
     JSON.stringify(localSecrets) !== JSON.stringify(fn?.secrets ?? []);
 
+  const checkSyntax = useCallback(async (): Promise<boolean> => {
+    let errors: EditorDiagnostic[] = [];
+    try {
+      errors = (await editorApiRef.current?.getSyntaxErrors()) ?? [];
+    } catch {
+      errors = [];
+    }
+    if (errors.length) {
+      setSaveFeedback({kind: "syntax", diagnostics: errors});
+      return false;
+    }
+    return true;
+  }, []);
+
+  const saveIndex = useCallback(
+    async (id: string) => {
+      try {
+        await updateIndex({id, index: code}).unwrap();
+        setLastSavedCode(code);
+        setLastSaveTime(new Date());
+        setSaveFeedback(null);
+        return true;
+      } catch (error) {
+        setSaveFeedback(toSaveFeedback(error));
+        return false;
+      }
+    },
+    [code, updateIndex]
+  );
+
   const handleSaveIndex = useCallback(async () => {
     if (!functionId || isIndexSaving) return;
-    try {
-      await updateIndex({id: functionId, index: code}).unwrap();
-      setLastSavedCode(code);
-      setLastSaveTime(new Date());
-    } catch {
-      // RTK Query handles the error
-    }
-  }, [functionId, code, isIndexSaving, updateIndex]);
+    if (!(await checkSyntax())) return;
+    await saveIndex(functionId);
+  }, [functionId, isIndexSaving, checkSyntax, saveIndex]);
 
   const handleSaveSidebar = useCallback(async () => {
     if (!fn || !idOf(fn) || isSidebarSaving) return;
+    if (hasUnsavedChanges && !(await checkSyntax())) return;
+    const invalidSchedule = localTriggers
+      .map(trigger => ({trigger, result: trigger.type === "schedule" ? validateCron(trigger.options?.frequency ?? "") : null}))
+      .find(({trigger, result}) => (result && !result.valid) || (trigger.type === "schedule" && !trigger.options?.timezone));
+    if (invalidSchedule) {
+      const reason =
+        invalidSchedule.result && !invalidSchedule.result.valid ? invalidSchedule.result.error : "Timezone is required";
+      setSaveFeedback({kind: "error", message: `Trigger "${invalidSchedule.trigger.handler ?? "schedule"}": ${reason}`});
+      return;
+    }
     setIsSidebarSaving(true);
     try {
       const triggersChanged = JSON.stringify(localTriggers) !== JSON.stringify(serverTriggers);
@@ -210,14 +287,14 @@ const FunctionPage = () => {
       }
 
       if (hasUnsavedChanges) {
-        await updateIndex({id: idOf(fn)!, index: code}).unwrap();
-        setLastSavedCode(code);
-        setLastSaveTime(new Date());
+        await saveIndex(idOf(fn)!);
       }
+    } catch (error) {
+      setSaveFeedback(toSaveFeedback(error));
     } finally {
       setIsSidebarSaving(false);
     }
-  }, [fn, localTriggers, serverTriggers, localEnvVars, localSecrets, isSidebarSaving, updateFunction, injectEnvVar, ejectEnvVar, injectSecret, ejectSecret, hasUnsavedChanges, code, updateIndex]);
+  }, [fn, localTriggers, serverTriggers, localEnvVars, localSecrets, isSidebarSaving, updateFunction, injectEnvVar, ejectEnvVar, injectSecret, ejectSecret, hasUnsavedChanges, checkSyntax, saveIndex]);
 
   const handleDeleteConfirm = useCallback(async () => {
     if (!functionId) return;
@@ -329,6 +406,10 @@ const FunctionPage = () => {
             onSave={handleSaveIndex}
             functionId={functionId}
             extraLibs={extraLibs}
+            apiRef={editorApiRef}
+            isIndexMissing={isIndexMissing && lastSavedCode === "" && !lastSaveTime}
+            feedback={saveFeedback}
+            onDismissFeedback={() => setSaveFeedback(null)}
           />
         }
         footer={
@@ -371,6 +452,7 @@ const FunctionPage = () => {
 
       <FunctionDeleteConfirmation
         isOpen={isDeleteOpen}
+        functionName={fn.name}
         loading={isDeleting}
         error={deleteErrorMessage}
         onConfirm={handleDeleteConfirm}

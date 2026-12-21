@@ -5,7 +5,7 @@
 
 import React from "react";
 import type { ModuleRenderer, BaseModuleContext } from "../moduleRenderers";
-import { Icon } from "oziko-ui-kit";
+import { Icon } from "@spica/ui-kit";
 import type { AuthenticationStrategy } from "../../../store/api/authenticationStrategyApi";
 import {
   buildResourceAccordionItems,

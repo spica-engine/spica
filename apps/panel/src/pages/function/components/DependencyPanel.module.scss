@@ -23,7 +23,7 @@
   font-size: 11px;
   font-weight: 700;
   background: var(--color-bg-secondary, rgba(0, 0, 0, 0.06));
-  color: var(--color-font-secondary);
+  color: var(--color-text-muted);
   border-radius: 20px;
   padding: 1px 8px;
   line-height: 1.5;
@@ -98,8 +98,8 @@
 
   &::placeholder {
     font-family: 'DM Sans', sans-serif;
-    color: var(--color-font-secondary);
-    opacity: 0.6;
+    color: var(--color-text-muted);
+    opacity: 1;
   }
 
   &:disabled {
@@ -124,6 +124,15 @@
   border-radius: 6px !important;
   background: var(--color-accent, var(--color-primary, #6366f1)) !important;
   color: #fff !important;
+  opacity: 1 !important;
+  cursor: pointer;
+
+  &:disabled {
+    background: var(--color-surface-2, rgba(0, 0, 0, 0.06)) !important;
+    color: var(--color-text-muted) !important;
+    border: 1px solid var(--color-border, rgba(0, 0, 0, 0.12)) !important;
+    cursor: not-allowed;
+  }
 }
 
 // ─── Empty state ─────────────────────────────────────────────────────────────
@@ -136,7 +145,6 @@
   gap: 6px;
   padding: 6px 0 4px;
   color: var(--color-text-muted, var(--color-font-secondary));
-  opacity: 0.6;
   font-size: 12px;
   width: 100%;
 }

@@ -76,7 +76,7 @@ const FunctionLogTable = ({
               <button
                 key={chip.key}
                 type="button"
-                className={`${styles.severityChip} ${chipClassName} ${selected ? styles.severityChipSelected : ""}`}
+                className={`${styles.severityChip} ${chipClassName ?? ""} ${selected ? styles.severityChipSelected : ""}`}
                 onClick={() => onSeverityToggle(chip.key)}
               >
                 {chip.dotLabel && <span className={styles.severityDot}>{chip.dotLabel}</span>}
@@ -131,7 +131,13 @@ const FunctionLogTable = ({
                       <circle cx="11" cy="11" r="8" />
                       <path d="M21 21l-4.35-4.35" />
                     </svg>
-                    <span>{isFetching ? "Loading logs..." : "No logs match your filters"}</span>
+                    <span>
+                      {isFetching
+                        ? "Loading logs..."
+                        : searchQuery.trim() || severityFilters.length > 0
+                          ? "No logs match your filters"
+                          : "No logs yet. Logs appear here after the function runs."}
+                    </span>
                   </div>
                 </td>
               </tr>
@@ -144,7 +150,7 @@ const FunctionLogTable = ({
                   <Fragment key={idOf(log)!}>
                     <tr className={`${styles.logRow} ${expanded ? styles.logRowExpanded : ""}`} onClick={() => onToggleRow(idOf(log)!)}>
                       <td className={styles.expandColumn}>
-                        <button
+                        <button aria-label={expanded ? "Collapse log" : "Expand log"}
                           type="button"
                           className={styles.expandButton}
                           onClick={event => {

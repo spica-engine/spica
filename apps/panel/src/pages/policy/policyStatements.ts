@@ -163,7 +163,8 @@ export function validateStatements(
 export function toggleAllModuleActions(
   displayedStatement: DisplayedStatement,
   moduleActions: Array<{ action: string; resource?: { include: string[]; exclude: string[] } }>,
-  enable: boolean
+  enable: boolean,
+  wildcard = "*"
 ): DisplayedStatement {
   if (enable) {
     const newActions = moduleActions.map((moduleAction) => {
@@ -171,9 +172,8 @@ export function toggleAllModuleActions(
       if (existingAction) return existingAction;
 
       const newAction: DisplayedAction = { name: moduleAction.action };
-      // If module action has resource, it accepts resource
       if (moduleAction.resource !== undefined) {
-        newAction.resource = { include: [], exclude: [] };
+        newAction.resource = { include: [wildcard], exclude: [] };
       }
       return newAction;
     });
@@ -182,6 +182,16 @@ export function toggleAllModuleActions(
   } else {
     return { ...displayedStatement, actions: [] };
   }
+}
+
+export const PAIR_RESOURCE_MODULES = [
+  "passport:apikey:policy",
+  "passport:identity:policy",
+  "passport:user:policy"
+];
+
+export function moduleWildcard(module: string): string {
+  return PAIR_RESOURCE_MODULES.includes(module) ? "*/*" : "*";
 }
 
 export function areAllModuleActionsEnabled(

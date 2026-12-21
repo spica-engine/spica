@@ -14,7 +14,7 @@ import {
   type ReactNode
 } from "react";
 import {useNavigate, useLocation} from "react-router-dom";
-import {Button, Icon, helperUtils} from "oziko-ui-kit";
+import {Button, Icon} from "@spica/ui-kit";
 import {useDrag, useDrop} from "react-dnd";
 import type {Identifier} from "dnd-core";
 import styles from "../Navigation.module.scss";
@@ -29,6 +29,7 @@ import SortableNavigationItem, {shouldPreventHover} from "../SortableNavigationI
 import FunctionModal from "./FunctionModal";
 import Confirmation from "../../../molecules/confirmation/Confirmation";
 import { idOf } from "../../../../utils/recordKey";
+import {naturalCompare} from "../../../../utils/naturalCompare";
 
 const FUNCTION_ITEM_TYPE = "FUNCTION_NAVIGATION_ITEM";
 const CATEGORY_ITEM_TYPE = "FUNCTION_NAVIGATION_CATEGORY";
@@ -271,7 +272,7 @@ const FunctionNavigation = () => {
         return orderA - orderB;
       }
 
-      return a.name.localeCompare(b.name);
+      return naturalCompare(a.name, b.name);
     });
   }, [functionList]);
 
@@ -497,7 +498,7 @@ const FunctionNavigation = () => {
         suffixClassName={styles.navItemActions}
         renderSuffix={dragHandleRef => (
           <>
-            <Button
+            <Button aria-label={`Delete ${fn.name}`}
               variant="icon"
               color="transparent"
               className={styles.button}
@@ -506,7 +507,7 @@ const FunctionNavigation = () => {
               <Icon name="delete" size="sm" />
             </Button>
             <div ref={dragHandleRef}>
-              <Button variant="icon" color="transparent" className={styles.button}>
+              <Button aria-label={`Drag to reorder ${fn.name}`} variant="icon" color="transparent" className={styles.button}>
                 <Icon name="grip" size="sm" />
               </Button>
             </div>
@@ -530,7 +531,7 @@ const FunctionNavigation = () => {
         <SortableCategoryItem
           key={groupItem.category ?? groupIndex}
           categoryKey={groupItem.category}
-          categoryName={helperUtils.capitalize(groupItem.category)}
+          categoryName={groupItem.category}
           index={groupIndex}
           isCollapsed={collapsedCategories[groupItem.category] ?? false}
           onToggleCollapse={handleToggleCategoryCollapse}
@@ -582,9 +583,11 @@ const FunctionNavigation = () => {
             {orderedGrouped.length > 0 && (
               <div className={functionNavigationStyles.uncategorizedLabel}>Uncategorized</div>
             )}
-            {filteredUngrouped.map(({fn, index}) =>
-              renderFunctionItem(fn, index, fn.category ?? UNGROUPED_CATEGORY_KEY)
-            )}
+            <div className={orderedGrouped.length > 0 ? functionNavigationStyles.catGroupItems : undefined}>
+              {filteredUngrouped.map(({fn, index}) =>
+                renderFunctionItem(fn, index, fn.category ?? UNGROUPED_CATEGORY_KEY)
+              )}
+            </div>
           </>
         )}
       </div>

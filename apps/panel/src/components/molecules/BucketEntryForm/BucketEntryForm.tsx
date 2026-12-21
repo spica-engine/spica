@@ -1,4 +1,4 @@
-import {FlexElement} from "oziko-ui-kit";
+import {FlexElement} from "@spica/ui-kit";
 import styles from "./BucketEntryForm.module.scss";
 import type {ValidationErrors} from "../../organisms/BucketEntryDrawer/services";
 

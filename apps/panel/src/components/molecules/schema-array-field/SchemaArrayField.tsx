@@ -1,5 +1,5 @@
 import {useCallback} from "react";
-import {Button, Icon, Select, StringInput} from "oziko-ui-kit";
+import {Button, Icon, Select, StringInput} from "@spica/ui-kit";
 import type {ConfigSchemaProperty} from "../../../store/api/configApi";
 import {genId, getNestedValue, setNestedValue, humanize} from "../../../pages/config/configHelpers";
 import styles from "../schema-field-shared.module.scss";
@@ -74,7 +74,7 @@ const SchemaArrayField = ({path, schema, options, onBatchUpdate, isNested = fals
       )}
       {items.length === 0 && (
         <div className={styles.arrayEmptyState}>
-          No items yet. Use "+ Add" to add one.
+          No items yet. Select Add to create one.
         </div>
       )}
       {items.map((item, index) => (
@@ -108,6 +108,8 @@ const SchemaArrayField = ({path, schema, options, onBatchUpdate, isNested = fals
             color="danger"
             onClick={() => removeItem(index)}
             className={styles.removeButton}
+            aria-label="Remove item"
+            title="Remove item"
           >
             <Icon name="close" />
           </Button>

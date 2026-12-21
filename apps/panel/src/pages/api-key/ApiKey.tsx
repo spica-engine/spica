@@ -1,6 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { Button, FlexElement, Icon, Spinner, Table, type TableColumn } from "oziko-ui-kit";
-import InfiniteScroll from "react-infinite-scroll-component";
+import { Button, FlexElement, Icon, type TableColumn } from "@spica/ui-kit";
 import {
   useGetApiKeysQuery,
   useDeleteApiKeyMutation,
@@ -8,7 +7,11 @@ import {
 } from "../../store/api/apiKeyApi";
 import { useGetPoliciesQuery, type Policy } from "../../store/api/policyApi";
 import DeleteEntity from "../../components/prefabs/delete-entity/DeleteEntity";
-import { useInfiniteList } from "../../hooks/useInfiniteList";
+import { usePagedList } from "../../hooks/usePagedList";
+import PagedTable from "../../components/organisms/paged-table/PagedTable";
+import { matchesSearch } from "../../utils/accessListQuery";
+import { policyDisplayName } from "../../utils/policyDisplayName";
+import { maskSecret } from "./maskSecret";
 import ApiKeyDrawer from "./ApiKeyDrawer";
 import ApiKeyActionBar from "../../components/molecules/api-key-action-bar/ApiKeyActionBar";
 import styles from "./ApiKey.module.scss";
@@ -22,25 +25,32 @@ const ApiKeyPage = () => {
   const [skip, setSkip] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
 
+  const isSearching = searchQuery.trim().length > 0;
+
   const {
     currentData: apiKeyResponse,
     isLoading,
     isFetching,
-  } = useGetApiKeysQuery({
-    limit: PAGE_SIZE,
-    skip,
+  } = useGetApiKeysQuery(isSearching ? { skip: 0 } : { limit: PAGE_SIZE, skip }, {
+    refetchOnMountOrArgChange: true,
   });
 
-  const { allItems, hasMore, handleLoadMore, resetList } =
-    useInfiniteList<ApiKeyType>({
-      response: apiKeyResponse,
-      isFetching,
-      pageSize: PAGE_SIZE,
-      queryKey: "all",
-      scrollContainerId: "apikey-scroll-container",
-      skip,
-      setSkip,
-    });
+  const {
+    items: allItems,
+    total,
+    hasMore,
+    isFetchingMore,
+    loadMore,
+    reset: resetList,
+  } = usePagedList<ApiKeyType>({
+    page: apiKeyResponse?.data,
+    total: apiKeyResponse?.meta?.total,
+    isFetching,
+    pageSize: PAGE_SIZE,
+    queryKey: isSearching ? "search" : "all",
+    skip,
+    setSkip,
+  });
 
   const { data: policies } = useGetPoliciesQuery();
   const [deleteApiKeyMutation] = useDeleteApiKeyMutation();
@@ -53,10 +63,20 @@ const ApiKeyPage = () => {
   const [selectedApiKey, setSelectedApiKey] = useState<ApiKeyType | null>(null);
   const [createdKey, setCreatedKey] = useState<string | null>(null);
   const [copiedKeyId, setCopiedKeyId] = useState<string | null>(null);
+  const [revealedKeyIds, setRevealedKeyIds] = useState<Set<string>>(() => new Set());
+
+  const toggleReveal = useCallback((id: string) => {
+    setRevealedKeyIds((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
 
   const policyNameMap = useMemo(() => {
     const map = new Map<string, string>();
-    (policies ?? []).forEach((p: Policy) => map.set(idOf(p)!, p.name));
+    (policies ?? []).forEach((p: Policy) => map.set(idOf(p)!, policyDisplayName(p.name)));
     return map;
   }, [policies]);
 
@@ -73,7 +93,8 @@ const ApiKeyPage = () => {
   const handleCloseDrawer = useCallback(() => {
     setIsDrawerOpen(false);
     setSelectedApiKey(null);
-  }, []);
+    resetList();
+  }, [resetList]);
 
   const handleKeyCreated = useCallback((key: string) => {
     setCreatedKey(key);
@@ -91,15 +112,11 @@ const ApiKeyPage = () => {
   );
 
   const filteredItems = useMemo(() => {
-    if (!searchQuery.trim()) return allItems;
-    const q = searchQuery.toLowerCase();
-    return allItems.filter(
-      (item) =>
-        item.name?.toLowerCase().includes(q) ||
-        idOf(item)?.toLowerCase().includes(q) ||
-        item.description?.toLowerCase().includes(q)
+    if (!isSearching) return allItems;
+    return allItems.filter((item) =>
+      matchesSearch(searchQuery, item.name, idOf(item), item.description)
     );
-  }, [allItems, searchQuery]);
+  }, [allItems, isSearching, searchQuery]);
 
   const columns: TableColumn<ApiKeyType>[] = useMemo(
     () => [
@@ -108,48 +125,76 @@ const ApiKeyPage = () => {
         key: "recordId",
         width: "220px",
         minWidth: "220px",
-        renderCell: ({ row }) => <span>{idOf(row)}</span>,
-      },
-      {
-        header: <FlexElement>Key</FlexElement>,
-        key: "key",
-        width: "220px",
-        minWidth: "160px",
-        renderCell: ({ row }) => (
-          <span className={styles.keyCell}>
-            <span className={styles.keyText} title={row.key}>
-              {row.key || "—"}
-            </span>
-            {row.key && (
-              <Button
-                variant="icon"
-                color="default"
-                className={`${styles.keyCopyButton} ${copiedKeyId === idOf(row) ? styles.keyCopied : ""}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleCopyKey(row.key!, idOf(row)!);
-                }}
-              >
-                <Icon name={copiedKeyId === idOf(row) ? "check" : "contentCopy"} />
-              </Button>
-            )}
-          </span>
-        ),
+        renderCell: ({ row }) => <span className={sharedStyles.ellipsisCell}>{idOf(row)}</span>,
       },
       {
         header: <FlexElement>Name</FlexElement>,
         key: "name",
         width: "180px",
         minWidth: "140px",
-        renderCell: ({ row }) => <span>{row.name}</span>,
+        renderCell: ({ row }) => (
+          <span className={sharedStyles.ellipsisCell} title={row.name}>
+            {row.name}
+          </span>
+        ),
+      },
+      {
+        header: <FlexElement>Key</FlexElement>,
+        key: "key",
+        width: "240px",
+        minWidth: "180px",
+        renderCell: ({ row }) => {
+          const id = idOf(row)!;
+          const revealed = revealedKeyIds.has(id);
+          return (
+            <span className={styles.keyCell}>
+              <span className={styles.keyText}>
+                {row.key ? (revealed ? row.key : maskSecret(row.key)) : "—"}
+              </span>
+              {row.key && (
+                <>
+                  <Button
+                    variant="icon"
+                    color="default"
+                    className={styles.keyCopyButton}
+                    title={revealed ? "Hide key" : "Show key"}
+                    aria-label={revealed ? `Hide key of ${row.name}` : `Show key of ${row.name}`}
+                    aria-pressed={revealed}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleReveal(id);
+                    }}
+                  >
+                    <Icon name={revealed ? "eyeOff" : "eye"} />
+                  </Button>
+                  <Button
+                    variant="icon"
+                    color="default"
+                    className={`${styles.keyCopyButton} ${copiedKeyId === id ? styles.keyCopied : ""}`}
+                    title={copiedKeyId === id ? "Copied" : "Copy key"}
+                    aria-label={`Copy key of ${row.name}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleCopyKey(row.key!, id);
+                    }}
+                  >
+                    <Icon name={copiedKeyId === id ? "check" : "contentCopy"} />
+                  </Button>
+                </>
+              )}
+            </span>
+          );
+        },
       },
       {
         header: <FlexElement>Description</FlexElement>,
         key: "description",
-        width: "250px",
-        minWidth: "180px",
+        width: "220px",
+        minWidth: "160px",
         renderCell: ({ row }) => (
-          <span title={row.description}>{row.description || "—"}</span>
+          <span className={sharedStyles.ellipsisCell} title={row.description}>
+            {row.description || "—"}
+          </span>
         ),
       },
       {
@@ -243,14 +288,19 @@ const ApiKeyPage = () => {
               variant="icon"
               color="default"
               className={sharedStyles.actionButton}
-              onClick={() => handleOpenEditDrawer(row)}
+              title="Edit API key"
+              aria-label={`Edit ${row.name}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleOpenEditDrawer(row);
+              }}
             >
               <Icon name="pencil" />
             </Button>
             <DeleteEntity
               entityId={idOf(row)!}
               entityName={row.name}
-              entityLabel="API KEY"
+              entityLabel="API key"
               deleteMutation={deleteApiKey}
               onDeleted={resetList}
             >
@@ -259,6 +309,8 @@ const ApiKeyPage = () => {
                   variant="icon"
                   color="danger"
                   className={sharedStyles.actionButton}
+                  title="Delete API key"
+                  aria-label={`Delete ${row.name}`}
                   onClick={onOpen}
                 >
                   <Icon name="delete" />
@@ -276,6 +328,8 @@ const ApiKeyPage = () => {
       deleteApiKey,
       handleCopyKey,
       copiedKeyId,
+      revealedKeyIds,
+      toggleReveal,
     ]
   );
 
@@ -286,37 +340,36 @@ const ApiKeyPage = () => {
         onNewApiKey={handleOpenCreateDrawer}
       />
 
-      <div id="apikey-scroll-container" className={sharedStyles.scrollContainer}>
-        <InfiniteScroll
-          dataLength={filteredItems.length}
-          next={handleLoadMore}
-          hasMore={hasMore}
-          loader={
-            <FlexElement dimensionX="fill" alignment="center">
-              <Spinner size="small" />
-            </FlexElement>
-          }
-          scrollableTarget="apikey-scroll-container"
-        >
-          <Table
-            columns={columns}
-            data={filteredItems}
-            loading={isLoading}
-            skeletonRowCount={10}
-            onRowClick={({ row }) => handleOpenEditDrawer(row)}
-            emptyState={{
-              title: "No API keys found",
-              description: "There are no API keys yet. Create one to get started.",
-              actions: (
-                <Button onClick={handleOpenCreateDrawer}>
-                  <Icon name="plus" size={14} />
-                  New API Key
-                </Button>
-              ),
-            }}
-          />
-        </InfiniteScroll>
-      </div>
+      <PagedTable<ApiKeyType>
+        columns={columns}
+        data={filteredItems}
+        loading={isLoading}
+        skeletonRowCount={10}
+        totalCount={isSearching ? filteredItems.length : total}
+        hasMore={!isSearching && hasMore}
+        isFetchingMore={isFetchingMore}
+        onLoadMore={loadMore}
+        itemNoun="API keys"
+        stickyLastColumn
+        onRowClick={({ row }) => handleOpenEditDrawer(row)}
+        emptyState={
+          isSearching
+            ? {
+                title: "No API keys match",
+                description: `No API key name, ID or description contains “${searchQuery.trim()}”.`,
+              }
+            : {
+                title: "No API keys found",
+                description: "There are no API keys yet. Create one to get started.",
+                actions: (
+                  <Button onClick={handleOpenCreateDrawer}>
+                    <Icon name="plus" size={14} />
+                    New API Key
+                  </Button>
+                ),
+              }
+        }
+      />
 
       <ApiKeyDrawer
         isOpen={isDrawerOpen}

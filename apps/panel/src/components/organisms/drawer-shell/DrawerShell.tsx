@@ -1,4 +1,4 @@
-import {Drawer, type TypeDrawer} from "oziko-ui-kit";
+import {Drawer, type TypeDrawer} from "@spica/ui-kit";
 import styles from "./DrawerShell.module.scss";
 
 function DrawerShell(props: TypeDrawer) {

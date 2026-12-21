@@ -1,5 +1,5 @@
 import React, {useState, type FC, type ReactNode} from "react";
-import {Button, FluidContainer, Icon, Text, FlexElement, Modal, StringInput} from "oziko-ui-kit";
+import {Button, FluidContainer, Icon, Text, FlexElement, Modal, StringInput} from "@spica/ui-kit";
 import styles from "./CreateFolderModal.module.scss";
 import {useUploadFilesMutation} from "../../../../store/api/storageApi";
 

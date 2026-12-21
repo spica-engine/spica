@@ -1,0 +1,39 @@
+.tree {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.treeItem {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-sm, 6px);
+  width: 100%;
+  text-align: left;
+}
+
+.childItem {
+  padding: var(--padding-sm) var(--padding-xl) var(--padding-sm) calc(var(--padding-xl) + 16px);
+  border: none;
+  background: transparent;
+  color: var(--color-font-primary);
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--color-hover);
+  }
+}
+
+.treeItemActive {
+  background-color: var(--color-hover);
+  font-weight: 600;
+}
+
+.treeLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}

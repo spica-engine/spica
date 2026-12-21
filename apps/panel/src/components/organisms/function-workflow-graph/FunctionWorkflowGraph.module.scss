@@ -16,7 +16,7 @@
   }
 
   :global(.react-flow__edge-text) {
-    fill: var(--color-font-secondary);
+    fill: var(--color-text-muted);
     font-size: var(--font-size-xs);
     // Halo the glyphs with the themed canvas colour instead of an opaque label
     // rect, so the label stays legible without punching a white gap in the curve.
@@ -86,7 +86,7 @@
   border: 1px solid var(--color-primary);
   border-radius: var(--radius-md, 8px);
   background: transparent;
-  color: var(--color-primary);
+  color: var(--color-accent-text);
   font-size: var(--font-size-sm);
   cursor: pointer;
 }
@@ -200,7 +200,7 @@
   }
 
   .hubIcon {
-    color: var(--color-primary);
+    color: var(--color-accent-text);
   }
 
   .hubHandler {
@@ -240,7 +240,7 @@
 
 .badgeData {
   background: rgba(var(--color-primary-rgb), 0.12);
-  color: var(--color-primary);
+  color: var(--color-accent-text);
 }
 
 .dataSatellite {
@@ -260,7 +260,7 @@
   }
 
   &.database .satelliteIcon {
-    color: var(--color-accent);
+    color: var(--color-accent-text);
   }
 
   &.focused {

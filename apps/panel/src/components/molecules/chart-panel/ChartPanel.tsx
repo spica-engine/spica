@@ -1,6 +1,6 @@
 import {type ReactNode, memo} from "react";
 import styles from "./ChartPanel.module.scss";
-import {FlexElement, Text} from "oziko-ui-kit";
+import {FlexElement, Text} from "@spica/ui-kit";
 
 export type ChartPanelStatus = "loading" | "empty" | "error" | "ready";
 

@@ -8,7 +8,7 @@ import {
   InputWithIcon,
   Text,
   type TypeAccordionItem
-} from "oziko-ui-kit";
+} from "@spica/ui-kit";
 import styles from "./FunctionTrigger.module.scss";
 
 type FunctionTriggerTypes = "http" | "schedule" | "database" | "bucket" | "system" | "firehose";
@@ -59,7 +59,7 @@ const FunctionTrigger: FC<TypeFunctionTriggerProps> = ({
                 }}
                 suffix={{
                   children: (
-                    <Button
+                    <Button aria-label={`Delete trigger ${triggerName}`}
                       className={`${styles.dangerButton}`}
                       color="default"
                       variant="icon"

@@ -1,5 +1,5 @@
 import React, {useCallback, useMemo} from "react";
-import {Text} from "oziko-ui-kit";
+import {Text} from "@spica/ui-kit";
 import {useGetBucketsQuery} from "../../store/api/bucketApi";
 import type {BucketType} from "../../store/api/bucketApi";
 import Page from "../../components/organisms/page-layout/Page";
@@ -37,10 +37,12 @@ const RelationFieldToggle: React.FC<RelationFieldToggleProps> = React.memo(
     return (
       <div className={styles.relationField}>
         <span className={styles.fieldName}>{title}</span>
-        <div className={styles.segmented} role="group">
+        <div className={styles.segmented} role="group" aria-label={`Relation label for ${title}`}>
           <button
             type="button"
             className={mode === "id" ? styles.active : ""}
+            aria-pressed={mode === "id"}
+            title="Show the related entry's ID"
             onClick={selectId}
           >
             ID
@@ -48,6 +50,8 @@ const RelationFieldToggle: React.FC<RelationFieldToggleProps> = React.memo(
           <button
             type="button"
             className={mode === "primary" ? styles.active : ""}
+            aria-pressed={mode === "primary"}
+            title="Show the related entry's primary field value"
             onClick={selectPrimary}
           >
             Primary
@@ -75,8 +79,6 @@ const StrategyRow: React.FC<StrategyRowProps> = React.memo(({bucket}) => {
     [bucket.properties]
   );
 
-  // Buckets that had the deprecated single-value setting pre-fill every relation
-  // field with that choice; otherwise each field defaults to "primary".
   const initialLabelMap = useMemo(
     () => seedRelationLabelMap(idOf(bucket)!, relationFieldKeys),
     [idOf(bucket)!, relationFieldKeys]
@@ -101,10 +103,11 @@ const StrategyRow: React.FC<StrategyRowProps> = React.memo(({bucket}) => {
     <tr className={styles.row}>
       <td className={styles.name}>{bucket.title}</td>
       <td className={styles.strategy}>
-        <div className={styles.segmented} role="group">
+        <div className={styles.segmented} role="group" aria-label={`Data strategy for ${bucket.title}`}>
           <button
             type="button"
             className={strategy === "http" ? styles.active : ""}
+            aria-pressed={strategy === "http"}
             onClick={selectHttp}
           >
             HTTP
@@ -112,6 +115,7 @@ const StrategyRow: React.FC<StrategyRowProps> = React.memo(({bucket}) => {
           <button
             type="button"
             className={strategy === "realtime" ? styles.active : ""}
+            aria-pressed={strategy === "realtime"}
             onClick={selectRealtime}
           >
             Realtime
@@ -147,7 +151,8 @@ const DataStrategy = () => {
       <div className={styles.dataStrategy}>
         <Text className={styles.description}>
           Choose how each bucket loads its data: HTTP fetches on demand, Realtime streams
-          live over a WebSocket.
+          live over a WebSocket. Relation label sets what a relation field shows in the
+          bucket table: the related entry's ID, or its primary field value.
         </Text>
 
         {isLoading && <Text>Loading buckets…</Text>}
@@ -155,20 +160,25 @@ const DataStrategy = () => {
         {!isLoading && buckets.length === 0 && <Text>No buckets available.</Text>}
 
         {!isLoading && buckets.length > 0 && (
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Bucket</th>
-                <th>Strategy</th>
-                <th>Relation label</th>
-              </tr>
-            </thead>
-            <tbody>
-              {buckets.map(bucket => (
-                <StrategyRow key={idOf(bucket)!} bucket={bucket} />
-              ))}
-            </tbody>
-          </table>
+          <div className={styles.tableScroll}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>Bucket</th>
+                  <th>Strategy</th>
+                  <th title="What relation fields show in the bucket table">
+                    Relation label
+                    <span className={styles.headerHint}>ID or primary field, per relation field</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {buckets.map(bucket => (
+                  <StrategyRow key={idOf(bucket)!} bucket={bucket} />
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </Page>

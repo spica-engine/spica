@@ -7,17 +7,18 @@
   z-index: 1000;
   background: rgba(0, 0, 0, 0.55);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 24px 16px;
+  padding: 6vh 16px 24px;
 }
 
 .modalWrap {
   display: flex;
   gap: 0;
   align-items: stretch;
+  position: relative;
   width: min(860px, 98vw);
-  max-height: calc(100vh - 48px);
+  height: min(640px, calc(100vh - 6vh - 24px));
   background: var(--color-menu-background);
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius-lg);
@@ -74,11 +75,11 @@
 
   &.active {
     background: var(--color-soft, rgba(0, 0, 0, 0.06));
-    color: var(--color-primary, #1a2448);
+    color: var(--color-accent-text, #1a2448);
     font-weight: 600;
 
     .typeIcon {
-      color: var(--color-primary, #1a2448) !important;
+      color: var(--color-accent-text, #1a2448) !important;
     }
   }
 }
@@ -101,7 +102,55 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  min-height: 520px;
+  min-height: 0;
+}
+
+.closeButton {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3; // above the sticky field header
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-surface-2);
+    color: var(--color-text-primary);
+  }
+}
+
+@media (max-width: 600px) {
+  .overlay {
+    padding: 0;
+  }
+
+  .modalWrap {
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+    border-radius: 0;
+  }
+
+  .typePanel {
+    width: 100%;
+    max-height: 150px;
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .typeList {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  }
 }
 
 .placeholder {

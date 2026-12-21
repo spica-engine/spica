@@ -1,8 +1,9 @@
-import {Button, Modal} from "oziko-ui-kit";
+import {Button, Modal} from "@spica/ui-kit";
 import {useEffect, useRef, useState} from "react";
 import type {CSSProperties} from "react";
 import "tui-image-editor/dist/tui-image-editor.css";
 import styles from "./ImageEditor.module.scss";
+import {useDialogKeyboard} from "../../../hooks/useDialogKeyboard";
 
 type EditorInstance = {
   destroy: () => void;
@@ -66,6 +67,8 @@ const ImageEditor = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const editorRef = useRef<EditorInstance | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogKeyboard(dialogRef, isOpen, isSaving ? undefined : onClose);
 
   useEffect(() => {
     if (globalThis.window === undefined) {
@@ -162,19 +165,34 @@ const ImageEditor = ({
       gap={0}
     >
 
-      <div
-        id="tui-image-editor"
-        ref={containerRef}
-        className={styles.imageEditorContainer}
-        style={style}
-      />
-      <Button
-        onClick={handleSave}
-        disabled={isSaving}
-        className={styles.saveButton}
-      >
-        {isSaving ? "Saving..." : "Save"}
-      </Button>
+      <div ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-label="Edit image">
+        <div className={styles.header}>
+          <span className={styles.title}>Edit image</span>
+          <button
+            type="button"
+            className={styles.closeButton}
+            onClick={onClose}
+            disabled={isSaving}
+            aria-label="Close without saving"
+          >
+            ×
+          </button>
+        </div>
+        <div
+          id="tui-image-editor"
+          ref={containerRef}
+          className={styles.imageEditorContainer}
+          style={style}
+        />
+        <div className={styles.footer}>
+          <Button variant="text" onClick={onClose} disabled={isSaving}>
+            Cancel
+          </Button>
+          <Button onClick={handleSave} disabled={isSaving} className={styles.saveButton}>
+            {isSaving ? "Saving..." : "Save"}
+          </Button>
+        </div>
+      </div>
 
     </Modal>
   );

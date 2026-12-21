@@ -12,16 +12,20 @@ Open **Buckets** in the navigation rail and pick a bucket from the sidebar. Its 
 
 | Control       | Use it to                                                       |
 | ------------- | --------------------------------------------------------------- |
-| **Search**    | Find entries by text.                                           |
-| **Filter**    | Build filters on properties, the same filters the API accepts.  |
-| **Sort**      | Order by any column.                                            |
+| **Search**    | Find entries by text. Matching ignores case, including the Turkish İ and ı. |
+| **Filter**    | Build filters on properties, the same filters the API accepts, including subfields of object and array properties. |
+| **Sort**      | Order by any column. Entries are listed newest first by default. |
 | **Column**    | Show or hide columns.                                           |
 | **Refresh**   | Reload the entries.                                             |
 | **More**      | Bucket actions, such as editing the schema, rules and settings. |
 | **New Entry** | Open an empty form.                                             |
 | **New Field** | Add a property to the schema.                                   |
 
-Select rows with the checkboxes to delete several entries at once.
+Filters and sorting are kept in the page address, so a filtered or sorted view can be reloaded and shared. You can also sort from a column's menu; the sorted column shows an arrow.
+
+Select rows with the checkboxes to delete several entries at once. When every loaded row is selected, **Select all** in the status bar selects every entry that matches the current search and filters.
+
+Double-click a cell, or select it and press Enter, to edit it in place. Enter saves and Escape cancels. In multi-line text, Enter adds a line and Ctrl+Enter (⌘+Enter on macOS) saves. Object, array, relation, location, color and option cells open a small editor with **Save** and **Cancel**. Rich text is edited in the entry form.
 
 ## Editing an entry
 
@@ -33,10 +37,13 @@ Click an entry's edit icon to open the form. Each property type has its own inpu
 - **Relations.** Pick related entries, or follow the link to open the related entry.
 - **Files.** Upload a new image or pick one from storage. Images can be edited in place.
 - **History.** When the bucket keeps history, open earlier versions of the entry and restore them.
+- **Empty values.** Optional fields you leave empty are not saved. Clearing a stored value in the edit form removes it from the entry.
+- **Validation.** Save is blocked while a field is invalid, for example malformed JSON. The form scrolls to the first problem, and errors the API reports are shown on their field.
+- **Unsaved changes.** Closing the form with unsaved changes, by Cancel, Escape or a click outside, asks before discarding them.
 
 ## Designing a schema
 
-Create a bucket with **New Bucket** in the sidebar, then add properties with **New Field**. For each property you choose a type, a title and the options that type supports: required, default, validation, translations, enum values, relation target and so on. The bucket's menu holds its settings: title, description, icon, category, history, read-only mode, document limits, indexes and [rules](/buckets/rules).
+Create a bucket with **New Bucket** in the sidebar, then add properties with **New Field**. For each property you choose a type, a title and the options that type supports: required, default, validation, translations, enum values, relation target and so on. Object and array-of-object fields list their inner fields in the **Inner Fields** tab, where you add and edit them in place, nested to any depth. A **Select** field stores one value from its options, saved as a `string` (or `number`) with an `enum`; turn on **Allow multiple selections** to store a list as a `multiselect`. The bucket's menu holds its settings: title, description, icon, category, history, read-only mode, document limits, indexes and [rules](/buckets/rules).
 
 <Callout type="tip">
 Keep schemas in git once a project grows: edit them in the panel on a development instance, then `spica fetch` them into your repository and apply them to other instances. See [Resources as code](/cli/resources-as-code).

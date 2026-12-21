@@ -1,4 +1,4 @@
-import {FlexElement, ListItem} from "oziko-ui-kit";
+import {FlexElement, ListItem} from "@spica/ui-kit";
 import {type FC, memo} from "react";
 import styles from "./SortPopoverContent.module.scss";
 

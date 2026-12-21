@@ -273,7 +273,7 @@ export const bucketApi = baseApi.injectEndpoints({
           body: bucketData,
         };
       },
-      invalidatesTags: ['Bucket'],
+      invalidatesTags: ['Bucket', 'Stats'],
       // Optimistic update
       onQueryStarted: async (arg, { dispatch, queryFulfilled }) => {
         try {
@@ -331,6 +331,7 @@ export const bucketApi = baseApi.injectEndpoints({
         { type: 'Bucket', id },
         { type: 'BucketData', id },
         'Bucket',
+        'Stats',
       ],
       // Optimistic update
       onQueryStarted: async (id, { dispatch, queryFulfilled }) => {
@@ -639,6 +640,7 @@ export const bucketApi = baseApi.injectEndpoints({
       invalidatesTags: (result, error, { bucketId }) => [
         { type: 'BucketData', id: bucketId },
         'BucketData',
+        'Stats',
       ],
       // Insert the created entry into every cached getBucketData variation for this
       // bucket (each keyed by its full query args) so it appears immediately instead
@@ -732,6 +734,7 @@ export const bucketApi = baseApi.injectEndpoints({
       invalidatesTags: (result, error, { bucketId }) => [
         { type: 'BucketData', id: bucketId },
         'BucketData',
+        'Stats',
       ],
       // Optimistically remove the entry from every cached getBucketData variation for
       // this bucket (each keyed by its full query args) so the row disappears

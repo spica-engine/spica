@@ -1,13 +1,13 @@
 .logView {
   --log-bg: var(--color-layout-background, #f7f7f7);
   --log-surface: var(--color-menu-background, #ffffff);
-  --log-surface-muted: #f7f8fa;
-  --log-surface-soft: #eef0f3;
+  --log-surface-muted: var(--color-surface-2, #f7f8fa);
+  --log-surface-soft: var(--color-surface-3, #eef0f3);
   --log-border: var(--color-border, #d4d0d0);
-  --log-border-strong: #c5cbd5;
-  --log-text: #101828;
-  --log-text-muted: #98a2b3;
-  --log-text-secondary: #344054;
+  --log-border-strong: var(--color-border-mid, #c5cbd5);
+  --log-text: var(--color-text-primary, #101828);
+  --log-text-muted: var(--color-text-muted, #98a2b3);
+  --log-text-secondary: var(--color-text-secondary, #344054);
   --log-accent: var(--color-primary, #1c1c50);
   --log-blue: var(--color-info, #2196f3);
   --log-blue-bg: rgba(var(--color-info-rgb, 33, 150, 243), 0.12);

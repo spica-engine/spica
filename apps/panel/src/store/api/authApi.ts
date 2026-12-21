@@ -83,8 +83,8 @@ export const authApi = baseApi.injectEndpoints({
             // Store token in Redux store (which also persists to localStorage)
             dispatch(setToken(data.token));
           }
-        } catch (error) {
-          console.error('Login failed:', error);
+        } catch {
+          return;
         }
       },
     }),
@@ -105,8 +105,8 @@ export const authApi = baseApi.injectEndpoints({
           if (data?.token) {
             dispatch(setToken(data.token));
           }
-        } catch (error) {
-          console.error('Factor verification failed:', error);
+        } catch {
+          return;
         }
       },
     }),

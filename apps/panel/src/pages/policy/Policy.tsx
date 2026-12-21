@@ -12,7 +12,7 @@ import {
   useGetStatementsQuery,
   type Policy as PolicyType,
 } from "../../store/api/policyApi";
-import { Button, FlexElement, Icon, Table, type TableColumn } from "oziko-ui-kit";
+import { Button, FlexElement, Icon, Table, type TableColumn } from "@spica/ui-kit";
 import styles from "./Policy.module.scss";
 import bucketStyles from "../bucket/Bucket.module.scss";
 import PolicyDrawer, { type PolicyUpsertInput } from "./PolicyDrawer";
@@ -138,17 +138,31 @@ const Policy = () => {
       {
         header: <FlexElement>#</FlexElement>,
         key: "recordId",
+        width: "220px",
+        minWidth: "160px",
         renderCell: ({ row }) => <span>{idOf(row)}</span>
       },
       {
         header: <FlexElement>Name</FlexElement>,
         key: "name",
-        renderCell: ({ row }) => <span>{row.name}</span>
+        width: "260px",
+        minWidth: "160px",
+        renderCell: ({ row }) => (
+          <span className={styles.descriptionCell} title={row.name}>
+            {row.name}
+          </span>
+        )
       },
       {
         header: <FlexElement>Description</FlexElement>,
         key: "description",
-        renderCell: ({ row }) => <span>{row.description}</span>
+        width: "420px",
+        minWidth: "200px",
+        renderCell: ({ row }) => (
+          <span className={styles.descriptionCell} title={row.description || undefined}>
+            {row.description || "—"}
+          </span>
+        )
       },
       {
         header: (
@@ -168,17 +182,23 @@ const Policy = () => {
                     variant="icon"
                     color="default"
                     className={styles.actionButton}
-                    onClick={() => openCreateFromPredefined(row)}
+                    aria-label={`Create a new policy from ${row.name}`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      openCreateFromPredefined(row);
+                    }}
                   >
                     <Icon name="layers" />
                   </Button>
                 </span>
-                <span title="You can't edit predefined policies">
+                <span title="Predefined policies can't be edited">
                   <Button
                     variant="icon"
                     color="default"
                     className={styles.actionButton}
-                    onClick={() => {}}
+                    aria-label={`${row.name} is predefined and can't be edited`}
+                    aria-disabled="true"
+                    onClick={(event) => event.stopPropagation()}
                   >
                     <Icon name="lock" />
                   </Button>
@@ -190,6 +210,8 @@ const Policy = () => {
                   variant="icon"
                   color="default"
                   className={styles.actionButton}
+                  title="Edit policy"
+                  aria-label={`Edit ${row.name}`}
                   onClick={() => openEditPolicy(row)}
                 >
                   <Icon name="pencil" />
@@ -198,6 +220,8 @@ const Policy = () => {
                   variant="icon"
                   color="danger"
                   className={styles.actionButton}
+                  title="Delete policy"
+                  aria-label={`Delete ${row.name}`}
                   onClick={() => handleDeleteClick(row)}
                 >
                   <Icon name="delete" />

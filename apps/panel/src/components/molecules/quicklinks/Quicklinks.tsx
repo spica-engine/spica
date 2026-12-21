@@ -1,4 +1,4 @@
-import {FlexElement} from "oziko-ui-kit";
+import {FlexElement} from "@spica/ui-kit";
 import styles from "./Quicklinks.module.scss";
 import {memo, type FC} from "react";
 import {environment} from "../../../../environment";

@@ -1,25 +1,34 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import type { SortField, SortRow } from '../filter-panel/types';
 import styles from './SortPanel.module.scss';
+import { Select } from '@spica/ui-kit';
 
 interface SortPanelProps {
   fields: SortField[];
+  value?: Record<string, 1 | -1> | null;
+  defaultDescription?: string;
   onApply: (sort: Record<string, 1 | -1> | null) => void;
   onClear: () => void;
+  onRequestClose?: () => void;
   className?: string;
 }
 
-const createEmptySortRow = (fields: SortField[]): SortRow => ({
+const createEmptySortRow = (): SortRow => ({
   id: crypto.randomUUID(),
-  field: fields[0]?.key ?? '',
-  direction: 'asc',
+  field: '',
+  direction: 'desc',
 });
 
-const ChevronDownIcon = () => (
-  <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-    <polyline points="6 9 12 15 18 9" />
-  </svg>
-);
+const rowsFromValue = (value: Record<string, 1 | -1> | null | undefined): SortRow[] => {
+  const entries = Object.entries(value ?? {});
+  if (!entries.length) return [createEmptySortRow()];
+  return entries.map(([field, direction]) => ({
+    id: crypto.randomUUID(),
+    field,
+    direction: direction === 1 ? 'asc' : 'desc',
+  }));
+};
+
 
 const CloseIcon = ({ size = 13 }: { size?: number }) => (
   <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
@@ -53,11 +62,14 @@ const DescIcon = () => (
 
 const SortPanel: React.FC<SortPanelProps> = ({
   fields,
+  value,
+  defaultDescription,
   onApply,
   onClear,
+  onRequestClose,
   className,
 }) => {
-  const [rows, setRows] = useState<SortRow[]>([createEmptySortRow(fields)]);
+  const [rows, setRows] = useState<SortRow[]>(() => rowsFromValue(value));
 
   const activeCount = useMemo(() => rows.filter(r => r.field).length, [rows]);
 
@@ -70,17 +82,18 @@ const SortPanel: React.FC<SortPanelProps> = ({
   }, []);
 
   const handleRemove = useCallback((id: string) => {
-    setRows(prev => prev.length <= 1 ? [createEmptySortRow(fields)] : prev.filter(r => r.id !== id));
+    setRows(prev => prev.length <= 1 ? [createEmptySortRow()] : prev.filter(r => r.id !== id));
   }, [fields]);
 
   const handleAdd = useCallback(() => {
-    setRows(prev => [...prev, createEmptySortRow(fields)]);
+    setRows(prev => [...prev, createEmptySortRow()]);
   }, [fields]);
 
   const handleApply = useCallback(() => {
     const validRows = rows.filter(r => r.field);
     if (!validRows.length) {
       onApply(null);
+      onRequestClose?.();
       return;
     }
     const sort: Record<string, 1 | -1> = {};
@@ -88,12 +101,14 @@ const SortPanel: React.FC<SortPanelProps> = ({
       sort[r.field] = r.direction === 'asc' ? 1 : -1;
     });
     onApply(sort);
-  }, [rows, onApply]);
+    onRequestClose?.();
+  }, [rows, onApply, onRequestClose]);
 
   const handleClear = useCallback(() => {
-    setRows([createEmptySortRow(fields)]);
+    setRows(rowsFromValue(null));
     onClear();
-  }, [fields, onClear]);
+    onRequestClose?.();
+  }, [fields, onClear, onRequestClose]);
 
   const fieldMap = useMemo(() => new Map(fields.map(f => [f.key, f])), [fields]);
 
@@ -124,6 +139,10 @@ const SortPanel: React.FC<SortPanelProps> = ({
         </div>
       </div>
 
+      {defaultDescription && activeCount === 0 && (
+        <div className={styles.spDefaultHint}>{defaultDescription}</div>
+      )}
+
       {/* Rows */}
       <div className={styles.spRows}>
         {rows.map((row, index) => (
@@ -132,26 +151,33 @@ const SortPanel: React.FC<SortPanelProps> = ({
             <div className={styles.sortNum}>{index + 1}</div>
 
             {/* Field select */}
-            <div className={styles.fSelectWrap}>
-              <div className={styles.fSelectIcon}>
-                <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                  <polyline points="4 7 4 4 20 4 20 7" />
-                  <line x1="9" y1="20" x2="15" y2="20" />
-                  <line x1="12" y1="4" x2="12" y2="20" />
-                </svg>
-              </div>
-              <select
-                className={styles.fSelect}
-                value={row.field}
-                onChange={e => handleFieldChange(row.id, e.target.value)}
-              >
-                <option value="">Select field…</option>
-                {fields.map(f => (
-                  <option key={f.key} value={f.key}>{f.label}</option>
-                ))}
-              </select>
-              <div className={styles.fSelectArrow}><ChevronDownIcon /></div>
-            </div>
+            <Select
+              aria-label={`Sort field ${index + 1}`}
+              className={styles.fSelect}
+              dimensionX="fill"
+              dimensionY={32}
+              prefix={{
+                children: (
+                  <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <polyline points="4 7 4 4 20 4 20 7" />
+                    <line x1="9" y1="20" x2="15" y2="20" />
+                    <line x1="12" y1="4" x2="12" y2="20" />
+                  </svg>
+                ),
+                className: styles.fSelectIcon,
+                alignment: 'center',
+                dimensionX: 'hug',
+              }}
+              searchable={fields.length > 8}
+              searchLabel="Search fields"
+              placeholder="Select field…"
+              options={[
+                ...(row.field && !fieldMap.has(row.field) ? [{ label: row.field, value: row.field }] : []),
+                ...fields.map(f => ({ label: f.label, value: f.key })),
+              ]}
+              value={row.field || undefined}
+              onChange={v => handleFieldChange(row.id, String(v))}
+            />
 
             {/* Direction toggle */}
             <div className={styles.dirToggle}>
@@ -178,6 +204,7 @@ const SortPanel: React.FC<SortPanelProps> = ({
               className={styles.rowRmBtn}
               onClick={() => handleRemove(row.id)}
               type="button"
+              aria-label="Remove sort"
             >
               <CloseIcon size={13} />
             </button>

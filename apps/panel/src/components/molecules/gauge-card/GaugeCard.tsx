@@ -1,6 +1,6 @@
 import {memo, useMemo} from "react";
 import styles from "./GaugeCard.module.scss";
-import {Chart, FlexElement, Text} from "oziko-ui-kit";
+import {Chart, FlexElement, Text} from "@spica/ui-kit";
 import {useChartTheme} from "../chart-kit/chartTheme";
 
 type GaugeCardProps = {

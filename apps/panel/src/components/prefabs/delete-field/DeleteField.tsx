@@ -1,4 +1,4 @@
-import { Icon } from 'oziko-ui-kit';
+import { Icon } from '@spica/ui-kit';
 import React, { useState, type ReactNode, type FC } from 'react'
 import Confirmation from '../../molecules/confirmation/Confirmation';
 import { useDeleteBucketFieldMutation, type BucketType } from '../../../store/api/bucketApi';
@@ -60,7 +60,7 @@ const DeleteField: FC<DeleteFieldProps> = ({ field, bucket, children }) => {
                 continue.
               </span>
               <span>
-                Please type <strong>agree</strong> to confirm deletion.
+                Please type <strong>{getFieldDisplayName()}</strong> to confirm deletion.
               </span>
             </>
           }
@@ -78,7 +78,7 @@ const DeleteField: FC<DeleteFieldProps> = ({ field, bucket, children }) => {
             </>
           }
           showInput
-          confirmCondition={val => val === "agree"}
+          confirmCondition={val => val === getFieldDisplayName()}
           onConfirm={confirmDelete}
           onCancel={handleCancelConfirmation}
         />

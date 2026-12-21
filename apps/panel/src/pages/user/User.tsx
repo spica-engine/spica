@@ -1,6 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { Button, FlexElement, Icon, Spinner, Table, type TableColumn } from "oziko-ui-kit";
-import InfiniteScroll from "react-infinite-scroll-component";
+import { Button, FlexElement, Icon, type TableColumn } from "@spica/ui-kit";
 import { Link } from "react-router-dom";
 import {
   useGetUsersQuery,
@@ -8,7 +7,10 @@ import {
 } from "../../store/api/userApi";
 import { useGetPoliciesQuery, type Policy } from "../../store/api/policyApi";
 import DeleteUser from "../../components/prefabs/delete-user/DeleteUser";
-import { useInfiniteList } from "../../hooks/useInfiniteList";
+import { usePagedList } from "../../hooks/usePagedList";
+import PagedTable from "../../components/organisms/paged-table/PagedTable";
+import { buildSearchFilter } from "../../utils/accessListQuery";
+import { policyDisplayName } from "../../utils/policyDisplayName";
 import UserDrawer from "./UserDrawer";
 import UserActionBar from "../../components/molecules/user-action-bar/UserActionBar";
 import bucketStyles from "../bucket/Bucket.module.scss";
@@ -23,19 +25,34 @@ const User = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [appliedFilter, setAppliedFilter] = useState<FilterInput | null>(null);
 
-  const { currentData: userResponse, isLoading, isFetching } = useGetUsersQuery({
-    paginate: true,
-    limit: PAGE_SIZE,
-    skip,
-    ...(appliedFilter ? {filter: appliedFilter} : {}),
-  });
+  const queryFilter = useMemo(
+    () => buildSearchFilter("username", searchQuery, appliedFilter),
+    [searchQuery, appliedFilter]
+  );
 
-  const { allItems, hasMore, handleLoadMore, resetList } = useInfiniteList<UserType>({
-    response: userResponse,
+  const { currentData: userResponse, isLoading, isFetching } = useGetUsersQuery(
+    {
+      paginate: true,
+      limit: PAGE_SIZE,
+      skip,
+      ...(queryFilter ? { filter: queryFilter } : {}),
+    },
+    { refetchOnMountOrArgChange: true }
+  );
+
+  const {
+    items: allItems,
+    total,
+    hasMore,
+    isFetchingMore,
+    loadMore,
+    reset: resetList,
+  } = usePagedList<UserType>({
+    page: userResponse?.data,
+    total: userResponse?.meta?.total,
     isFetching,
     pageSize: PAGE_SIZE,
-    queryKey: JSON.stringify(appliedFilter ?? null),
-    scrollContainerId: "user-scroll-container",
+    queryKey: JSON.stringify(queryFilter ?? null),
     skip,
     setSkip,
   });
@@ -47,7 +64,7 @@ const User = () => {
 
   const policyNameMap = useMemo(() => {
     const map = new Map<string, string>();
-    (policies ?? []).forEach((p: Policy) => map.set(idOf(p)!, p.name));
+    (policies ?? []).forEach((p: Policy) => map.set(idOf(p)!, policyDisplayName(p.name)));
     return map;
   }, [policies]);
 
@@ -64,17 +81,8 @@ const User = () => {
   const handleCloseDrawer = useCallback(() => {
     setIsDrawerOpen(false);
     setSelectedUser(null);
-  }, []);
-
-  const filteredItems = useMemo(() => {
-    if (!searchQuery.trim()) return allItems;
-    const q = searchQuery.toLowerCase();
-    return allItems.filter(
-      (item) =>
-        item.username?.toLowerCase().includes(q) ||
-        idOf(item)?.toLowerCase().includes(q)
-    );
-  }, [allItems, searchQuery]);
+    resetList();
+  }, [resetList]);
 
   const columns: TableColumn<UserType>[] = useMemo(
     () => [
@@ -83,14 +91,18 @@ const User = () => {
         key: "recordId",
         width: "220px",
         minWidth: "220px",
-        renderCell: ({ row }) => <span>{idOf(row)}</span>,
+        renderCell: ({ row }) => <span className={styles.ellipsisCell}>{idOf(row)}</span>,
       },
       {
         header: <FlexElement>Username</FlexElement>,
         key: "username",
-        width: "200px",
+        width: "240px",
         minWidth: "150px",
-        renderCell: ({ row }) => <span>{row.username}</span>,
+        renderCell: ({ row }) => (
+          <span className={styles.ellipsisCell} title={row.username}>
+            {row.username}
+          </span>
+        ),
       },
       {
         header: <FlexElement>Policies</FlexElement>,
@@ -154,7 +166,12 @@ const User = () => {
               variant="icon"
               color="default"
               className={styles.actionButton}
-              onClick={() => handleOpenEditDrawer(row)}
+              title="Edit user"
+              aria-label={`Edit ${row.username}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleOpenEditDrawer(row);
+              }}
             >
               <Icon name="pencil" />
             </Button>
@@ -164,6 +181,8 @@ const User = () => {
                   variant="icon"
                   color="danger"
                   className={styles.actionButton}
+                  title="Delete user"
+                  aria-label={`Delete ${row.username}`}
                   onClick={onOpen}
                 >
                   <Icon name="delete" />
@@ -188,37 +207,38 @@ const User = () => {
         }}
       />
 
-      <div id="user-scroll-container" className={styles.scrollContainer}>
-        <InfiniteScroll
-          dataLength={filteredItems.length}
-          next={handleLoadMore}
-          hasMore={hasMore}
-          loader={
-            <FlexElement dimensionX="fill" alignment="center">
-              <Spinner size="small" />
-            </FlexElement>
-          }
-          scrollableTarget="user-scroll-container"
-        >
-          <Table
-            columns={columns}
-            data={filteredItems}
-            loading={isLoading}
-            skeletonRowCount={10}
-            onRowClick={({ row }) => handleOpenEditDrawer(row)}
-            emptyState={{
-              title: "No users found",
-              description: "There are no users yet. Create one to get started.",
-              actions: (
-                <Button onClick={handleOpenCreateDrawer}>
-                  <Icon name="plus" size={14} />
-                  New User
-                </Button>
-              ),
-            }}
-          />
-        </InfiniteScroll>
-      </div>
+      <PagedTable<UserType>
+        columns={columns}
+        data={allItems}
+        loading={isLoading}
+        skeletonRowCount={10}
+        totalCount={total}
+        hasMore={hasMore}
+        isFetchingMore={isFetchingMore}
+        onLoadMore={loadMore}
+        itemNoun="users"
+        stickyLastColumn
+        onRowClick={({ row }) => handleOpenEditDrawer(row)}
+        emptyState={
+          queryFilter
+            ? {
+                title: "No users match",
+                description: searchQuery.trim()
+                  ? `No username contains “${searchQuery.trim()}”.`
+                  : "No users match the current filter.",
+              }
+            : {
+                title: "No users found",
+                description: "There are no users yet. Create one to get started.",
+                actions: (
+                  <Button onClick={handleOpenCreateDrawer}>
+                    <Icon name="plus" size={14} />
+                    New User
+                  </Button>
+                ),
+              }
+        }
+      />
 
       <UserDrawer
         isOpen={isDrawerOpen}

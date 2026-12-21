@@ -1,4 +1,4 @@
-import {Spinner} from "oziko-ui-kit";
+import {Spinner} from "@spica/ui-kit";
 import React from "react";
 import styles from "./AuthorizedText.module.scss";
 
@@ -104,6 +104,7 @@ export const AuthorizedText: React.FC<AuthorizedTextProps> = ({
           <Spinner />
         </div>
       )}
+      {iframeSrc && (
       <iframe
         src={iframeSrc}
         width="100%"
@@ -115,6 +116,7 @@ export const AuthorizedText: React.FC<AuthorizedTextProps> = ({
         style={{...(iframeProps?.style || {}), display: loading ? "none" : "block"}}
         className={`${iframeProps?.className || ""} ${styles.iframe}`}
       />
+      )}
     </div>
   );
 };

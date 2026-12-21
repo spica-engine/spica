@@ -6,7 +6,7 @@
 .label {
   display: block;
   font-size: var(--font-size-lg) !important;
-  color: var(--color-font-secondary);
+  color: var(--color-text-muted);
   font-weight: bold;
 }
 
@@ -34,7 +34,7 @@
 }
 
 .error {
-  color: var(--color-danger, #dc3545);
+  color: var(--color-danger, #dc3545) !important;
 }
 
 .actions {

@@ -12,12 +12,12 @@ description: Upload, organize, preview and delete files in the panel's storage b
 | Upload                  | **Upload Files**.                                                    |
 | Move                    | Drag files between folders.                                          |
 | Create a folder         | **Create New Folder**. Folders are objects whose names end with `/`. Uploading to or renaming into a folder that doesn't exist yet creates it. |
-| Navigate                | Click folders. The sidebar shows where you are.                      |
+| Navigate                | Click folders, or a top-level folder in the sidebar.                 |
 | Preview                 | Select a file to preview it.                                         |
 | Rename, replace, delete | Use the actions of the selected file.                                |
 | Find files              | **Search**, **Filter** and **Sort**.                                 |
 
-Files you upload here can be picked in bucket entries with `storage` properties, and vice versa.
+Files you upload here can be picked in bucket entries with `storage` properties, and vice versa. The file picker lists every file in the folder as you scroll, shows how many files and folders it holds, and has an **Upload** button that uploads to the open folder and selects the file. Press Escape or the close button to leave it. Long file names are shortened in the middle so their endings and extensions stay visible.
 
 <Callout type="note">
 Editors need `StorageFullAccess` (or a custom storage policy) to upload. Exclude folders such as `private/*` in a policy to hide them.

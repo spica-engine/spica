@@ -157,7 +157,7 @@ export const functionApi = baseApi.injectEndpoints({
         method: 'POST',
         body,
       }),
-      invalidatesTags: ['Function'],
+      invalidatesTags: ['Function', 'Stats'],
     }),
 
     updateFunction: builder.mutation<SpicaFunction, { id: string; body: UpdateFunctionRequest }>({
@@ -174,7 +174,7 @@ export const functionApi = baseApi.injectEndpoints({
         url: `/function/${id}`,
         method: 'DELETE',
       }),
-      invalidatesTags: (result, error, id) => [{ type: 'Function', id }, 'Function'],
+      invalidatesTags: (result, error, id) => [{ type: 'Function', id }, 'Function', 'Stats'],
     }),
 
     executeFunction: builder.mutation<any, { id: string; body?: ExecuteFunctionRequest }>({

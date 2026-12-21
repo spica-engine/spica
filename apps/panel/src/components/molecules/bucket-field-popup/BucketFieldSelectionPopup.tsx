@@ -1,5 +1,5 @@
 import {memo, useState, useEffect, useCallback, useRef, type ReactNode} from "react";
-import {FlexElement, ListItem, Icon, Popover} from "oziko-ui-kit";
+import {FlexElement, ListItem, Icon, Popover} from "@spica/ui-kit";
 import styles from "./BucketFieldPopup.module.scss";
 import BucketFieldConfigurationPopup, {type PopupType} from "./BucketFieldConfigurationPopup";
 import {FieldKind} from "../../../domain/fields";

@@ -1,4 +1,4 @@
-import {FlexElement, Icon, Input, Select, Text} from "oziko-ui-kit";
+import {FlexElement, Icon, Input, Select, Text} from "@spica/ui-kit";
 import {useSchemaFieldContext} from "./SchemaFieldContext";
 import type {SchemaFieldProps, SchemaFieldRenderer} from "./types";
 
@@ -13,7 +13,7 @@ const ArrayObjectField = ({fieldKey, label, schema, value}: SchemaFieldProps) =>
     <FlexElement key={fieldKey} direction="vertical" alignment="leftCenter" dimensionX="fill" gap={6}>
       <FlexElement dimensionX="fill" alignment="rightCenter">
         <Text size="small" className={styles.fieldLabel}>{label}</Text>
-        <button
+        <button aria-label="Add row"
           type="button"
           className={styles.addRowButton}
           onClick={() => onArrayItemAdd(rootKey)}
@@ -50,7 +50,7 @@ const ArrayObjectField = ({fieldKey, label, schema, value}: SchemaFieldProps) =>
               </FlexElement>
             );
           })}
-          <button
+          <button aria-label="Remove row"
             type="button"
             className={styles.removeRowButton}
             onClick={() => onArrayItemRemove(rootKey, idx)}

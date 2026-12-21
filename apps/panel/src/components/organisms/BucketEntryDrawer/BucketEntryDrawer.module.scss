@@ -115,11 +115,18 @@
   }
 }
 
+.session {
+  width: 100%;
+  min-width: 0;
+}
+
 /* Form FlexElement (inside drawerBody) */
 .formContent {
   width: 100% !important;
   min-width: 0 !important;
   max-width: 100% !important;
+  gap: 14px !important;
+  padding-bottom: var(--padding-xl);
 }
 
 /* Per-field wrapper div from useInputRepresenter */
@@ -130,3 +137,10 @@
   box-sizing: border-box;
 }
 
+.fieldError {
+  display: block;
+  margin-top: 4px;
+  color: var(--color-danger) !important;
+  font-size: var(--font-size-xs) !important;
+  white-space: normal;
+}

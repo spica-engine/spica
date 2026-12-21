@@ -1,6 +1,6 @@
 import React, {type ReactNode, memo, useMemo} from "react";
 import styles from "./DashboardItem.module.scss";
-import {Button, Icon, Text, Chart, type TypeChartComponentProps, FlexElement, FluidContainer} from "oziko-ui-kit";
+import {Button, Icon, Text, Chart, type TypeChartComponentProps, FlexElement, FluidContainer} from "@spica/ui-kit";
 import {type ChartType} from "chart.js";
 
 type TypeDashboardItem = {
@@ -26,7 +26,7 @@ const DashboardItem = ({headerProps, chartProps, onSettingsClick}: TypeDashboard
       mode="fill"
       root={{children: <Text>{headerProps?.content}</Text>, alignment: "leftTop"}}
         suffix={{
-          children: <Button
+          children: <Button aria-label="Component settings"
             color="transparent"
             shape="circle"
             className={`${styles.settingButton} noDrag`}

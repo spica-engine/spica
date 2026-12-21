@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Button, Icon } from "oziko-ui-kit";
+import { Button, Icon } from "@spica/ui-kit";
 import SecretsTab from "./components/SecretsTab";
 import VariablesTab from "./components/VariablesTab";
 import styles from "./SecretsAndVariables.module.scss";
@@ -84,7 +84,7 @@ const SecretsAndVariables = () => {
         <div className={styles.tabsActions}>
           <Button variant="solid" color="primary" onClick={handleNew}>
             <Icon name="plus" />
-            New repository {activeTab === "secrets" ? "secret" : "variable"}
+            New {activeTab === "secrets" ? "secret" : "variable"}
           </Button>
         </div>
       </div>

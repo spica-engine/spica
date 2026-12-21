@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
-import { Button, FlexElement, Icon, StringInput, Text } from "oziko-ui-kit";
+import { Button, FlexElement, Icon, StringInput, Text } from "@spica/ui-kit";
 import {
   useCreateEnvVarMutation,
   useUpdateEnvVarMutation,
@@ -98,7 +98,7 @@ const VariableForm = ({ isOpen, selectedVariable, onClose }: VariableFormProps) 
         className={styles.drawerContent}
       >
         <Text className={styles.drawerTitle}>
-          {isEditMode ? "Update variable" : "New variable"}
+          {isEditMode ? "Edit variable" : "New variable"}
         </Text>
 
         <FlexElement dimensionX="fill" direction="vertical" gap={4}>

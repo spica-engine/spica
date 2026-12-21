@@ -34,3 +34,30 @@
   min-width: 0;
   overflow: hidden;
 }
+@media (max-width: 900px) {
+  .container {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .codeArea {
+    flex: none;
+    height: 70vh;
+    min-height: 360px;
+    max-width: 100%;
+  }
+
+  .sidebar {
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    max-height: none;
+    border-left: none;
+    border-top: 1px solid var(--color-border, rgba(255, 255, 255, 0.1));
+    transform: none;
+  }
+
+  .sidebarHidden {
+    display: none;
+  }
+}

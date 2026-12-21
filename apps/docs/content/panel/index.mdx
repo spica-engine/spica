@@ -8,9 +8,9 @@ The panel is a web app served next to the API. Developers use it to design bucke
 
 ## Logging in
 
-Open the panel's URL, `http://localhost:4500` for a local project, and log in with an [identity](/auth/identities). A new instance has the identity `spica` with the password `spica`. SAML [strategies](/auth/strategies) appear as extra login buttons.
+Open the panel's URL, `http://localhost:4500` for a local project, and log in with an [identity](/auth/identities). A new instance has the identity `spica` with the password `spica`. SAML [strategies](/auth/strategies) appear as extra login buttons. If you opened a panel link while logged out, the panel takes you back to that page after you log in.
 
-<Screenshot src="/screenshots/panel/login.webp" alt="The panel login page with identifier and password fields and a button to log in with a Spica account" />
+<Screenshot src="/screenshots/panel/login.webp" alt="The panel login page with identifier and password fields" />
 
 ## Layout
 
@@ -20,7 +20,7 @@ Open the panel's URL, `http://localhost:4500` for a local project, and log in wi
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Navigation rail (left) | Dashboards, buckets, functions, access management, configuration, webhooks, observability and storage. At the bottom: theme switch and home. |
 | Sidebar                | The items of the selected area, such as buckets or functions, with search and "new" buttons.                                                 |
-| Top bar                | Your current token (handy for API calls) and your profile.                                                                                   |
+| Top bar                | Your current token (handy for API calls) and the user menu. **Profile** shows your identifier and policies and changes your password.        |
 | Content                | The selected page.                                                                                                                           |
 
 What each person sees depends on their policies. An editor with access to two buckets only sees those buckets.

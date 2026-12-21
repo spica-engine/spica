@@ -1,5 +1,5 @@
 import React, {memo, useMemo, useRef, type ReactNode} from "react";
-import {Select, Switch, Text} from "oziko-ui-kit";
+import {Select, Switch, Text} from "@spica/ui-kit";
 import {parsePlaceholder, toPlaceholder, type PlaceholderReference} from "../../../domain/placeholder";
 import styles from "./DynamicValueField.module.scss";
 
@@ -16,7 +16,7 @@ type DynamicValueFieldProps = {
   renderStatic: (value: number) => ReactNode;
 };
 
-// oziko-ui-kit's Select defaults `options` to a new [] every render and re-runs its position effect on it, which loops forever when only `groups` is given.
+// @spica/ui-kit's Select defaults `options` to a new [] every render and re-runs its position effect on it, which loops forever when only `groups` is given.
 const NO_OPTIONS: never[] = [];
 
 const isMissingEnvVar = (reference: PlaceholderReference | null, keys: KeyList) =>
@@ -86,6 +86,7 @@ const DynamicValueField = ({
             Dynamic
           </Text>
           <Switch
+            aria-label={`${label}: use a dynamic value`}
             checked={isDynamic}
             disabled={!!disabledHint}
             size="small"

@@ -11,7 +11,7 @@ import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
 import type { RootState } from '../index';
 
 // Storage tag constants
-const STORAGE_TAG = 'Storage' as const;
+export const STORAGE_TAG = 'Storage' as const;
 
 const STORAGE_TAGS = {
   LIST: { type: STORAGE_TAG, id: 'LIST' },
@@ -142,7 +142,7 @@ export const storageApi = baseApi.injectEndpoints({
           };
         }
       },
-      invalidatesTags: [STORAGE_TAGS.LIST, STORAGE_TAGS.BROWSE],
+      invalidatesTags: [STORAGE_TAGS.LIST, STORAGE_TAGS.BROWSE, 'Stats'],
     }),
 
     updateStorageItem: builder.mutation<Storage, UpdateStorageItemRequest>({
@@ -164,7 +164,7 @@ export const storageApi = baseApi.injectEndpoints({
         url: `/storage/${id}`,
         method: 'DELETE',
       }),
-      invalidatesTags: (result, error, id) => createStorageIdTags(id),
+      invalidatesTags: (result, error, id) => [...createStorageIdTags(id), 'Stats'],
     }),
 
     updateStorageName: builder.mutation<Storage, UpdateStorageNameRequest>({
@@ -182,7 +182,7 @@ export const storageApi = baseApi.injectEndpoints({
         method: 'DELETE',
         body: items.map(item => (typeof item === 'string' ? item : item.id)),
       }),
-      invalidatesTags: [STORAGE_TAGS.LIST, STORAGE_TAGS.BROWSE],
+      invalidatesTags: [STORAGE_TAGS.LIST, STORAGE_TAGS.BROWSE, 'Stats'],
     }),
 
     browseStorage: builder.query<Storage[], StorageOptions & { path?: string }>({

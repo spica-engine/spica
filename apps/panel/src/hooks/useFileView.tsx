@@ -1,4 +1,4 @@
-import {Icon, type TypeFile} from "oziko-ui-kit";
+import {Icon, type TypeFile} from "@spica/ui-kit";
 import type {CSSProperties} from "react";
 import {useSelector} from "react-redux";
 import {AuthorizedEmbed} from "../components/prefabs/authorized-embed/AuthorizedEmbed";

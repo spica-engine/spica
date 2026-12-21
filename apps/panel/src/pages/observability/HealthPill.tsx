@@ -1,5 +1,5 @@
 import React, {memo} from "react";
-import {Spinner} from "oziko-ui-kit";
+import {Spinner} from "@spica/ui-kit";
 import {HEALTH_LABELS, type BucketHealthStatus} from "./bucketHealth";
 import styles from "./Observability.module.scss";
 

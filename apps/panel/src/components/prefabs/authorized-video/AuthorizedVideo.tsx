@@ -1,4 +1,4 @@
-import {Spinner} from "oziko-ui-kit";
+import {Spinner} from "@spica/ui-kit";
 import {useEffect, useState} from "react";
 import styles from "./AuthorizedVideo.module.scss";
 
@@ -70,7 +70,7 @@ export function AuthorizedVideo({
 
   const isQuickTime = type?.includes('quicktime');
   return (  
-    <div {...(containerProps || {})} className={`${props.className} ${styles.container}`}>
+    <div {...(containerProps || {})} className={`${props.className ?? ""} ${styles.container}`}>
       {loading && (
         <div>
           <Spinner />
@@ -81,7 +81,7 @@ export function AuthorizedVideo({
         <video
           controls
           {...props}
-          className={`${styles.video} ${props.className}`}
+          className={`${styles.video} ${props.className ?? ""}`}
           style={{...(props.style), display: loading ? "none" : "block"}}
           onLoadedData={handleOnLoadedData}
           onError={handleError}

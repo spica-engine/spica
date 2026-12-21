@@ -17,13 +17,26 @@
 }
 
 .storageItemText {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  white-space: nowrap;
+  font-size: var(--font-size-md, 14px);
+  color: var(--color-font-primary);
+}
+
+.storageItemHead {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  display: block !important;
-  max-width: 100%;
+  min-width: 0;
+}
+
+.storageItemTail {
+  flex-shrink: 0;
 }
 
 .storageItemIcon {
+  flex-shrink: 0;
+  min-width: 14px;
   color: var(--color-font-primary);
 }

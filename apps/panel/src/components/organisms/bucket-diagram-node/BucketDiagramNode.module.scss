@@ -1,12 +1,12 @@
 .bucketDiagramNode {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  justify-content: center;
-  gap: var(--gap-xs);
-  padding: var(--padding-sm);
+  justify-content: flex-start;
+  gap: var(--gap-sm, 8px);
+  padding: var(--padding-sm) var(--padding-md, 12px);
   box-sizing: border-box;
-  border-radius: var(--border-radius-circle);
+  border-radius: var(--border-radius-md, 8px);
   border: var(--border-width-default) solid var(--color-border);
   background: var(--color-soft-light);
   color: var(--color-font-primary);
@@ -37,7 +37,7 @@
   &.focused {
     border-color: var(--color-primary);
     box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.45);
-    transform: scale(1.04);
+    transform: scale(1.02);
   }
 
   &.related {
@@ -57,22 +57,29 @@
   }
 
   .icon {
-    color: var(--color-primary);
+    flex-shrink: 0;
+    color: var(--color-accent-text);
     font-size: var(--font-size-xl);
   }
 
+  .body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+  }
+
   .title {
-    // Oversized, wrapping label stays legible at low zoom on big-project overviews;
-    // ~28px has no design token, so it is derived from the largest one (22px).
-    max-width: 96%;
-    font-size: calc(var(--font-size-2xl) + 6px);
-    font-weight: 700;
-    line-height: 1.15;
+    max-width: 100%;
+    font-size: var(--font-size-md, 14px);
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: left;
     overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    word-break: break-word;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .meta {

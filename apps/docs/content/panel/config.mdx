@@ -14,3 +14,5 @@ description: Change password policies, verification channels, passwordless login
 | **Data Strategy** | Per bucket, choose whether the panel loads entries over HTTP on demand or streams them live over [realtime](/buckets/realtime), and which property labels related entries. Stored in your browser. |
 
 A module shows "Not configured yet" until it has been saved once. Saving replaces the module's previous settings.
+
+Number fields show the value the API uses when you leave them empty, for example a password minimum length of 3. Negative values, fractions and values below a schema's minimum are rejected before saving, and the page tells you whether the save succeeded.

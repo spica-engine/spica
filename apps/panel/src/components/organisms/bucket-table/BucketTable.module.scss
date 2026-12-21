@@ -1,7 +1,8 @@
 .tableContainer {
   display: flex;
+  outline: none;
   width: 100%;
-  /* Give the oziko Table a bounded height so its internal scroll area
+  /* Give the ui-kit Table a bounded height so its internal scroll area
      (.tableArea, overflow:auto) scrolls with a pinned sticky <thead>, instead of
      the whole page scrolling. The Table owns the scrollbar; this wrapper clips. */
   flex: 1;
@@ -45,19 +46,46 @@
   white-space: nowrap;
 
   &:hover {
-    color: var(--color-accent);
+    color: var(--color-accent-text);
     background: var(--color-accent-subtle);
   }
 }
 
-/* The oziko Table wraps every renderCell output in an inner div carrying a
+/* The ui-kit Table wraps every renderCell output in an inner div carrying a
    horizontal-only 12px gutter and no vertical padding. Neutralize it so the cell
    content owns ONE standard gutter on both axes and the selection ring can sit
    flush against the td borders. */
 .bucketCell {
+  height: 36px;
+  max-height: 36px;
+
   > div {
     padding: 0;
+    max-height: 35px;
   }
+
+  &:has(.virtualSpacer) {
+    height: auto;
+    max-height: none;
+    padding: 0;
+    border: none;
+
+    > div {
+      max-height: none;
+      height: auto;
+    }
+  }
+}
+
+.virtualSpacer {
+  width: 100%;
+}
+
+.sortIndicator {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--color-accent-text);
 }
 
 .readonlyCell {
@@ -90,7 +118,42 @@
 }
 
 .statusSelected {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.statusLink {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--color-accent-text);
+  cursor: pointer;
+  text-decoration: underline;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+@media (max-width: 600px) {
+  .newFieldContainer {
+    width: 40px;
+    min-width: 40px;
+  }
+
+  .newFieldHeader {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .newFieldLabel {
+    display: none;
+  }
+
+  .tableStatusBar {
+    flex-wrap: wrap;
+  }
 }
 
 .checkboxCell {

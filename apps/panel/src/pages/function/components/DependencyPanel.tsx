@@ -4,7 +4,7 @@
  */
 
 import {memo, useCallback, useState} from "react";
-import {Button, FlexElement, Icon} from "oziko-ui-kit";
+import {Button, FlexElement, Icon} from "@spica/ui-kit";
 import {
   useGetFunctionDependenciesQuery,
   useAddFunctionDependencyMutation,
@@ -97,7 +97,7 @@ const DependencyPanel = ({functionId}: DependencyPanelProps) => {
                 {[dep.name, dep.version].filter(Boolean).join(" ")}
               </span>
               <div className={styles.depActions}>
-                <Button
+                <Button aria-label={`Update ${dep.name}`}
                   variant="icon"
                   color="default"
                   onClick={() => handleUpdate(dep.name)}
@@ -107,7 +107,7 @@ const DependencyPanel = ({functionId}: DependencyPanelProps) => {
                 >
                   <Icon name="refresh" size="sm" />
                 </Button>
-                <Button
+                <Button aria-label={`Remove ${dep.name}`}
                   variant="icon"
                   color="danger"
                   onClick={() => handleDelete(dep.name)}
@@ -124,6 +124,7 @@ const DependencyPanel = ({functionId}: DependencyPanelProps) => {
       <div className={styles.addRow}>
         <input
           className={styles.addInput}
+          aria-label="Package name"
           placeholder="Package name (e.g. lodash@4)"
           value={newDependency}
           onChange={e => setNewDependency(e.target.value)}
@@ -136,6 +137,8 @@ const DependencyPanel = ({functionId}: DependencyPanelProps) => {
           onClick={handleAdd}
           disabled={isPending || !newDependency.trim()}
           className={styles.submitButton}
+          aria-label="Add dependency"
+          title={newDependency.trim() ? `Install ${newDependency.trim()}` : "Type a package name to add it"}
         >
           <Icon name="plus" size="sm" />
         </Button>

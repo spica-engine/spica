@@ -3,8 +3,9 @@
  * email: rio.kenan@gmail.com
  */
 
-import React from "react";
-import { Accordion, Checkbox, FlexElement, FluidContainer, Text } from "oziko-ui-kit";
+import React, { useMemo, useState } from "react";
+import { Accordion, Checkbox, FlexElement, FluidContainer, Text } from "@spica/ui-kit";
+import { buildResourceListEntries, filterResourceListEntries } from "./resourceItemList";
 import styles from "./Policy.module.scss";
 import type { DisplayedStatement } from "./policyStatements";
 import type { ModuleStatement } from "./hook/useStatement";
@@ -112,7 +113,7 @@ export function renderFlatActions({
             className={styles.flatActionItem}
             gap={itemGap}
           >
-            <span>{formatActionName(moduleAction.action, module)}</span>
+            <span className={styles.checkboxRowLabel}>{formatActionName(moduleAction.action, module)}</span>
             <Checkbox
               checked={activeActions.has(moduleAction.action)}
               onChange={() => {
@@ -201,7 +202,7 @@ export function buildResourceAccordionItems<TItem>({
     return {
       title: (
         <div className={styles.moduleTitleContainer}>
-          <span>{formatActionName(action.action, module)}</span>
+          <span className={styles.checkboxRowLabel}>{formatActionName(action.action, module)}</span>
           <Checkbox
             checked={isAll}
             onChange={event => {
@@ -216,45 +217,99 @@ export function buildResourceAccordionItems<TItem>({
         </div>
       ),
       content: (
-        <FlexElement dimensionX="fill" direction="vertical" gap={0}>
-          {itemConfig.items?.map(item => {
-            const resourceId = itemConfig.getId(item);
-            const key = itemConfig.getKey?.(item) ?? resourceId;
-            const icon = itemConfig.getIcon?.(item);
-            return (
-              <FluidContainer
-                key={key}
-                mode="fill"
-                dimensionX="fill"
-                prefix={icon ? { children: icon } : undefined}
-                root={{
-                  children: (
-                    <Text dimensionX="fill" size="medium">
-                      {itemConfig.getLabel(item)}
-                    </Text>
-                  )
-                }}
-                suffix={{
-                  children: (
-                    <Checkbox
-                      checked={isItemChecked(resourceId)}
-                      onChange={event => {
-                        event.stopPropagation();
-                        handleItemToggle(resourceId, !isItemChecked(resourceId));
-                      }}
-                      onClick={event => event.stopPropagation()}
-                      checkBoxClassName={styles.moduleCheckbox}
-                    />
-                  )
-                }}
-                className={styles.actionContentItemContainer}
-              />
-            );
-          })}
-        </FlexElement>
+        <ResourceItemList
+          itemConfig={itemConfig}
+          isItemChecked={isItemChecked}
+          onToggle={handleItemToggle}
+          actionLabel={formatActionName(action.action, module)}
+        />
       )
     };
   });
+}
+
+const SEARCH_THRESHOLD = 8;
+
+type ResourceItemListProps<TItem> = {
+  itemConfig: ResourceItemConfig<TItem>;
+  isItemChecked: (resourceId: string) => boolean;
+  onToggle: (resourceId: string, checked: boolean) => void;
+  actionLabel: string;
+};
+
+function ResourceItemList<TItem>({
+  itemConfig,
+  isItemChecked,
+  onToggle,
+  actionLabel
+}: ResourceItemListProps<TItem>) {
+  const [query, setQuery] = useState("");
+  const { items, getId, getLabel } = itemConfig;
+
+  const entries = useMemo(
+    () => buildResourceListEntries(items ?? [], getId, getLabel),
+    [items, getId, getLabel]
+  );
+  const visibleEntries = useMemo(() => filterResourceListEntries(entries, query), [entries, query]);
+
+  if (entries.length === 0) {
+    return <div className={styles.resourceListEmpty}>No resources available.</div>;
+  }
+
+  return (
+    <FlexElement dimensionX="fill" direction="vertical" gap={0}>
+      {entries.length > SEARCH_THRESHOLD && (
+        <div className={styles.resourceSearch}>
+          <input
+            type="search"
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            placeholder={`Search ${entries.length} resources by name or id`}
+            aria-label={`Search resources for ${actionLabel}`}
+            className={styles.resourceSearchInput}
+          />
+        </div>
+      )}
+      {visibleEntries.length === 0 && (
+        <div className={styles.resourceListEmpty}>No resources match “{query.trim()}”.</div>
+      )}
+      {visibleEntries.map(({ item, id: resourceId, label, hint }) => {
+        const key = itemConfig.getKey?.(item) ?? resourceId;
+        const icon = itemConfig.getIcon?.(item);
+        const checked = isItemChecked(resourceId);
+        return (
+          <FluidContainer
+            key={key}
+            mode="fill"
+            dimensionX="fill"
+            prefix={icon ? { children: icon } : undefined}
+            root={{
+              children: (
+                <Text dimensionX="fill" size="medium" className={styles.resourceItemLabel}>
+                  <span title={`${label} (${resourceId})`}>{label}</span>
+                  {hint && <span className={styles.resourceItemHint}>{hint}</span>}
+                </Text>
+              )
+            }}
+            suffix={{
+              children: (
+                <Checkbox
+                  checked={checked}
+                  onChange={event => {
+                    event.stopPropagation();
+                    onToggle(resourceId, !checked);
+                  }}
+                  onClick={event => event.stopPropagation()}
+                  checkBoxClassName={styles.actionCheckbox}
+                />
+              )
+            }}
+            className={styles.actionContentItemContainer}
+          />
+        );
+      })}
+    </FlexElement>
+  );
 }
 
 export function renderResourceAccordion(

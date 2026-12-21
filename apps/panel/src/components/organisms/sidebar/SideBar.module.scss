@@ -34,6 +34,10 @@
   .logo {
     margin-bottom: 10px;
     flex-shrink: 0;
+
+    :global(html[data-theme="dark"]) & img {
+      filter: invert(1) hue-rotate(180deg);
+    }
   }
 
   .menu {
@@ -71,7 +75,7 @@
 
   .active {
     background: rgba(var(--color-primary-rgb), 0.07) !important;
-    color: var(--color-primary) !important;
+    color: var(--color-accent-text) !important;
   }
 
   .separator {

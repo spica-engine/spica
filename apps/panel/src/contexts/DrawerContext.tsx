@@ -8,7 +8,7 @@ import {
   type ReactNode
 } from "react";
 import DrawerShell from "../components/organisms/drawer-shell/DrawerShell";
-import type {TypeDrawer} from "oziko-ui-kit";
+import type {TypeDrawer} from "@spica/ui-kit";
 
 type DrawerOpenOptions = Omit<TypeDrawer, "placement" | "isOpen" | "onClose"> & {
   placement?: TypeDrawer["placement"];

@@ -62,7 +62,8 @@
   --color-menu-contrast: #f4f4f4;
   --color-menu-contrast-rgb: 244, 244, 244;
   --color-black: #000000;
-  --color-black-rgb: 0, 0, 0 --color-default: #ffffff;
+  --color-black-rgb: 0, 0, 0;
+  --color-default: #ffffff;
   --color-default-rgb: 255, 255, 255;
 
   --color-transparent: transparent;
@@ -196,6 +197,54 @@ code {
   font-family: inherit;
 }
 
+:root {
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  --focus-ring-color: var(--color-accent, #4f46e5);
+}
+
+:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color) !important;
+  outline-offset: var(--focus-ring-offset);
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[contenteditable="true"]:focus-visible,
+td:focus-visible,
+th:focus-visible {
+  outline-offset: calc(var(--focus-ring-width) * -1);
+}
+
+// ui-kit text inputs sit inside a bordered box (icon + input). Ring the box, not
+// the shorter inner <input>, so the focus indicator lines up with the field.
+:is(.flexElement, [class*="inputBox"], [class*="inputContainer"], [data-input-box]):has(
+    > input:not([type="checkbox"]):not([type="radio"]):focus-visible
+  ) {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color) !important;
+  outline-offset: calc(var(--focus-ring-width) * -1);
+
+  > input:focus-visible {
+    outline: none !important;
+  }
+}
+
+// ui-kit stand-alone inputs (InputRow / BaseInput rows): ring the whole row
+// (label + value), not the inner control.
+:is([data-input-row], [class*="baseInputContainer"]):has(:is(input, textarea, [role="switch"], [role="combobox"]):focus-visible) {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color) !important;
+  outline-offset: 1px;
+
+  :is(input, textarea, [role="switch"], [role="combobox"]):focus-visible {
+    outline: none !important;
+  }
+}
+
+.monaco-editor :focus-visible {
+  outline: none !important;
+}
+
 .objectInput {
   border: var(--border-default);
 }
@@ -217,7 +266,7 @@ code {
   background-color: transparent !important;
 
   .tui-image-editor-partition > div {
-    color: var(--color-primary) !important;
+    color: var(--color-accent-text) !important;
     border-left: 1px solid var(--color-primary) !important;
   }
 
@@ -238,7 +287,7 @@ code {
 
   .tui-image-editor-range-wrap {
     label {
-      color: var(--color-primary) !important;
+      color: var(--color-accent-text) !important;
       font-weight: lighter;
     }
   }
@@ -276,7 +325,7 @@ code {
     .tie-crop-button {
       &:hover {
         label {
-          color: var(--color-primary) !important;
+          color: var(--color-accent-text) !important;
         }
         svg {
           use {
@@ -289,7 +338,7 @@ code {
 
     .active {
       label {
-        color: var(--color-primary) !important;
+        color: var(--color-accent-text) !important;
       }
       svg {
         use {
@@ -302,7 +351,7 @@ code {
   .preset-none {
     .active {
       label {
-        color: var(--color-primary) !important;
+        color: var(--color-accent-text) !important;
       }
       svg {
         use {
@@ -322,12 +371,12 @@ code {
       border: 1px solid var(--color-border) !important;
     }
     span {
-      color: var(--color-primary) !important;
+      color: var(--color-accent-text) !important;
     }
   }
   .tui-image-editor-checkbox-group {
     label {
-      color: var(--color-primary) !important;
+      color: var(--color-accent-text) !important;
     }
   }
 

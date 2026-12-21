@@ -1,6 +1,6 @@
 import { idOf, pickId } from "../../utils/recordKey";
 import { getLogDate } from "../../utils/functionLogUtils";
-import {Icon, type TypeAccordionItem} from "oziko-ui-kit";
+import {Icon, type TypeAccordionItem} from "@spica/ui-kit";
 import type {FunctionLog} from "../../store/api/functionApi";
 import styles from "./FunctionLogPage.module.scss";
 import {LOG_LEVEL_LABELS as LEVEL_LABELS} from "../../utils/functionLogLevels";

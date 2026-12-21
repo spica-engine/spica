@@ -1,7 +1,5 @@
-import React from "react";
 import {createBrowserRouter, Navigate, RouterProvider} from "react-router-dom";
 import Login from "./pages/login/Login";
-import App from "./app/app";
 import Home from "./pages/home/Home";
 import Layout from "./layout/Layout";
 import Bucket from "./pages/bucket/Bucket";
@@ -27,12 +25,17 @@ import SecretsAndVariables from "./pages/secrets-and-variables/SecretsAndVariabl
 import ApiKeyPage from "./pages/api-key/ApiKey";
 import FunctionVariablesPage from "./pages/function-variables/FunctionVariablesPage";
 import ObservabilityBucket from "./pages/observability/ObservabilityBucket";
+import NotFound from "./pages/errors/NotFound";
+import SectionIndex from "./pages/errors/SectionIndex";
+import RouteError from "./pages/errors/RouteError";
+import Profile from "./pages/profile/Profile";
 
 const router = createBrowserRouter(
   [
     {
       path: "/passport/identify",
-      element: <Login />
+      element: <Login />,
+      errorElement: <RouteError />
     },
     {
       element: (
@@ -40,14 +43,11 @@ const router = createBrowserRouter(
           <Layout />
         </ProtectedRoute>
       ),
+      errorElement: <RouteError />,
       children: [
         {
           index: true,
           element: <Navigate to="dashboard" replace />
-        },
-        {
-          path: "app",
-          element: <App />
         },
         {
           path: "dashboard/:dashboardId",
@@ -74,12 +74,8 @@ const router = createBrowserRouter(
           element: <User />
         },
         {
-          path: "passport/user/profile",
-          element: (
-            <RequireFeature feature="profiler">
-              <Navigate to="/passport/observability/bucket" replace />
-            </RequireFeature>
-          )
+          path: "passport/profile",
+          element: <Profile />
         },
         {
           path: "passport/policy",
@@ -123,6 +119,15 @@ const router = createBrowserRouter(
           element: <Storage />
         },
         {
+          path: "function",
+          element: (
+            <SectionIndex
+              title="Functions"
+              message="Select a function from the sidebar, or add a new one."
+            />
+          )
+        },
+        {
           path: "function/:functionId",
           element: <FunctionPage />
         },
@@ -142,6 +147,15 @@ const router = createBrowserRouter(
               element: <FunctionVariablesPage />
             }
           ]
+        },
+        {
+          path: "webhook",
+          element: (
+            <SectionIndex
+              title="Webhooks"
+              message="Select a webhook from the sidebar, or add a new one."
+            />
+          )
         },
         {
           path: "webhook/:webhookId",
@@ -168,21 +182,31 @@ const router = createBrowserRouter(
           )
         },
         {
-          path: "passport/observability/user",
-          element: (
-            <RequireFeature feature="profiler">
-              <Navigate to="/passport/observability/bucket" replace />
-            </RequireFeature>
-          )
+          path: "*",
+          element: <NotFound />
         }
       ]
     },
     {
       path: "storage-view/:storageId",
-      element: <StorageItem />
+      element: (
+        <ProtectedRoute>
+          <StorageItem />
+        </ProtectedRoute>
+      ),
+      errorElement: <RouteError />
     }
   ],
-  {basename: import.meta.env.BASE_URL}
+  {
+    basename: import.meta.env.BASE_URL,
+    future: {
+      v7_relativeSplatPath: true,
+      v7_fetcherPersist: true,
+      v7_normalizeFormMethod: true,
+      v7_partialHydration: true,
+      v7_skipActionErrorRevalidation: true
+    }
+  }
 );
 
 export default function AppRouter() {

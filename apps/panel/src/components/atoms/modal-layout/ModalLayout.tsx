@@ -6,7 +6,7 @@ import {
   type TypeModalBody,
   type TypeModalFooter,
   type TypeModalHeader
-} from "oziko-ui-kit";
+} from "@spica/ui-kit";
 import React, {memo, type FC} from "react";
 import styles from "./ModalLayout.module.scss";
 type TypeModalLayout = {

@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import {
   useGetStrategiesQuery,
@@ -11,10 +11,13 @@ import {
 } from "../store/api";
 import type { AuthFactorChallengeResponse } from "../store/api";
 import { clearToken } from "../store";
+import { LOGIN_PATH, resolveReturnTo } from "../utils/returnTo";
 
 function useAuthService() {
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useDispatch();
+  const returnTo = resolveReturnTo(location.state);
 
   // RTK Query hooks
   const strategiesQuery = useGetStrategiesQuery();
@@ -34,23 +37,17 @@ function useAuthService() {
       identifier: string,
       password: string
     ): Promise<AuthFactorChallengeResponse | null> => {
-      try {
-        const loginData = await loginMutation({ identifier, password }).unwrap();
-        // MFA-enabled identity: credentials were accepted but a factor challenge
-        // must be answered before a token is issued. Hand the challenge back to
-        // the caller so it can render the second step instead of navigating.
-        if (isAuthFactorChallenge(loginData)) {
-          return loginData;
-        }
-        // Token is automatically stored in localStorage via onQueryStarted
-        navigate("/dashboard");
-        return null;
-      } catch (error) {
-        console.error('Login failed:', error);
-        throw error;
+      const loginData = await loginMutation({ identifier, password }).unwrap();
+      // MFA-enabled identity: credentials were accepted but a factor challenge
+      // must be answered before a token is issued. Hand the challenge back to
+      // the caller so it can render the second step instead of navigating.
+      if (isAuthFactorChallenge(loginData)) {
+        return loginData;
       }
+      navigate(returnTo, { replace: true });
+      return null;
     },
-    [loginMutation, navigate]
+    [loginMutation, navigate, returnTo]
   );
 
   const loginWithStrategy = useCallback(
@@ -67,38 +64,32 @@ function useAuthService() {
         if (isAuthFactorChallenge(loginData)) {
           return loginData;
         }
-        navigate("/dashboard");
+        navigate(returnTo, { replace: true });
         return null;
       } finally {
         popup.close();
       }
     },
-    [getStrategyLoginUrlMutation, loginMutation, navigate]
+    [getStrategyLoginUrlMutation, loginMutation, navigate, returnTo]
   );
 
   const verifyFactor = useCallback(
     async (answerUrl: string, answer: string) => {
-      try {
-        const data = await verifyFactorMutation({ answerUrl, answer }).unwrap();
-        // Token is stored via onQueryStarted on success.
-        navigate("/dashboard");
-        return data;
-      } catch (error) {
-        console.error('Factor verification failed:', error);
-        throw error;
-      }
+      const data = await verifyFactorMutation({ answerUrl, answer }).unwrap();
+      navigate(returnTo, { replace: true });
+      return data;
     },
-    [verifyFactorMutation, navigate]
+    [verifyFactorMutation, navigate, returnTo]
   );
 
   const logout = useCallback(async () => {
     try {
       await logoutMutation().unwrap();
-      navigate("/passport/identify");
+      navigate(LOGIN_PATH);
     } catch (error) {
       // Even if logout fails on server, clear local state using Redux
       dispatch(clearToken());
-      navigate("/passport/identify");
+      navigate(LOGIN_PATH);
     }
   }, [logoutMutation, navigate, dispatch]);
 

@@ -4,7 +4,7 @@
  */
 
 import React, { type FC } from "react";
-import { FlexElement, Text} from "oziko-ui-kit";
+import { FlexElement, Text} from "@spica/ui-kit";
 import styles from "./Page.module.scss";
 
 type TypeContentBodyProps = {

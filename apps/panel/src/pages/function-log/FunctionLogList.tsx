@@ -7,7 +7,7 @@ import {
   Icon,
   Text,
   type TypeAccordionItem,
-} from "oziko-ui-kit";
+} from "@spica/ui-kit";
 import type {FunctionLog} from "../../store/api/functionApi";
 import {buildAccordionItem} from "./FunctionLogAccordionItem";
 import styles from "./FunctionLogPage.module.scss";

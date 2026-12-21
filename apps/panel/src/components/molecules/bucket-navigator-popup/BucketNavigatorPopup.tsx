@@ -1,11 +1,10 @@
-import {Button, FlexElement, Icon, Popover, Text} from "oziko-ui-kit";
-import {memo, useRef, useState, type FC} from "react";
+import {Button, FlexElement, Icon, Popover, Text} from "@spica/ui-kit";
+import {memo, useState, type FC} from "react";
 import styles from "./BucketNavigatorPopup.module.scss";
-import Confirmation from "../confirmation/Confirmation";
 import EditBucket from "../../prefabs/edit-bucket/EditBucket";
 import type {BucketType} from "../../../store/api/bucketApi";
 import CategorySelectCreate from "../category-select-create/CategorySelectCreate";
-import {useGetBucketsQuery, useChangeBucketCategoryMutation, useRenameBucketMutation} from "../../../store/api/bucketApi";
+import {useGetBucketsQuery, useChangeBucketCategoryMutation} from "../../../store/api/bucketApi";
 import DeleteBucket from "../../prefabs/delete-bucket/DeleteBucket";
 
 export type TypeBucketNavigatorPopup = {
@@ -19,43 +18,38 @@ export type TypeBucketNavigatorPopup = {
   bucket: BucketType;
 };
 
-const BucketNavigatorPopup: FC<TypeBucketNavigatorPopup> = ({
-  className,
-  isOpen,
-  setIsOpen,
-  onAddToCategory,
-  bucket,
-  onEdit
-}) => {
-  const containerRef = useRef(null);
-  const contentRef = useRef(null);
-  const [isCategorySelectCreateOpen, setIsCategorySelectCreateOpen] = useState(false);
+type BucketDialog = "category" | "edit" | "delete" | null;
+
+const BucketNavigatorPopup: FC<TypeBucketNavigatorPopup> = ({className, isOpen, setIsOpen, bucket}) => {
+  const [dialog, setDialog] = useState<BucketDialog>(null);
 
   const {data: buckets = []} = useGetBucketsQuery();
   const [changeBucketCategory] = useChangeBucketCategoryMutation();
-  const [renameBucket] = useRenameBucketMutation();
 
-  // Derive bucket categories from buckets data
-  const bucketCategories = Array.from(new Set(buckets.map(bucket => bucket.category).filter(Boolean))) as string[];
+  const bucketCategories = Array.from(new Set(buckets.map(item => item.category).filter(Boolean))) as string[];
 
-  // Wrapper function to match expected signature
   const handleChangeBucketCategory = async (bucketId: string, category: string) => {
-    return changeBucketCategory({ bucketId, category });
+    return changeBucketCategory({bucketId, category}).unwrap();
   };
 
-
-  const handleOpenCategorySelectCreate = (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
+  const openDialog = (next: Exclude<BucketDialog, null>) => (e: React.MouseEvent) => {
     e.preventDefault();
-    setIsCategorySelectCreateOpen(true);
-  };
-
-
-  const handleCancelCategorySelectCreate = () => {
-    setIsCategorySelectCreateOpen(false);
+    e.stopPropagation();
     setIsOpen(false);
+    setDialog(next);
   };
+
+  const closeDialog = () => setDialog(null);
+
+  const handleDialogOpenChange = (open: boolean) => {
+    if (!open) closeDialog();
+  };
+
   return (
-    <div ref={containerRef} className={`${styles.container} ${className || ""}`}>
+    <div
+      className={`${styles.container} ${className || ""}`}
+      onClick={e => e.stopPropagation()}
+    >
       <Popover
         open={isOpen}
         contentProps={{
@@ -63,80 +57,70 @@ const BucketNavigatorPopup: FC<TypeBucketNavigatorPopup> = ({
         }}
         onClose={() => setIsOpen(false)}
         content={
-          <FlexElement
-            ref={contentRef}
-            dimensionX={160}
-            direction="vertical"
-            className={styles.popoverContent}
-          >
+          <FlexElement dimensionX={160} direction="vertical" className={styles.popoverContent}>
             <Button
               containerProps={{
                 alignment: "leftCenter",
                 dimensionX: "fill"
               }}
               color="default"
-              onClick={handleOpenCategorySelectCreate}
+              onClick={openDialog("category")}
               className={styles.buttons}
             >
               <Icon name="plus" />
               <Text>Add to category</Text>
             </Button>
-            <EditBucket bucket={bucket}>
-              {({onOpen}) => (
-                <Button
-                  containerProps={{
-                    alignment: "leftCenter",
-                    dimensionX: "fill"
-                  }}
-                  color="default"
-                  onClick={onOpen}
-                  className={styles.buttons}
-                >
-                  <Icon name="pencil" />
-                  <Text>Edit</Text>
-                </Button>
-              )}
-            </EditBucket>
-            <DeleteBucket bucket={bucket}>
-              {({onOpen}) => (
-                <Button
-                  containerProps={{
-                    alignment: "leftCenter",
-                    dimensionX: "fill"
-                  }}
-                  color="default"
-                  onClick={onOpen}
-                  className={styles.buttons}
-                >
-                  <Icon name="delete" className={styles.deleteIcon} />
-                  <Text variant="danger">Delete</Text>
-                </Button>
-              )}
-            </DeleteBucket>
-          
+            <Button
+              containerProps={{
+                alignment: "leftCenter",
+                dimensionX: "fill"
+              }}
+              color="default"
+              onClick={openDialog("edit")}
+              className={styles.buttons}
+            >
+              <Icon name="pencil" />
+              <Text>Edit</Text>
+            </Button>
+            <Button
+              containerProps={{
+                alignment: "leftCenter",
+                dimensionX: "fill"
+              }}
+              color="default"
+              onClick={openDialog("delete")}
+              className={styles.buttons}
+            >
+              <Icon name="delete" className={styles.deleteIcon} />
+              <Text variant="danger">Delete</Text>
+            </Button>
           </FlexElement>
         }
       >
         <Button
           onClick={e => {
+            e.preventDefault();
             e.stopPropagation();
-            setIsOpen(true);
+            setIsOpen(prev => !prev);
           }}
           color="transparent"
           variant="icon"
           className={styles.optionsButton}
+          title="Bucket actions"
         >
           <Icon name="dotsVertical" size="xs" />
         </Button>
       </Popover>
-      {isCategorySelectCreateOpen && (
+      {dialog === "category" && (
         <CategorySelectCreate
           changeCategory={handleChangeBucketCategory}
           bucket={bucket}
           categories={bucketCategories}
-          onCancel={handleCancelCategorySelectCreate}
+          onCancel={closeDialog}
         />
       )}
+      <EditBucket bucket={bucket} isOpen={dialog === "edit"} onOpenChange={handleDialogOpenChange} />
+      <DeleteBucket bucket={bucket} isOpen={dialog === "delete"} onOpenChange={handleDialogOpenChange} />
     </div>
   );
 };

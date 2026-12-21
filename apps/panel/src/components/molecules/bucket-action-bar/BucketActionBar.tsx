@@ -1,12 +1,12 @@
-import React, {memo, useState, useCallback, useEffect, useMemo} from "react";
+import React, {memo, useState, useCallback, useEffect, useMemo, useRef} from "react";
 import styles from "./BucketActionBar.module.scss";
-import {Button, Icon, Popover} from "oziko-ui-kit";
+import {Button, Icon, Popover} from "@spica/ui-kit";
 import SearchBar from "../../../components/atoms/search-bar/SearchBar";
 import debounce from "lodash/debounce";
 import BucketMorePopup from "../bucket-more-popup/BucketMorePopup";
 import Confirmation from "../confirmation/Confirmation";
 import type {BucketDataType, BucketType, Property} from "src/store/api/bucketApi";
-import type {ColumnType} from "../../../components/organisms/bucket-table/BucketTable";
+import type {ColumnType} from "../../../hooks/useBucketColumns";
 import BucketEntryDrawer from "../../organisms/BucketEntryDrawer/BucketEntryDrawer";
 import BucketIndexManager from "../../organisms/bucket-index-manager/BucketIndexManager";
 import {useEntrySelection} from "../../../hooks/useEntrySelection";
@@ -26,6 +26,8 @@ type BucketActionBarProps = {
   appliedConditions: FilterConditionRow[];
   onFilterChange: (conditions: FilterConditionRow[]) => void;
   onSort: (sort: Record<string, 1 | -1> | null) => void;
+  appliedSort?: Record<string, 1 | -1> | null;
+  searchResetKey?: number;
   filterFields: FilterField[];
   bucket: BucketType;
   bucketData: Record<string, any>[];
@@ -110,6 +112,8 @@ const BucketActionBar = ({
   appliedConditions,
   onFilterChange,
   onSort,
+  appliedSort,
+  searchResetKey,
   filterFields,
   bucket,
   bucketData,
@@ -127,6 +131,18 @@ const BucketActionBar = ({
   const {selectedEntries, deselectEntry} = useEntrySelection(idOf(bucket)!);
 
   const [isColumnsOpen, setIsColumnsOpen] = useState(false);
+  // The column list fades out at the bottom only while there are more rows to scroll to.
+  const columnListRef = useRef<HTMLDivElement>(null);
+  const [columnListHasMore, setColumnListHasMore] = useState(false);
+  const updateColumnListHasMore = useCallback(() => {
+    const list = columnListRef.current;
+    setColumnListHasMore(!!list && list.scrollTop + list.clientHeight < list.scrollHeight - 2);
+  }, []);
+  useEffect(() => {
+    if (!isColumnsOpen) return;
+    const frame = requestAnimationFrame(updateColumnListHasMore);
+    return () => cancelAnimationFrame(frame);
+  }, [isColumnsOpen, columns.length, updateColumnListHasMore]);
   const [isDeleteConfirmationOpen, setIsDeleteConfirmationOpen] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteEntryError, setDeleteEntryError] = useState<string | null>(null);
@@ -138,7 +154,8 @@ const BucketActionBar = ({
   // rows from `appliedConditions` regardless of whether the popover keeps its
   // content mounted while closed.
   const [filterHydrationKey, setFilterHydrationKey] = useState(0);
-  const [activeSortCount, setActiveSortCount] = useState(0);
+  const [sortHydrationKey, setSortHydrationKey] = useState(0);
+  const activeSortCount = appliedSort ? Object.keys(appliedSort).length : 0;
 
   const activeFilterCount = appliedConditions.length;
 
@@ -177,22 +194,32 @@ const BucketActionBar = ({
 
   const handleSortApply = useCallback(
     (sort: Record<string, 1 | -1> | null) => {
-      setActiveSortCount(sort ? Object.keys(sort).length : 0);
       onSort(sort);
     },
     [onSort]
   );
 
   const handleSortClear = useCallback(() => {
-    setActiveSortCount(0);
     onSort(null);
   }, [onSort]);
+
+  const handleSortToggle = useCallback(() => {
+    setIsSortOpen(prev => !prev);
+    setSortHydrationKey(k => k + 1);
+  }, []);
+
+  const sortTitle = useMemo(() => {
+    if (!appliedSort) return "Sorted by newest first";
+    return `Sorted by ${Object.entries(appliedSort)
+      .map(([field, dir]) => `${filterFieldMap.get(field)?.label ?? field} ${dir === 1 ? "ascending" : "descending"}`)
+      .join(", ")}`;
+  }, [appliedSort, filterFieldMap]);
 
   // Switching buckets must not carry the previous bucket's search box over. The
   // filter lives in the URL now, so it clears naturally when the route changes.
   useEffect(() => {
     setSearchValue("");
-  }, [idOf(bucket)]);
+  }, [idOf(bucket), searchResetKey]);
 
   const debouncedSearch = useMemo(
     () =>
@@ -267,14 +294,15 @@ const BucketActionBar = ({
   };
 
   const {allColumnsVisible, someColumnsVisible, hiddenColumnsCount} = useMemo(() => {
-    const {[keyColumnKey]: _keyVisibility, ...otherColumnsVisibility} = visibleColumns;
-    const otherColumnsValues = Object.values(otherColumnsVisibility);
+    const otherColumnsValues = columns
+      .filter(col => col.key !== keyColumnKey)
+      .map(col => visibleColumns[col.key] !== false);
     const allColumnsVisible = otherColumnsValues.every(isVisible => isVisible);
     const someColumnsVisible =
       !allColumnsVisible && otherColumnsValues.some(isVisible => isVisible);
     const hiddenColumnsCount = otherColumnsValues.filter(isVisible => !isVisible).length;
     return {allColumnsVisible, someColumnsVisible, hiddenColumnsCount};
-  }, [visibleColumns, keyColumnKey]);
+  }, [columns, visibleColumns, keyColumnKey]);
 
   return (
     <>
@@ -290,7 +318,6 @@ const BucketActionBar = ({
             }}
             loading={searchLoading}
           />
-          <Button shape="chip" variant="outlined" color="primary">All</Button>
           <Popover
             open={isFilterOpen}
             onClose={() => setIsFilterOpen(false)}
@@ -331,9 +358,13 @@ const BucketActionBar = ({
             content={
               sortFields.length > 0 ? (
                 <SortPanel
+                  key={sortHydrationKey}
                   fields={sortFields}
+                  value={appliedSort}
+                  defaultDescription="Default order: newest first (ID, descending)"
                   onApply={handleSortApply}
                   onClear={handleSortClear}
+                  onRequestClose={() => setIsSortOpen(false)}
                 />
               ) : null
             }
@@ -343,7 +374,8 @@ const BucketActionBar = ({
               variant="outlined"
               color="default"
               className={`${(isSortOpen || activeSortCount > 0) ? styles.chipActive : ""}`}
-              onClick={() => setIsSortOpen(prev => !prev)}
+              onClick={handleSortToggle}
+              title={sortTitle}
             >
               <Icon name="sort" />
               Sort
@@ -386,7 +418,10 @@ const BucketActionBar = ({
             }}
             content={
               <div className={styles.columnPanel}>
-                <div
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={allColumnsVisible ? true : someColumnsVisible ? "mixed" : false}
                   className={styles.displayAllRow}
                   onClick={() => toggleColumn()}
                 >
@@ -411,13 +446,21 @@ const BucketActionBar = ({
                     )}
                   </div>
                   <span className={styles.displayAllLabel}>Display All</span>
-                </div>
-                <div className={styles.columnList}>
+                </button>
+                <div
+                  className={`${styles.columnList} ${columnListHasMore ? styles.columnListMore : ""}`}
+                  ref={columnListRef}
+                  onScroll={updateColumnListHasMore}
+                >
                   {columns.map(col => {
-                    const isVisible = visibleColumns[col.key];
+                    const isVisible = visibleColumns[col.key] !== false;
                     const isLocked = col.key === keyColumnKey;
                     return (
-                      <div
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={isVisible}
+                        aria-disabled={isLocked || undefined}
                         key={col.key}
                         className={`${styles.columnRow} ${!isVisible ? styles.columnRowHidden : ""} ${isLocked ? styles.columnRowLocked : ""}`}
                         onClick={!isLocked ? () => toggleColumn(col.key) : undefined}
@@ -433,9 +476,9 @@ const BucketActionBar = ({
                             </svg>
                           )}
                         </div>
-                        <span className={styles.columnName}>{col.header}</span>
+                        <span className={styles.columnName} title={col.header}>{col.header}</span>
                         {isLocked && <span className={styles.lockedTag}>LOCKED</span>}
-                      </div>
+                      </button>
                     );
                   })}
                 </div>

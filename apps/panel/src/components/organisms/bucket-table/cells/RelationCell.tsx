@@ -6,20 +6,26 @@
 
 import React, { useCallback, useMemo } from 'react'
 import { useNavigate, useParams } from 'react-router-dom';
-import { Icon, Popover } from 'oziko-ui-kit';
+import { Icon, Popover } from '@spica/ui-kit';
 import type { CellRendererProps } from '../types';
 import RelationPicker from '../../../prefabs/relation-picker/RelationPicker';
-import type { RelationSelected } from '../../../prefabs/relation-picker/types';
 import { useBucketLookup } from '../../../../contexts/BucketLookupContext';
 import { encodeIdFilterConditions } from '../../../prefabs/filter-panel/filterPanelUtils';
-import { extractPrimaryColumns, extractPrimaryFieldValue, readLegacyRelationLabelMode, relationLabelModeMapKey, resolveRelationFieldMode } from '../../../prefabs/relation-picker/primaryFieldUtils';
+import { extractPrimaryFieldValue, readLegacyRelationLabelMode, relationLabelModeMapKey, resolveRelationFieldMode } from '../../../prefabs/relation-picker/primaryFieldUtils';
 import type { RelationLabelModeMap } from '../../../prefabs/relation-picker/primaryFieldUtils';
 import useLocalStorage from '../../../../hooks/useLocalStorage';
 import { useCellState } from '../useCellSelection';
+import { useDraftEditor } from './useDraftEditor';
+import { EditorFooter, escapeCancels } from './EditorFooter';
+import {emptyCellLabel} from "./cellDisplay";
 import styles from './Cells.module.scss';
 import { relationValueId } from '../../../../domain/relationTarget';
 
 const cx = (...classes: (string | false | undefined)[]) => classes.filter(Boolean).join(' ');
+
+const MAX_CHIPS = 2;
+
+type RelationItem = { id: string; label: string | null };
 
 export const RelationCell: React.FC<CellRendererProps> = ({
   value,
@@ -33,119 +39,141 @@ export const RelationCell: React.FC<CellRendererProps> = ({
   const navigate = useNavigate();
   const relatedBucketId = property.bucketId;
   const relatedKeyField = relatedBucketId ? bucketLookup.getBucketKeyField(relatedBucketId) : undefined;
+  const isMany = property.relationType === 'onetomany';
 
-  // The list view honors the per-field setting of the bucket currently being
-  // viewed (/bucket/:bucketId), keyed by this cell's property, not the related
-  // bucket the relation points at.
   const { bucketId: viewedBucketId } = useParams<{ bucketId: string }>();
   const [relationLabelMap] = useLocalStorage<RelationLabelModeMap>(
     relationLabelModeMapKey(viewedBucketId ?? ''),
     {}
   );
-  // Fall back to the deprecated per-bucket setting when this field has no explicit
-  // per-field entry, so the display matches the request's resolution scope.
   const relationLabelMode =
     relationLabelMap?.[propertyKey] ??
     readLegacyRelationLabelMode(viewedBucketId ?? '') ??
     resolveRelationFieldMode(relationLabelMap, propertyKey);
 
-  const normalizedValue: RelationSelected | null = useMemo(() => {
-    if (!value || !relatedBucketId) return null;
-
-    if (typeof value === 'object' && value.kind === 'id') {
-      return value as RelationSelected;
-    }
-
-    const valueId = typeof value === 'object' ? relationValueId(value, relatedKeyField) : undefined;
-    if (typeof value === 'object' && valueId) {
-      const relatedBucketProperties = bucketLookup.getBucketProperties(relatedBucketId);
-      if (relatedBucketProperties) {
-        const relatedPrimaryKey = bucketLookup.getBucketPrimaryKey(relatedBucketId);
-        const label = extractPrimaryFieldValue(value, relatedBucketProperties, relatedPrimaryKey, relatedKeyField);
-        const columns = extractPrimaryColumns(value, relatedBucketProperties, relatedPrimaryKey);
-
-        bucketLookup.setRelationLabel(relatedBucketId, valueId, label);
-
-        return {
-          kind: 'id',
-          id: valueId,
-          label: label,
-          columns: columns
-        };
-      }
-      return {
-        kind: 'id',
-        id: valueId
-      };
-    }
-
-    if (typeof value === 'string' || typeof value === 'number') {
-      return {
-        kind: 'id',
-        id: String(value)
-      };
-    }
-
-    return null;
+  const items: RelationItem[] = useMemo(() => {
+    if (!relatedBucketId || value == null) return [];
+    const raw: any[] = Array.isArray(value) ? value : [value];
+    const relatedProperties = bucketLookup.getBucketProperties(relatedBucketId);
+    const relatedPrimaryKey = bucketLookup.getBucketPrimaryKey(relatedBucketId);
+    return raw
+      .map((entry): RelationItem | null => {
+        if (entry == null || entry === '') return null;
+        if (typeof entry === 'string' || typeof entry === 'number') {
+          const id = String(entry);
+          return { id, label: bucketLookup.getRelationLabel(relatedBucketId, id) };
+        }
+        if (typeof entry === 'object') {
+          const id = entry.kind === 'id' ? entry.id : relationValueId(entry, relatedKeyField);
+          if (!id) return null;
+          let label: string | null = entry.label ?? null;
+          if (!label && relatedProperties) {
+            label = extractPrimaryFieldValue(entry, relatedProperties, relatedPrimaryKey, relatedKeyField) || null;
+          }
+          if (label) bucketLookup.setRelationLabel(relatedBucketId, String(id), label);
+          return { id: String(id), label: label ?? bucketLookup.getRelationLabel(relatedBucketId, String(id)) };
+        }
+        return null;
+      })
+      .filter((item): item is RelationItem => item !== null);
   }, [value, relatedBucketId, bucketLookup, relatedKeyField]);
 
-  const handleSelect = useCallback((selection: any) => {
-    const id = typeof selection === 'string' ? selection : selection?.id ?? null;
-    onChange?.(id);
-    exitEdit();
-  }, [onChange, exitEdit]);
+  const itemText = useCallback(
+    (item: RelationItem) => (relationLabelMode === 'id' ? item.id : item.label || item.id),
+    [relationLabelMode]
+  );
 
-  const resolveLabel = useCallback((id: string): string | null => {
-    if (!relatedBucketId) return null;
-    return bucketLookup.getRelationLabel(relatedBucketId, id);
-  }, [bucketLookup, relatedBucketId]);
+  const { draft, setDraft, save, cancel } = useDraftEditor<RelationItem[]>(
+    isEditing,
+    () => items,
+    next => {
+      const nextIds = next.map(item => item.id);
+      const currentIds = items.map(item => item.id);
+      if (nextIds.join(',') === currentIds.join(',')) return;
+      onChange(isMany ? nextIds : nextIds[0] ?? null);
+    },
+    exitEdit
+  );
 
-  // From the list, a relation value links to the related bucket filtered down to
-  // the referenced document, expressed through the shared `?filter=` param so it
-  // shows up as an ordinary (removable) filter chip rather than a bespoke mode.
-  const navigateToRelated = useCallback((e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!relatedBucketId || !normalizedValue?.id) return;
-    const filter = encodeURIComponent(encodeIdFilterConditions(normalizedValue.id, relatedKeyField));
-    navigate(`/bucket/${relatedBucketId}?filter=${filter}`);
-  }, [navigate, relatedBucketId, normalizedValue?.id, relatedKeyField]);
+  const handlePick = useCallback(
+    (selection: any) => {
+      const id = typeof selection === 'string' ? selection : selection?.id;
+      if (!id) return;
+      const picked: RelationItem = { id: String(id), label: selection?.label ?? null };
+      if (!isMany) {
+        setDraft([picked]);
+        return;
+      }
+      const exists = draft.some(item => item.id === picked.id);
+      setDraft(exists ? draft.filter(item => item.id !== picked.id) : [...draft, picked]);
+    },
+    [draft, isMany, setDraft]
+  );
+
+  const navigateToRelated = useCallback(
+    (e: React.MouseEvent, id: string) => {
+      e.stopPropagation();
+      if (!relatedBucketId) return;
+      const filter = encodeURIComponent(encodeIdFilterConditions(id, relatedKeyField));
+      navigate(`/bucket/${relatedBucketId}?filter=${filter}`);
+    },
+    [navigate, relatedBucketId, relatedKeyField]
+  );
 
   if (!relatedBucketId) {
-    return <span>No bucket ID</span>;
+    return <span className={styles.readDisplay}>No related bucket</span>;
   }
 
-  // At rest the cell shows a SINGLE value: the raw id when the bucket is set to
-  // "id", otherwise the resolved primary field, falling back to the id when no
-  // primary value is available.
-  const displayValue: string | null = (() => {
-    if (!normalizedValue) return null;
-    if (relationLabelMode === 'id') return normalizedValue.id;
-    const primary =
-      normalizedValue.columns?.[0]?.value ??
-      normalizedValue.label ??
-      resolveLabel(normalizedValue.id);
-    return primary || normalizedValue.id;
-  })();
+  const visible = items.slice(0, MAX_CHIPS);
+  const hidden = items.length - visible.length;
 
   return (
     <Popover
       open={isEditing}
-      onClose={exitEdit}
+      onClose={() => save()}
       content={
-        <div className={cx(styles.complexEditorPopover, styles.relationEditorPopover)} onClick={e => e.stopPropagation()}>
+        <div
+          className={cx(styles.complexEditorPopover, styles.relationEditorPopover)}
+          onClick={e => e.stopPropagation()}
+          onKeyDown={escapeCancels(cancel)}
+        >
+          <div className={styles.relationSelection}>
+            {draft.length === 0 && <span className={styles.editorHint}>Nothing linked</span>}
+            {draft.map(item => (
+              <span key={item.id} className={styles.relationChip} title={item.id}>
+                <span className={styles.cellText}>{itemText(item)}</span>
+                <button
+                  type="button"
+                  className={styles.relationChipRemove}
+                  aria-label={`Unlink ${itemText(item)}`}
+                  onClick={() => setDraft(draft.filter(entry => entry.id !== item.id))}
+                >
+                  <Icon name="close" size={10} />
+                </button>
+              </span>
+            ))}
+          </div>
           <RelationPicker
             bucketId={relatedBucketId}
-            onSelect={handleSelect}
-            onCancel={exitEdit}
-            currentValue={normalizedValue?.id}
+            onSelect={handlePick}
+            onCancel={cancel}
+            currentValue={draft[0]?.id}
+            selectedIds={draft.map(item => item.id)}
+            hideCancel
+          />
+          <EditorFooter
+            hint={isMany ? 'Click entries to link or unlink them' : 'Click an entry to link it'}
+            onSave={save}
+            onCancel={cancel}
           />
         </div>
       }
       containerProps={{ dimensionX: "fill", dimensionY: "fill", className: styles.cellShellContainer }}
-      childrenProps={{ dimensionX: "fill", dimensionY: "fill" }}
+      childrenProps={{dimensionX: "fill", dimensionY: "fill", ...emptyCellLabel(value, propertyKey)}}
     >
       <span
-        className={cx(styles.readDisplay, isSelected && styles.cellSelected)}
+        className={cx(styles.readDisplay, styles.arrayReadDisplay, isSelected && styles.cellSelected)}
+        title={items.length ? items.map(itemText).join('\n') : undefined}
         onClick={e => {
           e.stopPropagation();
           select();
@@ -155,15 +183,17 @@ export const RelationCell: React.FC<CellRendererProps> = ({
           requestEdit();
         }}
       >
-        {displayValue ? (
+        {visible.map(item => (
           <span
-            className={cx(styles.relationValue, styles.relationLink)}
-            title={`Go to ${displayValue}`}
-            onClick={navigateToRelated}
+            key={item.id}
+            className={cx(styles.arrayBadge, styles.relationLink)}
+            title={`Go to ${itemText(item)}`}
+            onClick={e => navigateToRelated(e, item.id)}
           >
-            {displayValue}
+            {itemText(item)}
           </span>
-        ) : null}
+        ))}
+        {hidden > 0 && <span className={styles.arrayBadgeMore}>+{hidden}</span>}
         <button
           type="button"
           className={styles.relationEditButton}

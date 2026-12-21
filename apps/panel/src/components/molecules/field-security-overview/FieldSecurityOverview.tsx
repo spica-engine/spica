@@ -1,4 +1,4 @@
-import {Button, FluidContainer, Icon, Modal, Text} from "oziko-ui-kit";
+import {Button, Icon, Modal, Text} from "@spica/ui-kit";
 import {memo, useCallback, useMemo, useState, type FC} from "react";
 import styles from "./FieldSecurityOverview.module.scss";
 import type {BucketType} from "../../../store/api/bucketApi";
@@ -92,6 +92,7 @@ const FieldSecurityOverview: FC<FieldSecurityOverviewProps> = ({
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [pending, setPending] = useState<FieldSecurity | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const fields = useMemo<FieldRow[]>(
     () =>
@@ -118,6 +119,7 @@ const FieldSecurityOverview: FC<FieldSecurityOverviewProps> = ({
   );
 
   const handleCancelEdit = useCallback(() => {
+    setSaveError(null);
     setEditingKey(null);
     setPending(null);
   }, []);
@@ -125,123 +127,111 @@ const FieldSecurityOverview: FC<FieldSecurityOverviewProps> = ({
   const handleSave = useCallback(async () => {
     if (!editingKey) return;
     setSaving(true);
+    setSaveError(null);
     try {
       await onSaveField(editingKey, buildAclExpression(pending ?? undefined));
       setEditingKey(null);
       setPending(null);
+    } catch (error) {
+      const message = (error as {data?: {message?: string}})?.data?.message;
+      setSaveError(message || "Could not save the read access rule.");
     } finally {
       setSaving(false);
     }
   }, [editingKey, pending, onSaveField]);
 
+  const handleModalClose = editingKey ? handleCancelEdit : onClose;
+
   return (
-    <>
-      <Modal onClose={onClose} className={styles.modal} isOpen={visible} showCloseButton={false}>
-        <Modal.Body className={styles.body}>
-          <div className={styles.fieldSecurityOverview}>
-            <div className={styles.header}>
-              <div className={styles.titles}>
-                <Text className={styles.title}>Field Security · {bucket.title}</Text>
-                <Text className={styles.subtitle}>
-                  Control which fields are returned by the data API.
-                </Text>
-              </div>
-              <a
-                href="https://docs.spicaengine.com/buckets/rules/#field-rules"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Icon name="help" size="md" className={styles.helpIcon} />
-              </a>
+    <Modal onClose={handleModalClose} className={styles.modal} isOpen={visible} showCloseButton={false}>
+      <Modal.Body className={styles.body}>
+        <div className={styles.fieldSecurityOverview}>
+          <div className={styles.header}>
+            <div className={styles.titles}>
+              <Text className={styles.title}>{editingKey ? "READ ACCESS" : "FIELD SECURITY"}</Text>
+              <Text className={styles.subtitle}>
+                {editingKey
+                  ? `Who can read "${editingTitle}" in ${bucket.title}.`
+                  : `Control which fields of ${bucket.title} are returned by the data API.`}
+              </Text>
             </div>
-
-            <div className={styles.tableHead}>
-              <div className={`${styles.row} ${styles.headRow}`}>
-                <Text className={styles.field}>Field</Text>
-                <Text>Read access</Text>
-                <Text>Rule</Text>
-                <span />
-              </div>
-            </div>
-
-            <div className={styles.table}>
-              {fields.map(field => (
-                <FieldSecurityRow
-                  key={field.key}
-                  fieldKey={field.key}
-                  title={field.title}
-                  acl={field.acl}
-                  onEdit={handleEdit}
-                />
-              ))}
-            </div>
-
-            <div className={styles.legend}>
-              {LEGEND_ORDER.map(status => (
-                <div key={status} className={styles.legendItem}>
-                  <span className={`${styles.dot} ${STATUS_META[status].dotClass}`} />
-                  <Text className={styles.legendLabel}>{STATUS_META[status].label}</Text>
-                  <Text className={styles.legendDescription}>
-                    {STATUS_META[status].description}
-                  </Text>
-                </div>
-              ))}
-            </div>
-
-            <div className={styles.footer}>
-              <Button onClick={onClose}>
-                <Icon name="check" size="sm" />
-                Done
-              </Button>
-            </div>
+            <a
+              href="https://docs.spicaengine.com/buckets/rules/#field-rules"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Icon name="help" size="md" className={styles.helpIcon} />
+            </a>
           </div>
-        </Modal.Body>
-      </Modal>
 
-      {editingKey && (
-        <Modal
-          onClose={handleCancelEdit}
-          className={styles.editModal}
-          isOpen
-          showCloseButton={false}
-        >
-          <Modal.Body className={styles.editBody}>
-            <FluidContainer
-              direction="vertical"
-              gap={0}
-              prefix={{
-                children: (
-                  <div className={styles.editHeader}>
-                    <Text className={styles.editTitle}>Read access · {editingTitle}</Text>
+          {editingKey ? (
+            <>
+              <div className={styles.editContent}>
+                <FieldSecurityEditor
+                  value={pending ?? undefined}
+                  bucketProperties={bucket.properties}
+                  onChange={setPending}
+                />
+                {saveError && (
+                  <Text variant="danger" className={styles.saveError}>
+                    {saveError}
+                  </Text>
+                )}
+              </div>
+              <div className={styles.footer}>
+                <Button variant="text" onClick={handleCancelEdit} disabled={saving}>
+                  <Icon name="close" size="sm" />
+                  Cancel
+                </Button>
+                <Button onClick={handleSave} disabled={saving} loading={saving}>
+                  <Icon name="check" size="sm" />
+                  Save
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className={styles.table}>
+                <div className={`${styles.row} ${styles.headRow}`}>
+                  <Text className={styles.field}>Field</Text>
+                  <Text>Read access</Text>
+                  <Text>Rule</Text>
+                  <span />
+                </div>
+                {fields.map(field => (
+                  <FieldSecurityRow
+                    key={field.key}
+                    fieldKey={field.key}
+                    title={field.title}
+                    acl={field.acl}
+                    onEdit={handleEdit}
+                  />
+                ))}
+              </div>
+
+              <div className={styles.legend}>
+                {LEGEND_ORDER.map(status => (
+                  <div key={status} className={styles.legendItem}>
+                    <span className={`${styles.dot} ${STATUS_META[status].dotClass}`} />
+                    <Text className={styles.legendLabel}>{STATUS_META[status].label}</Text>
+                    <Text className={styles.legendDescription}>
+                      {STATUS_META[status].description}
+                    </Text>
                   </div>
-                )
-              }}
-              suffix={{
-                children: (
-                  <div className={styles.editContent}>
-                    <FieldSecurityEditor
-                      value={pending ?? undefined}
-                      bucketProperties={bucket.properties}
-                      onChange={setPending}
-                    />
-                    <div className={styles.editActions}>
-                      <Button variant="text" onClick={handleCancelEdit} disabled={saving}>
-                        <Icon name="close" size="sm" />
-                        Cancel
-                      </Button>
-                      <Button onClick={handleSave} disabled={saving} loading={saving}>
-                        <Icon name="check" size="sm" />
-                        Save
-                      </Button>
-                    </div>
-                  </div>
-                )
-              }}
-            />
-          </Modal.Body>
-        </Modal>
-      )}
-    </>
+                ))}
+              </div>
+
+              <div className={styles.footer}>
+                <Button onClick={onClose}>
+                  <Icon name="check" size="sm" />
+                  Done
+                </Button>
+              </div>
+            </>
+          )}
+        </div>
+      </Modal.Body>
+    </Modal>
   );
 };
 

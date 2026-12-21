@@ -104,3 +104,52 @@ export function buildProfilerFilterQuery(
 
   return Object.keys(query).length > 0 ? query : undefined;
 }
+
+/** The filter as a compact URL value, or null when it is the default (nothing to keep). */
+export function serializeProfilerFilter(filter: ProfilerFilterValues): string | null {
+  if (isDefaultProfilerFilter(filter)) return null;
+  return JSON.stringify({
+    ...filter,
+    ts: {
+      quickdate: filter.ts.quickdate,
+      from: filter.ts.from ? filter.ts.from.toISOString() : null,
+      to: filter.ts.to ? filter.ts.to.toISOString() : null
+    }
+  });
+}
+
+const rangeOf = (value: any) => ({
+  min: typeof value?.min === "number" ? value.min : null,
+  max: typeof value?.max === "number" ? value.max : null
+});
+
+const dateOf = (value: unknown) => {
+  if (typeof value !== "string") return null;
+  const date = new Date(value);
+  return isNaN(date.getTime()) ? null : date;
+};
+
+/** Reads a filter written by serializeProfilerFilter. Anything unreadable falls back to the default. */
+export function parseProfilerFilter(text: string | null | undefined): ProfilerFilterValues {
+  const defaults = createProfilerFilterDefaultValues();
+  if (!text) return defaults;
+  try {
+    const raw = JSON.parse(text);
+    const validOps = new Set(OP_OPTIONS.map(option => option.value).filter(Boolean));
+    return {
+      op: Array.isArray(raw?.op) ? raw.op.filter((op: unknown) => typeof op === "string" && validOps.has(op)) : [],
+      millis: rangeOf(raw?.millis),
+      keysExamined: rangeOf(raw?.keysExamined),
+      docsExamined: rangeOf(raw?.docsExamined),
+      planSummary: typeof raw?.planSummary === "string" ? raw.planSummary : "",
+      client: typeof raw?.client === "string" ? raw.client : "",
+      ts: {
+        quickdate: typeof raw?.ts?.quickdate === "string" ? raw.ts.quickdate : null,
+        from: dateOf(raw?.ts?.from),
+        to: dateOf(raw?.ts?.to)
+      }
+    };
+  } catch {
+    return defaults;
+  }
+}

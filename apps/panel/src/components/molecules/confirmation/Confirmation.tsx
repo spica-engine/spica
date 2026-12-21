@@ -1,4 +1,4 @@
-import {Button, FlexElement, Icon, Input, Modal, Text} from "oziko-ui-kit";
+import {Button, FlexElement, Icon, Input, Modal, Text} from "@spica/ui-kit";
 import styles from "./Confirmation.module.scss";
 import {useState, useMemo, memo, type ReactNode} from "react";
 

@@ -1,6 +1,6 @@
 import {memo, useMemo} from "react";
 import styles from "./StatSparklineTile.module.scss";
-import {Chart, FlexElement, Icon, Text, type IconName} from "oziko-ui-kit";
+import {Chart, FlexElement, Icon, Text, type IconName} from "@spica/ui-kit";
 import {formatCount, useChartTheme} from "../chart-kit/chartTheme";
 
 type StatSparklineTileProps = {
@@ -10,6 +10,7 @@ type StatSparklineTileProps = {
   icon?: string;
   accent?: string;
   series?: number[];
+  percent?: number;
   loading?: boolean;
 };
 
@@ -29,6 +30,7 @@ const StatSparklineTile = ({
   icon,
   accent,
   series,
+  percent,
   loading
 }: StatSparklineTileProps) => {
   const theme = useChartTheme();
@@ -75,7 +77,12 @@ const StatSparklineTile = ({
           <Chart type="line" data={sparkData} options={sparklineOptions as any} />
         ) : (
           <div className={styles.bar} style={{backgroundColor: `${color}33`}}>
-            <span className={styles.barFill} style={{backgroundColor: color}} />
+            {typeof percent === "number" && !loading && (
+              <span
+                className={styles.barFill}
+                style={{backgroundColor: color, width: `${Math.min(100, Math.max(0, percent))}%`}}
+              />
+            )}
           </div>
         )}
       </div>

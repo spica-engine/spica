@@ -42,6 +42,16 @@
   clip-path: polygon(58% 0, 100% 0, 100% 100%, 42% 100%);
 }
 
+// Dark mode: the light half becomes the app background, and the navy wordmark in the
+// logo is inverted the same way the sidebar logo is.
+:global(html[data-theme="dark"]) .bgRight {
+  background: linear-gradient(160deg, var(--color-surface) 0%, var(--color-bg) 100%);
+}
+
+:global(html[data-theme="dark"]) .cardLogo {
+  filter: invert(1) hue-rotate(180deg);
+}
+
 .gridOverlay {
   position: absolute;
   inset: 0;
@@ -237,7 +247,7 @@
   font-weight: var(--font-weight-bold);
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 // ─── CARD BODY ────────────────────────────────────────────────────────────────
@@ -366,7 +376,7 @@
   transition: color var(--transition-fast), background var(--transition-fast);
 
   &:hover {
-    color: var(--color-accent);
+    color: var(--color-accent-text);
     background: var(--color-surface-2);
   }
 }
@@ -386,7 +396,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   background: rgba(var(--color-accent-rgb), 0.1);
   border: 1px solid rgba(var(--color-accent-rgb), 0.2);
   margin-bottom: var(--spacing-3);
@@ -441,7 +451,7 @@
   transition: color var(--transition-fast);
 
   &:hover {
-    color: var(--color-accent);
+    color: var(--color-accent-text);
   }
 }
 
@@ -485,3 +495,16 @@
   }
 }
 
+
+/* Read by screen readers, not shown. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

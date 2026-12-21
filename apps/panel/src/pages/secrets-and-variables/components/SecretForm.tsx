@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
-import { Button, FlexElement, Icon, StringInput, Text, TextAreaInput } from "oziko-ui-kit";
+import { Button, FlexElement, Icon, StringInput, Text, TextAreaInput } from "@spica/ui-kit";
 import {
   useCreateSecretMutation,
   useUpdateSecretMutation,
@@ -98,7 +98,7 @@ const SecretForm = ({ isOpen, selectedSecret, onClose }: SecretFormProps) => {
         className={styles.drawerContent}
       >
         <Text className={styles.drawerTitle}>
-          {isEditMode ? "Update secret" : "New secret"}
+          {isEditMode ? "Edit secret" : "New secret"}
         </Text>
 
         <FlexElement dimensionX="fill" direction="vertical" gap={4}>

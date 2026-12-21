@@ -55,6 +55,13 @@
   align-items: start;
 }
 
+/* The content scrolls; sections keep their natural height (instead of being squashed to fit
+   the drawer and clipped) and use the full drawer width. */
+.drawerContent > * {
+  flex-shrink: 0;
+  align-self: stretch;
+}
+
 .drawerTitle {
   margin-bottom: var(--padding-md);
 }
@@ -105,4 +112,10 @@
   min-width: unset !important;
   width: unset !important;
   padding: 0 !important;
+}
+
+.saveStatusError {
+  font-size: 13px;
+  color: var(--color-danger);
+  margin-right: auto;
 }

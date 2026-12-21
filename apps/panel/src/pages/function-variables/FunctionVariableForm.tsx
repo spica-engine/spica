@@ -4,8 +4,8 @@
  */
 
 import React, {useCallback, useEffect, useMemo, useState} from "react";
-import {Button, FlexElement, Icon, Select, StringInput, Text, TextAreaInput} from "oziko-ui-kit";
-import type {TypeLabeledValue} from "oziko-ui-kit";
+import {Button, FlexElement, Icon, Select, StringInput, Text, TextAreaInput} from "@spica/ui-kit";
+import type {TypeLabeledValue} from "@spica/ui-kit";
 import {
   useCreateEnvVarMutation,
   useUpdateEnvVarMutation

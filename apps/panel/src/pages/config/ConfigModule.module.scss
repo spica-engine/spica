@@ -2,6 +2,10 @@
   padding: 28px 32px 60px;
   display: flex;
   flex-direction: column;
+
+  @media (max-width: 600px) {
+    padding: 16px 16px 40px;
+  }
 }
 
 .sectionLabel {
@@ -25,7 +29,20 @@
 .saveRow {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
   padding: 8px 0 32px;
+}
+
+.saveStatusSuccess {
+  font-size: 13px;
+  color: var(--color-success-dark);
+}
+
+.saveStatusError {
+  font-size: 13px;
+  color: var(--color-danger);
 }
 
 .saveButton {
@@ -34,7 +51,7 @@
 
 .errorText {
   font-size: 13px;
-  color: var(--color-font-secondary);
+  color: var(--color-danger);
 }
 
 .loadingContainer {

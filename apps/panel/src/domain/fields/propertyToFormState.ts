@@ -13,7 +13,13 @@
 import {initForm} from ".";
 import {inferSecurityFromAcl} from "./field-acl";
 import {FieldKind, type FieldFormState, type InnerFieldFormState} from "./types";
-import type {BucketSchema, BucketProperty} from "../../components/organisms/bucket-table/types";
+import type {BucketProperty} from "../../components/organisms/bucket-table/types";
+
+type BucketFieldMeta = {
+  required?: string[];
+  primary?: string;
+  indexes?: {definition?: Record<string, unknown>; options?: {unique?: boolean}}[];
+};
 
 /** Direct 1-to-1 mapping because FieldKind IS the API type string (string enum). */
 function apiTypeToFieldKind(apiType: string): FieldKind {
@@ -30,6 +36,7 @@ function apiTypeToFieldKind(apiType: string): FieldKind {
 function innerPropertyToFormState(
   fieldKey: string,
   property: Record<string, any>,
+  parentRequired: string[] | undefined,
   principalKey?: string
 ): InnerFieldFormState {
   const kind = apiTypeToFieldKind(property.type);
@@ -37,16 +44,17 @@ function innerPropertyToFormState(
     fieldKey,
     property,
     kind,
-    undefined,
+    parentRequired,
     undefined,
     undefined,
     principalKey
   );
   const merged = initForm(kind, partial as FieldFormState);
-  // initForm only carries keys present in the field-kind defaults; securityValues
-  // is not seeded there, so re-apply it after the merge (mirrors innerFields).
+  // initForm only carries keys present in the field-kind defaults, so nested inner
+  // fields and securityValues are re-applied after the merge.
   return {
     ...merged,
+    ...(partial.innerFields !== undefined ? {innerFields: partial.innerFields} : {}),
     securityValues: partial.securityValues,
     id: crypto.randomUUID()
   } as InnerFieldFormState;
@@ -114,7 +122,7 @@ function buildPartialFormState(
     }
 
     case FieldKind.Boolean: {
-      defaultValue = property.default ?? false;
+      defaultValue = property.default === true;
       break;
     }
 
@@ -129,6 +137,7 @@ function buildPartialFormState(
       presetValues.enumeratedValues = enumValues;
       presetValues.makeEnumerated = enumValues.length > 0;
       multipleSelectionTab = {
+        multiple: true,
         multipleSelectionType: property.items?.type ?? "string",
         maxItems: property.maxItems
       };
@@ -173,7 +182,9 @@ function buildPartialFormState(
       if (itemType === "object" && property.items?.properties) {
         innerFields = Object.entries(
           property.items.properties as Record<string, Record<string, any>>
-        ).map(([key, prop]) => innerPropertyToFormState(key, prop, principalKey));
+        ).map(([key, prop]) =>
+          innerPropertyToFormState(key, prop, property.items?.required, principalKey)
+        );
       }
       break;
     }
@@ -182,13 +193,15 @@ function buildPartialFormState(
       if (property.properties) {
         innerFields = Object.entries(
           property.properties as Record<string, Record<string, any>>
-        ).map(([key, prop]) => innerPropertyToFormState(key, prop, principalKey));
+        ).map(([key, prop]) =>
+          innerPropertyToFormState(key, prop, property.required, principalKey)
+        );
       }
       break;
     }
 
     case FieldKind.Color: {
-      defaultValue = property.default ?? "";
+      defaultValue = property.default || undefined;
       break;
     }
 
@@ -230,7 +243,7 @@ function buildPartialFormState(
  * side in BucketTable's `applyFieldIndex`.
  */
 function fieldIndexFlags(
-  indexes: BucketSchema["indexes"],
+  indexes: BucketFieldMeta["indexes"],
   fieldKey: string
 ): {index: boolean; uniqueValues: boolean} {
   const single = (indexes ?? []).find((idx: any) => {
@@ -243,7 +256,7 @@ function fieldIndexFlags(
 export function propertyToFieldFormState(
   fieldKey: string,
   property: BucketProperty,
-  bucket: Pick<BucketSchema, "required" | "primary" | "indexes">,
+  bucket: BucketFieldMeta,
   principalKey?: string
 ): FieldFormState {
   const kind = apiTypeToFieldKind(property.type);

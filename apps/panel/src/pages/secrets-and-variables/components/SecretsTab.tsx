@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Drawer, FlexElement, Icon, type TableColumn } from "oziko-ui-kit";
+import { Button, Drawer, FlexElement, Icon, type TableColumn } from "@spica/ui-kit";
 import {
   useGetSecretsQuery,
   useDeleteSecretMutation,
@@ -11,6 +11,7 @@ import EntryForm from "./EntryForm";
 import DeleteConfirmation from "./DeleteConfirmation";
 import styles from "../SecretsAndVariables.module.scss";
 import { idOf } from "../../../utils/recordKey";
+import { lastUpdated } from "../lastUpdated";
 
 type SecretsTabProps = {
   isNewOpen?: boolean;
@@ -98,7 +99,7 @@ const SecretsTab = ({ isNewOpen, onNewClose, onCountChange }: SecretsTabProps) =
       {
         header: <FlexElement>Last updated</FlexElement>,
         key: "updated",
-        renderCell: () => <span className={styles.dateCell}>—</span>,
+        renderCell: ({ row }) => <span className={styles.dateCell}>{lastUpdated(row)}</span>,
       },
       {
         header: (
@@ -111,7 +112,7 @@ const SecretsTab = ({ isNewOpen, onNewClose, onCountChange }: SecretsTabProps) =
         minWidth: "120px",
         renderCell: ({ row }) => (
           <FlexElement dimensionX="fill" alignment="rightCenter" direction="horizontal">
-            <Button
+            <Button aria-label="Edit secret"
               variant="icon"
               color="default"
               className={styles.actionButton}
@@ -120,7 +121,7 @@ const SecretsTab = ({ isNewOpen, onNewClose, onCountChange }: SecretsTabProps) =
             >
               <Icon name="pencil" />
             </Button>
-            <Button
+            <Button aria-label="Delete secret"
               variant="icon"
               color="danger"
               className={styles.actionButton}
