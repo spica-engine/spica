@@ -4,7 +4,7 @@
  */
 
 import React from "react";
-import { FlexElement, FluidContainer, Text } from "oziko-ui-kit";
+import { FlexElement, FluidContainer, Text } from "@spica/ui-kit";
 
 type InfoRowProps = {
   label: string;

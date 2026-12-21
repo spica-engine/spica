@@ -14,7 +14,7 @@ import {
   Select,
   StringInput,
   Text,
-} from "oziko-ui-kit";
+} from "@spica/ui-kit";
 import {
   useCreateWebhookMutation,
   useGetWebhookCollectionsQuery,
@@ -26,6 +26,8 @@ import {
 } from "../../../../store/api/webhookApi";
 import styles from "./AddWebhookForm.module.scss";
 import { idOf } from "../../../../utils/recordKey";
+import { naturalCompare } from "../../../../utils/naturalCompare";
+import { apiErrorMessage, isValidWebhookUrl, useCollectionLabels } from "./useCollectionLabels";
 
 const Editor = lazy(() => import("@monaco-editor/react").then((m) => ({ default: m.default })));
 
@@ -37,7 +39,7 @@ const TRIGGER_TYPE_OPTIONS = [
 ] as const;
 
 const DEFAULT_BODY = "{{{ toJSON this }}}";
-const JSON_EDITOR_LANGUAGE = "json";
+const BODY_EDITOR_LANGUAGE = "handlebars";
 
 const MONACO_EDITOR_OPTIONS: editor.IStandaloneEditorConstructionOptions = {
   minimap: { enabled: false },
@@ -63,6 +65,9 @@ export const AddWebhookForm: React.FC<AddWebhookFormProps> = ({ onClose, initial
   const [createWebhook, { isLoading: isCreateLoading }] = useCreateWebhookMutation();
   const [updateWebhook, { isLoading: isUpdateLoading }] = useUpdateWebhookMutation();
   const { data: collections = [] } = useGetWebhookCollectionsQuery();
+  const { labelFor, isBucketCollection } = useCollectionLabels();
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [urlTouched, setUrlTouched] = useState(false);
 
   const isEditMode = Boolean(idOf(initialWebhook));
   const isLoading = isCreateLoading || isUpdateLoading;
@@ -79,15 +84,20 @@ export const AddWebhookForm: React.FC<AddWebhookFormProps> = ({ onClose, initial
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
 
   const bodyError = body.trim() ? null : "Body is required";
+  const urlError = !url.trim()
+    ? "URL is required"
+    : isValidWebhookUrl(url)
+      ? null
+      : "Enter a full http(s) URL, e.g. https://example.com/hook";
   const saveButtonLabel = (() => {
     if (isLoading) return "Saving...";
     return isEditMode ? "Update" : "Save";
   })();
 
-  const collectionOptions = collections.map((c) => ({
-    label: c.slug,
-    value: c.slug,
-  }));
+  const collectionOptions = collections
+    .map((c) => ({ label: labelFor(c.id), value: c.id, isBucket: isBucketCollection(c.id) }))
+    .sort((a, b) => (a.isBucket === b.isBucket ? naturalCompare(a.label, b.label) : a.isBucket ? -1 : 1))
+    .map(({ label, value }) => ({ label, value }));
 
   const resetForm = useCallback(() => {
     setTitle("");
@@ -124,7 +134,7 @@ export const AddWebhookForm: React.FC<AddWebhookFormProps> = ({ onClose, initial
 
   const isFormValid =
     title.trim().length > 0 &&
-    url.trim().length > 0 &&
+    !urlError &&
     isBodyValid(body) &&
     collection.length > 0 &&
     type.length > 0;
@@ -153,6 +163,7 @@ export const AddWebhookForm: React.FC<AddWebhookFormProps> = ({ onClose, initial
       },
     };
 
+    setSaveError(null);
     try {
       if (isEditMode && idOf(initialWebhook)) {
         const updatePayload: UpdateWebhookRequest = payload;
@@ -167,8 +178,8 @@ export const AddWebhookForm: React.FC<AddWebhookFormProps> = ({ onClose, initial
           navigate(`/webhook/${idOf(result)!}`);
         }
       }
-    } catch {
-      // Error is handled by RTK Query
+    } catch (error) {
+      setSaveError(apiErrorMessage(error, "The webhook could not be saved."));
     }
   }, [
     title,
@@ -196,14 +207,24 @@ export const AddWebhookForm: React.FC<AddWebhookFormProps> = ({ onClose, initial
         dimensionX="fill"
       />
 
-      <StringInput
-        label="URL"
-        value={url}
-        onChange={setUrl}
-        dimensionX="fill"
-      />
+      <FlexElement dimensionX="fill" direction="vertical" alignment="leftTop" gap={4}>
+        <StringInput
+          label="URL"
+          value={url}
+          onChange={(value: string) => {
+            setUrl(value);
+            setUrlTouched(true);
+          }}
+          dimensionX="fill"
+        />
+        {urlTouched && urlError ? (
+          <Text size="small" className={styles.error}>
+            {urlError}
+          </Text>
+        ) : null}
+      </FlexElement>
 
-      <FlexElement dimensionX="fill" direction="vertical" gap={4}>
+      <FlexElement dimensionX="fill" direction="vertical" alignment="leftTop" gap={4}>
         <Text size="small" className={styles.label}>
           Body
         </Text>
@@ -221,7 +242,7 @@ export const AddWebhookForm: React.FC<AddWebhookFormProps> = ({ onClose, initial
             }
           >
             <Editor
-              defaultLanguage={JSON_EDITOR_LANGUAGE}
+              defaultLanguage={BODY_EDITOR_LANGUAGE}
               value={body}
               onChange={handleBodyChange}
               onMount={(editor) => {
@@ -249,7 +270,7 @@ export const AddWebhookForm: React.FC<AddWebhookFormProps> = ({ onClose, initial
           options={collectionOptions}
           value={collection}
           onChange={(value) => setCollection(value as string)}
-          placeholder="Select collection"
+          placeholder="Select bucket or collection"
           dimensionX="fill"
         />
         <Select
@@ -268,6 +289,12 @@ export const AddWebhookForm: React.FC<AddWebhookFormProps> = ({ onClose, initial
           onChange={(e) => setActive(e.target.checked)}
         />
       </FlexElement>
+
+      {saveError ? (
+        <Text size="small" className={styles.error} role="alert">
+          {saveError}
+        </Text>
+      ) : null}
 
       <FlexElement dimensionX="fill" alignment="rightCenter" gap={10} className={styles.actions}>
         <Button variant="solid" color="default" onClick={handleCancel}>

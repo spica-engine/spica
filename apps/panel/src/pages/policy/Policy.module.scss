@@ -138,12 +138,19 @@
   width: unset !important;
 }
 
+.descriptionCell {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
 .resourceContainer {
   border: 1px solid var(--color-primary);
   border-top-left-radius: var(--border-radius-md);
   border-top-right-radius: var(--border-radius-md);
-  flex: 1;
-  overflow: hidden;
+  flex: none;
 }
 
 .resourceHeader {
@@ -155,7 +162,7 @@
 
   .importExportButton,
   span {
-    color: var(--color-font-secondary) !important;
+    color: var(--color-on-accent) !important;
     font-weight: bold;
   }
   span {
@@ -171,10 +178,8 @@
 .accordionContainer {
   padding: 0 var(--padding-sm) !important;
   background-color: var(--color-menu-background) !important;
-  max-height: 640px !important;
   align-items: start !important;
   justify-content: start !important;
-  overflow-y: scroll !important;
 }
 
 .accordion {
@@ -226,7 +231,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--padding-md);
   width: 100%;
+  min-width: 0;
   height: 36px;
 
   font-size: 1rem;
@@ -236,7 +243,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--padding-md);
   width: 100%;
+  min-width: 0;
   font-weight: 400;
   font-size: 0.9rem;
   padding: 0 var(--padding-md) !important;
@@ -258,7 +267,7 @@
 }
 
 .resourceHint {
-  color: var(--color-font-secondary);
+  color: var(--color-text-muted);
   font-size: 0.85rem;
   font-style: italic;
 }
@@ -286,7 +295,7 @@
   display: inline-block;
 
   background-color: var(--color-primary-light);
-  color: var(--color-primary);
+  color: var(--color-accent-text);
   border-radius: var(--border-radius-xs);
   font-size: 0.85rem;
   font-weight: 500;
@@ -298,13 +307,75 @@
   font-size: 0.85rem;
 }
 
+.checkboxRowLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .actionCheckbox {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+  margin-left: auto;
   label {
-    border-color: var(--color-font-primary) !important;
+    border: 1.5px solid var(--color-text-secondary, var(--color-font-primary)) !important;
   }
+}
+
+.resourceSearch {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--padding-sm) var(--padding-md);
+  background-color: var(--color-menu-background);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.resourceSearchInput {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+}
+
+.resourceListEmpty {
+  padding: var(--padding-md) var(--padding-xl);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.resourceItemLabel {
+  display: flex !important;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+
+  > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.resourceItemHint {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
 }
 
 .flatActionsContainer{
@@ -317,8 +388,9 @@
     display: flex;
     justify-content: space-between !important;
     align-items: center !important;
+    gap: var(--padding-md);
     padding: 0 calc(var(--padding-xl) * 1.55) 0 var(--padding-md) !important;
-  
+
     width: 100%;
     border-bottom: 1px solid var(--color-border);
 
@@ -332,8 +404,6 @@
 .actionContentContainer{
   >  div:first-of-type {
     padding: 0 !important;
-    max-height: 400px !important;
-    overflow-y: scroll !important;
   }
 }
 

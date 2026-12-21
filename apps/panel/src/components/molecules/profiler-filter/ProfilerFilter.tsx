@@ -10,7 +10,7 @@ import {
   DatePicker,
   Icon,
   Button,
-} from "oziko-ui-kit";
+} from "@spica/ui-kit";
 import {useFormik} from "formik";
 import {
   PROFILER_TIMESTAMP_PRESETS,

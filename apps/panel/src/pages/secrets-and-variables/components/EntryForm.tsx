@@ -103,12 +103,12 @@ const EntryForm = ({
   }, [formik, onClose]);
 
   const title = isEditSecret
-    ? "Update Secret"
+    ? "Edit secret"
     : isEditVariable
-      ? "Update Variable"
+      ? "Edit variable"
       : entryType === "secret"
-        ? "New Secret"
-        : "New Variable";
+        ? "New secret"
+        : "New variable";
 
   const hasEmptyFields = !formik.values.key.trim() || !formik.values.value.trim();
 

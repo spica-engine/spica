@@ -1,5 +1,5 @@
 import {memo, type FC} from "react";
-import {Text} from "oziko-ui-kit";
+import {Text} from "@spica/ui-kit";
 import styles from "./DateGroupHeader.module.scss";
 import TimelineMarker from "../../atoms/timeline-marker/TimelineMarker";
 

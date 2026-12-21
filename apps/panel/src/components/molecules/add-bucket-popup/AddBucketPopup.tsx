@@ -1,5 +1,5 @@
 import React from "react";
-import {Button, Icon} from "oziko-ui-kit";
+import {Button, Icon} from "@spica/ui-kit";
 import styles from "./AddBucketPopup.module.scss";
 import EditBucket from "../../prefabs/edit-bucket/EditBucket";
 

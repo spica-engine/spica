@@ -71,6 +71,7 @@ export const baseApi = createApi({
     'Secret',
     'EnvVar',
     'User',
+    'Stats',
   ],
   endpoints: () => ({}),
 });

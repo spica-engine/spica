@@ -1,6 +1,5 @@
 import {useMemo, useEffect} from "react";
 import type {BucketType} from "../store/api/bucketApi";
-import type {ColumnType} from "../components/organisms/bucket-table/BucketTable";
 import useLocalStorage from "./useLocalStorage";
 
 import {DEFAULT_KEY_FIELD} from "../utils/recordKey";
@@ -22,6 +21,12 @@ const NON_SEARCHABLE_TYPES = new Set([
   "integer",
   "bigint"
 ]);
+
+export type ColumnType = {
+  key: string;
+  header: string;
+  [property: string]: any;
+};
 
 interface UseBucketColumnsResult {
   formattedColumns: ColumnType[];
@@ -131,10 +136,10 @@ export function useBucketColumns(
     }
 
     const keyColumnKey = (bucket?.properties?.[keyField] as {title?: string} | undefined)?.title ?? keyField;
-    const hasHiddenColumns = Object.values(visibleColumns).some(isVisible => !isVisible);
+    const hasHiddenColumns = formattedColumns.some(col => visibleColumns?.[col.key] === false);
 
     if (hasHiddenColumns) {
-      setVisibleColumns(defaultVisibleColumns);
+      setVisibleColumns({...visibleColumns, ...defaultVisibleColumns});
     } else {
       // Hide all columns except the key
       setVisibleColumns(

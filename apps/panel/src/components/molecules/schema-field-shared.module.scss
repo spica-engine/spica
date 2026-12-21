@@ -47,6 +47,10 @@
   &:hover {
     background: var(--color-soft-light);
   }
+
+  @media (max-width: 600px) {
+    flex-wrap: wrap;
+  }
 }
 
 .checkboxRow {
@@ -99,6 +103,25 @@
   justify-content: flex-end;
 }
 
+.numFieldInput {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+  width: 220px;
+}
+
+.settingNumInputError {
+  border-color: var(--color-danger) !important;
+}
+
+.fieldError {
+  font-size: 11.5px;
+  color: var(--color-danger);
+  text-align: right;
+}
+
 .numFieldKey {
   font-size: 11.5px;
   color: var(--color-input-placeholder);
@@ -142,6 +165,10 @@
 
 .numInput {
   flex: 1;
+  /* Number inputs have a large intrinsic width; without this they overflow the box and
+     the right-aligned value is clipped out of sight. */
+  min-width: 0;
+  width: 100%;
   border: none;
   outline: none;
   background: transparent;

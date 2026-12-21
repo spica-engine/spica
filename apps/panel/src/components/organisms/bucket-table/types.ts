@@ -12,6 +12,7 @@ export type BucketPropertyType =
   | "multiselect"
   | "object"
   | "color"
+  | "richtext"
   | "uuid"
   | "integer"
   | "bigint";
@@ -36,6 +37,7 @@ export interface BucketSchema extends SystemRecord {
   description?: string;
   icon?: string;
   primary?: string;
+  required?: string[];
   readOnly?: boolean;
   history?: boolean;
   properties: Record<string, BucketProperty>;

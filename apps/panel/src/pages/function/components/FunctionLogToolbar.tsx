@@ -1,4 +1,4 @@
-import {Popover} from "oziko-ui-kit";
+import {Popover} from "@spica/ui-kit";
 import type {DateRange} from "../../../utils/functionLogUtils";
 import {formatToolbarDate} from "../../../utils/functionLogUtils";
 import styles from "./FunctionLogView.module.scss";

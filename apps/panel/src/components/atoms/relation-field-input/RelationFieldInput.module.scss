@@ -1,58 +1,52 @@
 .wrapper {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-5);
-    width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.cardinality {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
 }
 
 .links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--spacing-5);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
 }
 
-.linkChip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-5);
-    max-width: 100%;
-    padding: var(--spacing-5) var(--spacing-6);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-2);
-    color: var(--color-accent);
-    font-size: var(--font-size-sm);
-    cursor: pointer;
-    transition: background 0.12s ease-in-out;
+.linksLabel {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
 
-    &:hover {
-        background: var(--color-surface);
-    }
+.openLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 6px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-accent-text);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-surface-2);
+  }
 }
 
 .linkLabel {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-// Small inline spinner shown next to a relation id while its human label resolves.
-.spinner {
-    width: 10px;
-    height: 10px;
-    flex-shrink: 0;
-    box-sizing: border-box;
-    border: 1.5px solid currentColor;
-    border-bottom-color: transparent;
-    border-radius: var(--border-radius-round);
-    animation: relationChipSpin 0.8s linear infinite;
-}
-
-@keyframes relationChipSpin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+.linkIndex {
+  font-variant-numeric: tabular-nums;
 }

@@ -1,0 +1,29 @@
+.container {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.left {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.search {
+  min-width: 0;
+  flex: 0 1 280px;
+}
+
+@media (max-width: 600px) {
+  .left {
+    flex: 1 1 100%;
+  }
+
+  .search {
+    flex: 1 1 100%;
+  }
+
+  .right {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

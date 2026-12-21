@@ -1,0 +1,72 @@
+@use "styles/mixins";
+
+.container {
+  background: var(--color-surface-2);
+  padding: var(--spacing-9) var(--spacing-12);
+  border-radius: var(--radius-md);
+  justify-content: space-between;
+  overflow: hidden;
+  cursor: pointer;
+
+  &.disabled {
+    cursor: default;
+    opacity: var(--opacity-disabled);
+  }
+
+  .displayer {
+    @include mixins.textEllipsis(1);
+    @include mixins.hideScrollbar;
+    width: 100%;
+    max-height: 100px;
+    overflow-x: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-4);
+  }
+
+  .displayerContainer {
+    min-width: 0;
+    overflow-x: hidden;
+  }
+}
+
+.selectDropdown {
+  position: fixed;
+  border-radius: var(--radius-md);
+  z-index: 1000;
+  height: 100%;
+  max-height: 200px;
+  overflow-y: auto;
+  box-shadow: var(--shadow-md);
+  background: var(--color-surface);
+  width: 100%;
+  > div {
+    width: 100%;
+  }
+}
+
+.searchInputWrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-4);
+}
+.searchIcon {
+  color: var(--color-text-primary);
+}
+
+.searchInput {
+  border: 0;
+}
+
+.deleteIcon {
+  color: var(--color-red);
+}
+
+.infiniteScroll {
+  overflow: hidden !important;
+}
+
+.deleteButton {
+  flex-shrink: 0;
+}

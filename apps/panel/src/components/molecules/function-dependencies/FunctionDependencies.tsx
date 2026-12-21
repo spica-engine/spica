@@ -9,7 +9,7 @@ import {
   InputWithIcon,
   Text,
   type TypeAccordionItem
-} from "oziko-ui-kit";
+} from "@spica/ui-kit";
 
 type TypeEnvironmentVariable = {
   dependency: string;
@@ -53,7 +53,7 @@ const FunctionDependencies: FC<TypeEnvironmentVariablesProps> = ({
                   gap: 10,
                   children: (
                     <>
-                      <Button
+                      <Button aria-label="Update dependency"
                         className={styles.button}
                         color="default"
                         variant="icon"
@@ -61,7 +61,7 @@ const FunctionDependencies: FC<TypeEnvironmentVariablesProps> = ({
                       >
                         <Icon name="refresh" />
                       </Button>
-                      <Button
+                      <Button aria-label="Delete dependency"
                         className={`${styles.button} ${styles.dangerButton}`}
                         color="default"
                         variant="icon"
@@ -87,7 +87,7 @@ const FunctionDependencies: FC<TypeEnvironmentVariablesProps> = ({
             }}
             suffix={{
               children: (
-                <Button
+                <Button aria-label="Add dependency"
                   containerProps={{
                     alignment: "rightTop"
                   }}

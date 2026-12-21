@@ -1,68 +1,60 @@
-import React, { useEffect, useRef, useState } from "react";
+import React from "react";
 import type { CellRendererProps } from "../types";
-import { Popover } from "oziko-ui-kit";
+import { Popover } from "@spica/ui-kit";
 import { useCellState } from "../useCellSelection";
+import { useDraftEditor } from "./useDraftEditor";
+import { EditorFooter, escapeCancels } from "./EditorFooter";
+import { singleLine, emptyCellLabel} from "./cellDisplay";
 import styles from "./Cells.module.scss";
 
 const cx = (...classes: (string | false | undefined)[]) => classes.filter(Boolean).join(" ");
 
+const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+
 export const TextareaCell: React.FC<CellRendererProps> = React.memo(
   ({ value, onChange, propertyKey, rowId }) => {
-    const normalizedValue = value ?? "";
+    const text = value != null ? String(value) : "";
     const { isSelected, isEditing, editSeed, select, requestEdit, exitEdit } = useCellState(
       rowId,
       propertyKey
     );
 
-    const [editValue, setEditValue] = useState<string>(normalizedValue);
-    const cancelledRef = useRef(false);
-    const prevEditingRef = useRef(isEditing);
-
-    useEffect(() => {
-      if (!isEditing) setEditValue(value ?? "");
-    }, [value, isEditing]);
-
-    useEffect(() => {
-      if (isEditing) setEditValue(editSeed != null ? editSeed : value ?? "");
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isEditing]);
-
-    useEffect(() => {
-      const was = prevEditingRef.current;
-      prevEditingRef.current = isEditing;
-      if (was && !isEditing) {
-        if (!cancelledRef.current && editValue !== (value ?? "")) onChange(editValue);
-        cancelledRef.current = false;
-      }
-    }, [isEditing, editValue, value, onChange]);
+    const { draft, setDraft, save, cancel } = useDraftEditor<string>(
+      isEditing,
+      () => (editSeed != null ? `${text}${editSeed}` : text),
+      next => {
+        if (next !== text) onChange(next);
+      },
+      exitEdit
+    );
 
     return (
       <div className={styles.textareaCellContainer}>
         <Popover
           open={isEditing}
-          onClose={() => exitEdit()}
+          onClose={() => save()}
           content={
-            <textarea
-              className={styles.textareaEdit}
-              value={editValue}
-              autoFocus
-              onChange={(e) => setEditValue(e.target.value)}
-              onBlur={() => exitEdit()}
+            <div
+              className={styles.textareaEditor}
               onClick={(e) => e.stopPropagation()}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  exitEdit();
-                } else if (e.key === "Escape") {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  cancelledRef.current = true;
-                  setEditValue(value ?? "");
-                  exitEdit();
-                }
-              }}
-            />
+              onKeyDown={escapeCancels(cancel, save)}
+            >
+              <textarea
+                className={styles.textareaEdit}
+                value={draft}
+                autoFocus
+                onFocus={(e) => {
+                  const len = e.currentTarget.value.length;
+                  e.currentTarget.setSelectionRange(len, len);
+                }}
+                onChange={(e) => setDraft(e.target.value)}
+              />
+              <EditorFooter
+                hint={`Enter for a new line · ${isMac ? "⌘" : "Ctrl"}+Enter to save · Esc to cancel`}
+                onSave={save}
+                onCancel={cancel}
+              />
+            </div>
           }
           contentProps={{ className: styles.textAreaContent }}
           containerProps={{
@@ -70,10 +62,11 @@ export const TextareaCell: React.FC<CellRendererProps> = React.memo(
             dimensionY: "fill",
             className: styles.cellShellContainer,
           }}
-          childrenProps={{ dimensionX: "fill", dimensionY: "fill" }}
+          childrenProps={{dimensionX: "fill", dimensionY: "fill", ...emptyCellLabel(value, propertyKey)}}
         >
           <span
             className={cx(styles.readDisplay, isSelected && styles.cellSelected)}
+            title={text || undefined}
             onClick={(e) => {
               e.stopPropagation();
               isSelected ? requestEdit() : select();
@@ -83,7 +76,7 @@ export const TextareaCell: React.FC<CellRendererProps> = React.memo(
               requestEdit();
             }}
           >
-            {normalizedValue}
+            <span className={styles.cellText}>{singleLine(text)}</span>
           </span>
         </Popover>
       </div>

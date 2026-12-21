@@ -12,12 +12,13 @@ import {
   useDeleteWebhookMutation,
 } from "../../store/api/webhookApi";
 import Loader from "../../components/atoms/loader/Loader";
+import SectionIndex from "../errors/SectionIndex";
 import AddWebhookForm from "../../components/prefabs/navigations/webhook/AddWebhookForm";
 import { WebhookDetails } from "./components/WebhookDetails";
 import { WebhookLogs } from "./components/WebhookLogs";
 import Confirmation from "../../components/molecules/confirmation/Confirmation";
 import styles from "./Webhook.module.scss";
-import { Button, Drawer, Icon } from "oziko-ui-kit";
+import { Button, Drawer, Icon } from "@spica/ui-kit";
 import { idOf } from "../../utils/recordKey";
 
 const Webhook = () => {
@@ -66,16 +67,20 @@ const Webhook = () => {
   }, [webhook, deleteWebhook, navigate, allWebhooks, handleCloseDeleteConfirmation]);
 
   if (isLoading) {
-    return <Loader />;
+    return <Loader fullPage />;
   }
 
   if (!webhook) {
     return (
-      <div className={styles.webhookContainer}>
-        <div className={styles.empty}>Webhook not found</div>
-      </div>
+      <SectionIndex
+        title="Webhook not found"
+        message="This webhook does not exist or was deleted. Pick another webhook from the sidebar."
+      />
     );
   }
+
+  // Named things are confirmed by typing their name; "agree" only covers a webhook without a title.
+  const deleteConfirmWord = webhook.title?.trim() || "agree";
 
   return (
     <div className={styles.webhookContainer}>
@@ -90,7 +95,7 @@ const Webhook = () => {
         </Button>
       </div>
 
-      <WebhookDetails webhook={webhook} />
+      <WebhookDetails webhook={webhook} logs={logs} />
       <WebhookLogs logs={logs} isLoading={isLoadingLogs} />
 
       <Drawer
@@ -109,7 +114,7 @@ const Webhook = () => {
                 {webhook.title}&nbsp;&middot;&nbsp;edit webhook
               </div>
             </div>
-            <button className={styles.drawerClose} onClick={handleCloseEditDrawer}>
+            <button type="button" className={styles.drawerClose} onClick={handleCloseEditDrawer} aria-label="Close" title="Close">
               <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
                 <line x1="18" y1="6" x2="6" y2="18" />
                 <line x1="6" y1="6" x2="18" y2="18" />
@@ -133,7 +138,7 @@ const Webhook = () => {
             <>
               <span>This action will permanently delete this webhook.</span>
               <span>
-                Please type <strong>agree</strong> to confirm deletion.
+                Please type <strong>{deleteConfirmWord}</strong> to confirm deletion.
               </span>
             </>
           }
@@ -150,7 +155,7 @@ const Webhook = () => {
               Cancel
             </>
           }
-          confirmCondition={(input) => input === "agree"}
+          confirmCondition={(input) => input === deleteConfirmWord}
           showInput
           onConfirm={handleDeleteConfirm}
           onCancel={handleCloseDeleteConfirmation}

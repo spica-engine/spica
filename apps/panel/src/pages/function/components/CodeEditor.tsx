@@ -6,12 +6,29 @@
 import {memo, useCallback, useEffect, useRef} from "react";
 import Editor, {type OnMount, type Monaco} from "@monaco-editor/react";
 import type {editor} from "monaco-editor";
+import {NODE_RUNTIME_TYPES} from "../utils/nodeRuntimeTypes";
 
 function getMonacoThemeName(): string {
   return document.documentElement.getAttribute("data-theme") === "dark" ? "custom-dark" : "custom-light";
 }
 
 type ExtraLibs = Record<string, string>;
+
+export type EditorDiagnostic = {line: number; column: number; message: string};
+
+export type CodeEditorApi = {
+  getSyntaxErrors: () => Promise<EditorDiagnostic[]>;
+  revealPosition: (line: number, column: number) => void;
+};
+
+function flattenMessage(message: unknown): string {
+  if (typeof message === "string") return message;
+  const chain = message as {messageText?: unknown; next?: unknown[]} | undefined;
+  if (!chain) return "";
+  const head = flattenMessage(chain.messageText);
+  const tail = (chain.next ?? []).map(flattenMessage).filter(Boolean);
+  return [head, ...tail].join(" ");
+}
 
 type CodeEditorProps = {
   value: string;
@@ -21,6 +38,7 @@ type CodeEditorProps = {
   readOnly?: boolean;
   functionId?: string;
   extraLibs?: ExtraLibs;
+  apiRef?: {current: CodeEditorApi | null};
 };
 
 const editorOptions: editor.IStandaloneEditorConstructionOptions = {
@@ -46,7 +64,7 @@ const editorOptions: editor.IStandaloneEditorConstructionOptions = {
   tabSize: 2,
 };
 
-const CodeEditor = ({value, language, onChange, onSave, readOnly, functionId, extraLibs}: CodeEditorProps) => {
+const CodeEditor = ({value, language, onChange, onSave, readOnly, functionId, extraLibs, apiRef}: CodeEditorProps) => {
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
   const onSaveRef = useRef(onSave);
@@ -61,6 +79,10 @@ const CodeEditor = ({value, language, onChange, onSave, readOnly, functionId, ex
   const functionIdRef = useRef(functionId);
   functionIdRef.current = functionId;
   const syncModelRef = useRef<() => void>(() => {});
+  // Values this editor has emitted via onChange that the parent has not yet echoed
+  // back in sync. A re-render can carry a stale echo (e.g. "exp" while the model
+  // already holds "expo"); writing it back would drop the user's keystrokes.
+  const pendingEchoesRef = useRef<Map<string, string[]>>(new Map());
 
   const syncModel = useCallback(() => {
     const editorInstance = editorRef.current;
@@ -80,7 +102,11 @@ const CodeEditor = ({value, language, onChange, onSave, readOnly, functionId, ex
       editorInstance.setModel(model);
     }
 
-    if (model.getValue() === value) return;
+    if (model.getValue() === value) {
+      pendingEchoesRef.current.delete(key);
+      return;
+    }
+    if (pendingEchoesRef.current.get(key)?.includes(value)) return;
 
     suppressChangeRef.current = true;
     if (ownedModelsRef.current.has(key)) {
@@ -138,19 +164,60 @@ const CodeEditor = ({value, language, onChange, onSave, readOnly, functionId, ex
       },
     });
 
-    monaco.languages.typescript.javascriptDefaults.setCompilerOptions({
+    const compilerOptions = {
       allowNonTsExtensions: true,
       moduleResolution: monaco.languages.typescript.ModuleResolutionKind.NodeJs,
-    });
-    monaco.languages.typescript.typescriptDefaults.setCompilerOptions({
-      allowNonTsExtensions: true,
-      moduleResolution: monaco.languages.typescript.ModuleResolutionKind.NodeJs,
-    });
+      module: monaco.languages.typescript.ModuleKind.ESNext,
+      target: monaco.languages.typescript.ScriptTarget.ES2020,
+      lib: ["es2022"],
+      allowJs: true,
+      esModuleInterop: true,
+    };
+    monaco.languages.typescript.javascriptDefaults.setCompilerOptions(compilerOptions);
+    monaco.languages.typescript.typescriptDefaults.setCompilerOptions(compilerOptions);
+
+    const runtimeTypesPath = "file:///node_modules/@types/spica-node-runtime/index.d.ts";
+    const hasRuntimeTypes = (defaults: typeof monaco.languages.typescript.javascriptDefaults) =>
+      runtimeTypesPath in defaults.getExtraLibs();
+    if (!hasRuntimeTypes(monaco.languages.typescript.javascriptDefaults)) {
+      monaco.languages.typescript.javascriptDefaults.addExtraLib(NODE_RUNTIME_TYPES, runtimeTypesPath);
+    }
+    if (!hasRuntimeTypes(monaco.languages.typescript.typescriptDefaults)) {
+      monaco.languages.typescript.typescriptDefaults.addExtraLib(NODE_RUNTIME_TYPES, runtimeTypesPath);
+    }
   }, []);
 
   const handleMount: OnMount = useCallback((editorInstance, monaco) => {
     editorRef.current = editorInstance;
     monacoRef.current = monaco;
+
+    if (apiRef) {
+      apiRef.current = {
+        getSyntaxErrors: async () => {
+          const model = editorInstance.getModel();
+          if (!model) return [];
+          const isTypescript = model.getLanguageId() === "typescript";
+          const getWorker = isTypescript
+            ? monaco.languages.typescript.getTypeScriptWorker
+            : monaco.languages.typescript.getJavaScriptWorker;
+          const worker = await (await getWorker())(model.uri);
+          const diagnostics = await worker.getSyntacticDiagnostics(model.uri.toString());
+          return diagnostics.map(diagnostic => {
+            const position = model.getPositionAt(diagnostic.start ?? 0);
+            return {
+              line: position.lineNumber,
+              column: position.column,
+              message: flattenMessage(diagnostic.messageText),
+            };
+          });
+        },
+        revealPosition: (line, column) => {
+          editorInstance.revealLineInCenter(line);
+          editorInstance.setPosition({lineNumber: line, column});
+          editorInstance.focus();
+        },
+      };
+    }
 
     editorInstance.addAction({
       id: "save-function-index",
@@ -166,7 +233,7 @@ const CodeEditor = ({value, language, onChange, onSave, readOnly, functionId, ex
     if (initialModel && initialModel !== editorInstance.getModel() && !initialModel.isDisposed()) {
       initialModel.dispose();
     }
-  }, []);
+  }, [apiRef]);
 
   // Live theme switching: watch data-theme attribute on <html>
   useEffect(() => {
@@ -205,7 +272,12 @@ const CodeEditor = ({value, language, onChange, onSave, readOnly, functionId, ex
       // Ignore programmatic writes (seeding / external syncs) so they neither
       // notify the parent nor flag the model as user-owned.
       if (suppressChangeRef.current) return;
-      ownedModelsRef.current.add(functionIdRef.current || "default");
+      const key = functionIdRef.current || "default";
+      ownedModelsRef.current.add(key);
+      const pending = pendingEchoesRef.current.get(key) ?? [];
+      pending.push(newValue ?? "");
+      if (pending.length > 200) pending.shift();
+      pendingEchoesRef.current.set(key, pending);
       onChange(newValue ?? "");
     },
     [onChange]

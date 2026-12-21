@@ -1,4 +1,4 @@
-import {FluidContainer, FlexElement} from "oziko-ui-kit";
+import {FluidContainer, FlexElement} from "@spica/ui-kit";
 import styles from "./FilePreview.module.scss";
 import {useUpdateStorageItemMutation} from "../../../store/api";
 import {type DirectoryItem} from "../../../types/storage";

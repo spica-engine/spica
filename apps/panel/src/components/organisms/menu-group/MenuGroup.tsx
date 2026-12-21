@@ -1,5 +1,5 @@
 import React, {type FC, memo} from "react";
-import {Text, FlexElement, type TypeFlexElement} from "oziko-ui-kit";
+import {Text, FlexElement, type TypeFlexElement} from "@spica/ui-kit";
 import styles from "./MenuGroup.module.scss";
 
 type TypeMenuGroup = {

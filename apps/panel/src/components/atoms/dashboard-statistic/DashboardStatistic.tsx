@@ -1,8 +1,8 @@
 import {memo} from "react";
 import styles from "./DashboardStatistic.module.scss";
-import {FlexElement, Icon, Text} from "oziko-ui-kit";
+import {FlexElement, Icon, Text} from "@spica/ui-kit";
 import type {DashboardRatio} from "../../../store/api/dashboardApi";
-import type {IconName} from "oziko-ui-kit";
+import type {IconName} from "@spica/ui-kit";
 
 type StatisticData = {
   icon?: string;

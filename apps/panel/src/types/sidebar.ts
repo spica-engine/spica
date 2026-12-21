@@ -1,4 +1,4 @@
-import type {IconName} from "oziko-ui-kit";
+import type {IconName} from "@spica/ui-kit";
 
 export type TypeMenuItems = {
   name?: string;

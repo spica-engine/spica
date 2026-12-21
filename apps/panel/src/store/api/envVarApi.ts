@@ -5,6 +5,7 @@ import { serializeFilter, type FilterInput } from '../../utils/serializeFilter';
 export interface EnvVar extends SystemRecord {
   key: string;
   value: string;
+  updated_at?: string;
 }
 
 export interface EnvVarInput {

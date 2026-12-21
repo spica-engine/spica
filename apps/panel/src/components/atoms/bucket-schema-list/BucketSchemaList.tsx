@@ -1,5 +1,5 @@
 import React, {type FC, type JSX, memo, useState} from "react";
-import {FlexElement, type TypeFlexElement, type TypeInputType} from "oziko-ui-kit";
+import {FlexElement, type TypeFlexElement, type TypeInputType} from "@spica/ui-kit";
 import styles from "./BucketSchemaList.module.scss";
 import BucketSchemaItem from "../bucket-schema-item/BucketSchemaItem";
 
@@ -92,7 +92,7 @@ const BucketSchemaList: FC<TypeBucketSchemaList> = ({schema, itemDepth = 0, ...p
       gap={10}
       {...props}
       dimensionX={"fill"}
-      className={`${styles.container} ${props.className}`}
+      className={`${styles.container} ${props.className ?? ""}`}
     >
       {renderSchemaItems(Object.fromEntries(items), itemDepth)}
     </FlexElement>

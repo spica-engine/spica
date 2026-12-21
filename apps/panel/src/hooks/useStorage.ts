@@ -6,7 +6,7 @@ import {
   useUpdateStorageNameMutation,
   type Storage
 } from "../store/api";
-import type {TypeFile} from "oziko-ui-kit";
+import type {TypeFile} from "@spica/ui-kit";
 import {kitFileKey} from "../types/storage";
 import {idOf} from "../utils/recordKey";
 import {allOf, anyOf, escapeRegex, matchesName, type StorageClause} from "../utils/storageQuery";

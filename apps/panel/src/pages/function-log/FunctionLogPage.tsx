@@ -5,7 +5,7 @@
 
 import { idOf, pickId } from "../../utils/recordKey";
 import {Fragment, useCallback, useEffect, useMemo, useState} from "react";
-import {Popover, Select} from "oziko-ui-kit";
+import {Popover, Select} from "@spica/ui-kit";
 import {useGetFunctionLogsQuery, useGetFunctionsQuery, useClearFunctionLogsMutation} from "../../store/api/functionApi";
 import type {FunctionLog} from "../../store/api/functionApi";
 import {useFunctionLogChartDrag} from "../../hooks/useFunctionLogChartDrag";
@@ -314,10 +314,10 @@ const FunctionLogPage = () => {
         <div className={styles.timelineHeader}>
           <span className={styles.timelineTitle}>Timeline</span>
           <div className={styles.timelineNav}>
-            <button type="button" className={styles.navButton} onClick={() => shiftBrush(-1)}>
+            <button aria-label="Earlier" type="button" className={styles.navButton} onClick={() => shiftBrush(-1)}>
               <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><polyline points="15 18 9 12 15 6" /></svg>
             </button>
-            <button type="button" className={styles.navButton} onClick={() => shiftBrush(1)}>
+            <button aria-label="Later" type="button" className={styles.navButton} onClick={() => shiftBrush(1)}>
               <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><polyline points="9 18 15 12 9 6" /></svg>
             </button>
           </div>
@@ -420,7 +420,13 @@ const FunctionLogPage = () => {
                   <td colSpan={6}>
                     <div className={styles.emptyState}>
                       <svg className={styles.emptyIcon} width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5"><circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" /></svg>
-                      <span>{isFetching ? "Loading logs..." : "No logs match your filters"}</span>
+                      <span>
+                        {isFetching
+                          ? "Loading logs..."
+                          : searchQuery.trim() || severityFilters.length > 0 || activeFunctionIds.length > 0
+                            ? "No logs match your filters"
+                            : "No logs in this time range"}
+                      </span>
                     </div>
                   </td>
                 </tr>
@@ -435,7 +441,7 @@ const FunctionLogPage = () => {
                     <Fragment key={idOf(log)!}>
                       <tr className={expanded ? styles.rowExpanded : undefined} onClick={() => toggleRow(idOf(log)!)}>
                         <td className={styles.expandColumn}>
-                          <button type="button" className={styles.expandButton} onClick={event => { event.stopPropagation(); toggleRow(idOf(log)!); }}>
+                          <button aria-label={expanded ? "Collapse log" : "Expand log"} type="button" className={styles.expandButton} onClick={event => { event.stopPropagation(); toggleRow(idOf(log)!); }}>
                             <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" style={{transform: expanded ? "rotate(90deg)" : "none"}}><polyline points="9 18 15 12 9 6" /></svg>
                           </button>
                         </td>

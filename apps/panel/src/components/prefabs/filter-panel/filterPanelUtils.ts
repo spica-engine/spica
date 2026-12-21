@@ -2,6 +2,7 @@ import type { FilterConditionRow, FilterField, FilterFieldType } from './types';
 import type { DataEngine } from '../../../store/api/statusApi';
 
 import {DEFAULT_KEY_FIELD} from "../../../utils/recordKey";
+import {caseInsensitivePattern} from "../../../utils/searchPattern";
 export const OPERATORS_BY_TYPE: Record<FilterFieldType, { label: string; value: string }[]> = {
   string: [
     { label: 'contains', value: 'contains' },
@@ -59,7 +60,49 @@ export const OPERATORS_BY_TYPE: Record<FilterFieldType, { label: string; value: 
     { label: 'is empty', value: 'is empty' },
     { label: 'is not empty', value: 'is not empty' },
   ],
+  // Arrays of plain values. String lists also get a "contains" search over their items.
+  array: [
+    { label: 'has item', value: 'has item' },
+    { label: 'has item containing', value: 'has item containing' },
+    { label: 'has no item', value: 'has no item' },
+    { label: 'is empty', value: 'is empty' },
+    { label: 'is not empty', value: 'is not empty' },
+  ],
+  file: [
+    { label: 'is empty', value: 'is empty' },
+    { label: 'is not empty', value: 'is not empty' },
+  ],
+  location: [
+    { label: 'within', value: 'within' },
+    { label: 'is empty', value: 'is empty' },
+    { label: 'is not empty', value: 'is not empty' },
+  ],
+  json: [
+    { label: 'has key', value: 'has key' },
+    { label: 'is empty', value: 'is empty' },
+    { label: 'is not empty', value: 'is not empty' },
+  ],
 };
+
+// Operators that only the MongoDB filter can express; the PostgreSQL expression
+// language has no equivalent, so they are not offered there.
+const MONGO_ONLY_OPERATORS = new Set(['has item', 'has item containing', 'has no item', 'within', 'has key']);
+
+/** The operators the panel offers for a field, given its type and the data engine. */
+export function operatorsFor(
+  field: Pick<FilterField, 'type' | 'itemType'> | undefined,
+  engine?: DataEngine
+): { label: string; value: string }[] {
+  if (!field) return OPERATORS_BY_TYPE.string;
+  let operators = OPERATORS_BY_TYPE[field.type] ?? OPERATORS_BY_TYPE.string;
+  if (field.type === 'array' && field.itemType !== 'string') {
+    operators = operators.filter(op => op.value !== 'has item containing');
+  }
+  if (engine === 'postgresql') {
+    operators = operators.filter(op => !MONGO_ONLY_OPERATORS.has(op.value));
+  }
+  return operators;
+}
 
 export const DEFAULT_OPERATOR: Record<FilterFieldType, string> = {
   string: 'contains',
@@ -70,7 +113,40 @@ export const DEFAULT_OPERATOR: Record<FilterFieldType, string> = {
   enum: 'equals',
   id: 'equals',
   relation: 'in',
+  array: 'has item',
+  file: 'is not empty',
+  location: 'within',
+  json: 'has key',
 };
+
+/** The first operator offered for a field (the default may be unavailable on this engine). */
+export function defaultOperatorFor(
+  field: Pick<FilterField, 'type' | 'itemType'> | undefined,
+  engine?: DataEngine
+): string {
+  const operators = operatorsFor(field, engine);
+  const preferred = field ? DEFAULT_OPERATOR[field.type] : 'contains';
+  return operators.some(op => op.value === preferred) ? preferred : operators[0]?.value ?? 'contains';
+}
+
+// ── Location ("within distance of") values ─────────────────────────────────
+// Stored in the condition as "lat,lng,km" so it stays a plain string in the URL.
+
+export type GeoCircle = { lat: number; lng: number; km: number };
+
+export function parseGeoCircle(value: string): GeoCircle | null {
+  const parts = value.split(',').map(part => part.trim());
+  if (parts.length !== 3 || parts.some(part => part === '')) return null;
+  const [lat, lng, km] = parts.map(Number);
+  if (![lat, lng, km].every(Number.isFinite)) return null;
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180 || km <= 0) return null;
+  return { lat, lng, km };
+}
+
+export const formatGeoCircle = ({ lat, lng, km }: Partial<Record<keyof GeoCircle, number | ''>>) =>
+  [lat, lng, km].map(part => (part === undefined ? '' : String(part))).join(',');
+
+const EARTH_RADIUS_KM = 6378.1;
 
 const NO_VALUE_OPERATORS = new Set([
   'is empty',
@@ -86,6 +162,8 @@ export function operatorNeedsValue(operator: string): boolean {
 export function isConditionActive(c: FilterConditionRow): boolean {
   if (!c.field) return false;
   if (!operatorNeedsValue(c.operator)) return true;
+  if (c.operator === 'within') return parseGeoCircle(c.value) !== null;
+  if (c.operator === 'has key') return isFieldPath(c.value.trim());
   return c.value.trim() !== '';
 }
 
@@ -102,10 +180,16 @@ export function formatConditionValue(c: FilterConditionRow, field?: FilterField)
     const count = parseRelationIds(c.value).length;
     return count === 1 ? '1 entry' : `${count} entries`;
   }
+  if (c.operator === 'within') {
+    const circle = parseGeoCircle(c.value);
+    return circle ? `${circle.km} km of ${circle.lat}, ${circle.lng}` : c.value;
+  }
+  if (field?.type === 'array' && field.itemType === 'boolean') {
+    return c.value === 'true' ? 'True' : 'False';
+  }
   return c.value;
 }
 
-const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Relation conditions serialize their selected entry ids as a comma-separated
 // string in `condition.value`, so chips and repopulation stay plain strings.
@@ -115,6 +199,20 @@ export const parseRelationIds = (value: string): string[] =>
     .map(id => id.trim())
     .filter(Boolean);
 
+/** An array condition's value as the item type stored in the list, or undefined when it doesn't parse. */
+function arrayItemValue(field: FilterField, value: string): string | number | boolean | undefined {
+  switch (field.itemType) {
+    case 'number': {
+      const n = Number(value);
+      return value.trim() === '' || isNaN(n) ? undefined : n;
+    }
+    case 'boolean':
+      return value === 'true';
+    default:
+      return value;
+  }
+}
+
 function buildMongoCondition(
   condition: FilterConditionRow,
   field: FilterField
@@ -123,7 +221,7 @@ function buildMongoCondition(
 
   switch (operator) {
     case 'contains':
-      return { [fieldKey]: { $regex: escapeRegex(value), $options: 'i' } };
+      return { [fieldKey]: { $regex: caseInsensitivePattern(value), $options: 'i' } };
 
     case 'equals': {
       if (field.type === 'number') {
@@ -154,16 +252,50 @@ function buildMongoCondition(
     }
 
     case 'starts with':
-      return { [fieldKey]: { $regex: `^${escapeRegex(value)}`, $options: 'i' } };
+      return { [fieldKey]: { $regex: `^${caseInsensitivePattern(value)}`, $options: 'i' } };
 
     case 'ends with':
-      return { [fieldKey]: { $regex: `${escapeRegex(value)}$`, $options: 'i' } };
+      return { [fieldKey]: { $regex: `${caseInsensitivePattern(value)}$`, $options: 'i' } };
 
     case 'is empty':
+      // A list is empty when it has no first item (this also covers a missing field).
+      if (field.type === 'array') return { [`${fieldKey}.0`]: { $exists: false } };
+      if (field.type === 'json') return { [fieldKey]: { $in: [null, '', {}] } };
       return { [fieldKey]: { $in: [null, ''] } };
 
     case 'is not empty':
+      if (field.type === 'array') return { [`${fieldKey}.0`]: { $exists: true } };
+      if (field.type === 'json') return { [fieldKey]: { $nin: [null, '', {}] } };
       return { [fieldKey]: { $nin: [null, ''] } };
+
+    // A query value against an array field matches when any item matches.
+    case 'has item': {
+      const item = arrayItemValue(field, value);
+      return item === undefined ? null : { [fieldKey]: item };
+    }
+
+    case 'has no item': {
+      const item = arrayItemValue(field, value);
+      return item === undefined ? null : { [fieldKey]: { $ne: item } };
+    }
+
+    case 'has item containing':
+      return { [fieldKey]: { $regex: caseInsensitivePattern(value), $options: 'i' } };
+
+    case 'within': {
+      const circle = parseGeoCircle(value);
+      if (!circle) return null;
+      // $centerSphere takes [lng, lat] (GeoJSON order) and a radius in radians.
+      return {
+        [fieldKey]: { $geoWithin: { $centerSphere: [[circle.lng, circle.lat], circle.km / EARTH_RADIUS_KM] } }
+      };
+    }
+
+    case 'has key': {
+      const key = value.trim();
+      if (!isFieldPath(key)) return null;
+      return { [`${fieldKey}.${key}`]: { $exists: true } };
+    }
 
     case 'greater than': {
       const n = Number(value);
@@ -229,11 +361,7 @@ export function conditionsToMongoFilter(
 
   const fieldMap = new Map(fields.map(f => [f.key, f]));
 
-  const validConditions = conditions.filter(c => {
-    if (!c.field) return false;
-    if (!operatorNeedsValue(c.operator)) return true;
-    return c.value.trim() !== '';
-  });
+  const validConditions = conditions.filter(isConditionActive);
 
   const builtConditions = validConditions
     .map(c => {
@@ -277,7 +405,7 @@ export const isFieldPath = (key: string) => FIELD_PATH.test(key);
 
 const quoted = (value: string) => JSON.stringify(value);
 
-const pattern = (value: string) => quoted(escapeRegex(value));
+const pattern = (value: string) => quoted(caseInsensitivePattern(value));
 
 function expressionFor(condition: FilterConditionRow, field: FilterField): string | null {
   const { field: key, operator, value } = condition;
@@ -317,9 +445,9 @@ function expressionFor(condition: FilterConditionRow, field: FilterField): strin
     case 'contains':
       return `regex(${path}, ${pattern(value)}, "i")`;
     case 'starts with':
-      return `regex(${path}, ${quoted(`^${escapeRegex(value)}`)}, "i")`;
+      return `regex(${path}, ${quoted(`^${caseInsensitivePattern(value)}`)}, "i")`;
     case 'ends with':
-      return `regex(${path}, ${quoted(`${escapeRegex(value)}$`)}, "i")`;
+      return `regex(${path}, ${quoted(`${caseInsensitivePattern(value)}$`)}, "i")`;
     case 'equals':
       return compare('==', literal());
     case 'not equals':

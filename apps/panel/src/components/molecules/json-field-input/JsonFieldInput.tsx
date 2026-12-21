@@ -1,7 +1,10 @@
 import React, {useCallback, useEffect, useRef, useState} from "react";
 import Editor from "@monaco-editor/react";
 import type {editor} from "monaco-editor";
-import type {TypeChangeEvent} from "oziko-ui-kit/dist/custom-hooks/useInputRepresenter";
+import type {TypeChangeEvent} from "@spica/ui-kit/dist/custom-hooks/useInputRepresenter";
+import FieldShell from "../../atoms/field-shell/FieldShell";
+import {useReportFieldIssue} from "../../../contexts/FieldIssuesContext";
+import {useThemeMode} from "../../../hooks/useThemeMode";
 import styles from "./JsonFieldInput.module.scss";
 
 const JSON_EDITOR_LANGUAGE = "json";
@@ -53,7 +56,8 @@ const editorOptions: editor.IStandaloneEditorConstructionOptions = {
   formatOnType: true,
   lineNumbers: "on",
   folding: true,
-  automaticLayout: true
+  automaticLayout: true,
+  scrollbar: {alwaysConsumeMouseWheel: false}
 };
 
 // Free-form JSON editor bound to the entry form. Only valid JSON is written back
@@ -62,10 +66,12 @@ const editorOptions: editor.IStandaloneEditorConstructionOptions = {
 const JsonFieldInput: React.FC<JsonFieldInputProps> = ({
   fieldKey,
   title,
+  description,
   value,
   className,
   onChange
 }) => {
+  const themeMode = useThemeMode();
   const [text, setText] = useState<string>(() => valueToText(value));
   const [error, setError] = useState<string | null>(null);
   // Tracks the last value we emitted so an async prefill (edit mode) reseeds the
@@ -94,19 +100,24 @@ const JsonFieldInput: React.FC<JsonFieldInputProps> = ({
     [fieldKey, onChange]
   );
 
+  useReportFieldIssue(fieldKey, error ? `Invalid JSON: ${error}` : null);
+
   return (
-    <div className={`${styles.jsonFieldInput} ${className ?? ""}`}>
-      {title && <label className={styles.label}>{title}</label>}
-      <div className={styles.editorWrapper}>
+    <FieldShell label={title} description={description} className={className}>
+      <div
+        className={`${styles.editorWrapper} ${error ? styles.invalid : ""}`}
+        aria-invalid={Boolean(error)}
+      >
         <Editor
           defaultLanguage={JSON_EDITOR_LANGUAGE}
           value={text}
           onChange={handleChange}
           options={editorOptions}
+          theme={themeMode === "dark" ? "vs-dark" : "vs"}
         />
       </div>
       {error && <span className={styles.error}>{error}</span>}
-    </div>
+    </FieldShell>
   );
 };
 

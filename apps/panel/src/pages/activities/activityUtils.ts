@@ -1,106 +1,176 @@
 import type { Activity } from "../../store/api";
 
-/** Action enum: 1=Insert, 2=Update, 3=Delete - single source of truth */
 export const ACTIVITY_ACTIONS = {
   1: "Insert",
   2: "Update",
-  3: "Delete"
+  3: "Delete",
+  4: "Partial update"
 } as const;
 
-export const ACTION_TYPE_OPTIONS = [
-  { value: 1, label: ACTIVITY_ACTIONS[1] },
-  { value: 2, label: ACTIVITY_ACTIONS[2] },
-  { value: 3, label: ACTIVITY_ACTIONS[3] }
+export const ACTION_TYPE_OPTIONS = (
+  Object.entries(ACTIVITY_ACTIONS) as [string, string][]
+).map(([value, label]) => ({ value: Number(value), label }));
+
+export const ACTIVITY_MODULE_OPTIONS = [
+  { value: "bucket", label: "Bucket" },
+  { value: "function", label: "Function" },
+  { value: "storage", label: "Storage" },
+  { value: "passport", label: "Access management" },
+  { value: "secret", label: "Secret" },
+  { value: "env-var", label: "Environment variable" },
+  { value: "preference", label: "Settings" },
+  { value: "dashboard", label: "Dashboard" },
+  { value: "webhook", label: "Webhook" }
 ];
 
-export function formatActivityAction(action: number | string | undefined): string {
+export function formatActivityAction(action: number | string | undefined | null): string {
   if (action === undefined || action === null) return "-";
-  const v = Number(action);
-  const label = ACTIVITY_ACTIONS[v as keyof typeof ACTIVITY_ACTIONS];
-  return label ?? String(action);
+  const label = ACTIVITY_ACTIONS[Number(action) as keyof typeof ACTIVITY_ACTIONS];
+  return label ?? `Unknown (${action})`;
 }
 
-/** Capitalize first letter, lowercase rest */
-export function titleCase(str: string): string {
-  if (!str) return str;
-  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+export function shortId(id: string | undefined): string {
+  if (!id) return "";
+  return id.length > 8 ? `…${id.slice(-6)}` : id;
 }
 
-function joinResource(resource: string[], separator: string): string {
-  return resource.join(separator);
+function sentenceCase(value: string): string {
+  const spaced = value.replace(/[-_]/g, " ");
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1).toLowerCase();
 }
 
-function isDefined<T>(value: T | null | undefined): value is T {
-  return value !== null && value !== undefined;
+const PASSPORT_LABELS: Record<string, string> = {
+  identity: "Identity",
+  user: "User",
+  policy: "Policy",
+  apikey: "API key",
+  strategy: "Strategy",
+  "refresh-token": "Refresh token"
+};
+
+const MODULE_LABELS: Record<string, string> = {
+  function: "Function",
+  storage: "File",
+  secret: "Secret",
+  "env-var": "Environment variable",
+  dashboard: "Dashboard",
+  webhook: "Webhook"
+};
+
+/** A thing an activity points at whose display name has to be looked up. */
+export type ResourceKind =
+  | "bucket"
+  | "function"
+  | "entry"
+  | "identity"
+  | "user"
+  | "policy"
+  | "apikey"
+  | "file"
+  | "dashboard"
+  | "webhook";
+
+export type ResourceNameLookup = (kind: ResourceKind, id: string) => string | undefined;
+
+const PASSPORT_KINDS: Record<string, ResourceKind> = {
+  identity: "identity",
+  user: "user",
+  policy: "policy",
+  apikey: "apikey"
+};
+
+const MODULE_KINDS: Record<string, ResourceKind> = {
+  storage: "file",
+  dashboard: "dashboard",
+  webhook: "webhook"
+};
+
+/**
+ * The record whose name is worth fetching for an activity row, besides the bucket or
+ * function (those lists are loaded up front). `bucketId` is set for entries.
+ */
+export function activityNameTarget(
+  resource: unknown
+): { kind: ResourceKind; id: string; bucketId?: string } | undefined {
+  if (!Array.isArray(resource)) return undefined;
+  const [module, first, second, third] = resource.map(String);
+  if (module === "bucket" && second === "data" && third) return { kind: "entry", id: third, bucketId: first };
+  if (module === "passport" && PASSPORT_KINDS[first] && second) return { kind: PASSPORT_KINDS[first], id: second };
+  if (MODULE_KINDS[module] && first) return { kind: MODULE_KINDS[module], id: first };
+  return undefined;
 }
 
-/** Format resource array for display based on module (resource[0]) */
-export function formatActivityResourceDisplay(resource: unknown): string {
+function named(kind: ResourceKind, id: string | undefined, lookup?: ResourceNameLookup) {
+  if (!id) return "";
+  const name = lookup?.(kind, id)?.trim();
+  return name ? `“${name}”` : shortId(id);
+}
+
+export function formatActivityResource(resource: unknown, lookup?: ResourceNameLookup): string {
   if (!Array.isArray(resource) || resource.length === 0) return "-";
-
-  const arr = resource as string[];
-  const module = arr[0];
-  const fallbackComma = () => joinResource(arr, ", ");
-  const fallbackDash = () => joinResource(arr, "-");
+  const [module, first, second, third] = resource.map(String);
 
   switch (module) {
-    case "passport":
-      // (resource[1] | titlecase) + "-" + resource[2] e.g. "Policy-123"
-      return isDefined(arr[1]) && isDefined(arr[2])
-        ? `${titleCase(String(arr[1]))}-${arr[2]}`
-        : fallbackDash();
-
-    case "function":
-    case "storage":
-      return isDefined(arr[1]) ? String(arr[1]) : fallbackComma();
-
-    case "preference":
-      return isDefined(arr[1]) ? titleCase(String(arr[1])) : fallbackComma();
-
     case "bucket":
-      if (arr[2] === "data" && isDefined(arr[3])) {
-        return `Bucket Data-${arr[3]}`;
+      if (second === "data") {
+        return third
+          ? `Entry ${named("entry", third, lookup)} in bucket ${named("bucket", first, lookup)}`
+          : `Entries in bucket ${named("bucket", first, lookup)}`;
       }
-      return isDefined(arr[1]) ? String(arr[1]) : fallbackComma();
-
-    default:
-      return fallbackComma();
+      return first ? `Bucket ${named("bucket", first, lookup)}` : "Bucket";
+    case "function":
+      return first ? `Function ${named("function", first, lookup)}` : "Function";
+    case "passport": {
+      const label = PASSPORT_LABELS[first] ?? sentenceCase(first ?? "passport");
+      const kind = PASSPORT_KINDS[first];
+      if (!second) return label;
+      return `${label} ${kind ? named(kind, second, lookup) : shortId(second)}`;
+    }
+    case "preference":
+      return first ? `${sentenceCase(first)} settings` : "Settings";
+    default: {
+      const label = MODULE_LABELS[module] ?? sentenceCase(module);
+      const kind = MODULE_KINDS[module];
+      if (!first) return label;
+      return `${label} ${kind ? named(kind, first, lookup) : shortId(first)}`;
+    }
   }
 }
-
-const MODULE_LINK_PREFIX: Record<string, string> = {
-  storage: "storage-view",
-  passport: "passport",
-  function: "function"
-};
 
 function getResourceLink(resource: string[]): string | null {
   const [module, id] = resource;
-  if (module === "preference") {
-    if (id === "passport") return "passport/settings";
-    if (id === "bucket") return "bucket/settings";
-    return null;
+  switch (module) {
+    case "preference":
+      if (id === "passport") return "passport/settings";
+      if (id === "bucket") return "bucket/settings";
+      return null;
+    case "bucket":
+      return id ? `bucket/${id}` : null;
+    case "storage":
+      return id ? `storage-view/${id}` : null;
+    case "function":
+      return id ? `function/${id}` : null;
+    case "passport":
+      return id ? `passport/${id}` : null;
+    case "secret":
+      return "passport/secrets-and-variables/secrets";
+    case "env-var":
+      return "passport/secrets-and-variables/variables";
+    default:
+      return null;
   }
-  if (module === "bucket") {
-    return id ? `bucket/${id}` : null; // data or schema - both use bucket/:bucketId
-  }
-  const prefix = MODULE_LINK_PREFIX[module];
-  return prefix && id ? `${prefix}/${id}` : null;
 }
 
-/** Build navigation path for activity (null if delete or no link) */
 export function buildActivityLink(activity: Activity): string | null {
-  if (Number(activity.action) === 3) return null; // Delete - no link
-
+  if (Number(activity.action) === 3) return null;
   const resource = activity.resource;
   if (!Array.isArray(resource) || resource.length === 0) return null;
-
   return getResourceLink(resource);
 }
 
-/** Format module name for display (resource[0]) */
-export function formatActivityModule(resource: unknown): string {
-  if (!Array.isArray(resource) || resource.length === 0) return "-";
-  const first = (resource as string[])[0];
-  return isDefined(first) ? titleCase(String(first)) : "-";
+export function toDateRange(begin: string, end: string): { begin?: string; end?: string } {
+  if (!begin && !end) return {};
+  const from = begin ? new Date(`${begin}T00:00:00`) : new Date(0);
+  const to = end ? new Date(`${end}T23:59:59.999`) : new Date();
+  return { begin: from.toISOString(), end: to.toISOString() };
 }

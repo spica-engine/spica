@@ -4,7 +4,7 @@
  */
 
 import {memo, useCallback, useState} from "react";
-import {Button, Drawer, FlexElement, Icon, Text} from "oziko-ui-kit";
+import {Button, Drawer, FlexElement, Icon, Text} from "@spica/ui-kit";
 import {
   useCreateFunctionMutation,
   useUpdateFunctionMutation,

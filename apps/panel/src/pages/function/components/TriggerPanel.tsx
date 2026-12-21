@@ -10,13 +10,13 @@ import {
   FlexElement,
   Icon,
   Input,
-  Select,
-  Switch
-} from "oziko-ui-kit";
+  Select
+} from "@spica/ui-kit";
 import PanelAccordion, {PanelAccordionItem} from "../../../components/molecules/panel-accordion/PanelAccordion";
 import JsonFieldInput from "../../../components/molecules/json-field-input/JsonFieldInput";
 import type {FunctionTrigger, Enqueuer} from "../../../store/api/functionApi";
 import styles from "./TriggerPanel.module.scss";
+import ScheduleTriggerFields from "./ScheduleTriggerFields";
 
 type TriggerPanelProps = {
   triggers: FunctionTrigger[];
@@ -43,10 +43,34 @@ const SYSTEM_EVENTS = ["READY"];
 
 const DEFAULT_OPTIONS_BY_TYPE: Record<string, Record<string, any>> = {
   http: {method: "All"},
+  schedule: {frequency: "* * * * *", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"},
   rabbitmq: {url: "", queue: {name: "", durable: false}, noAck: true}
 };
 
 const BASE_URL = (import.meta.env.VITE_BASE_URL as string) || "";
+
+function executeUrl(path: string | undefined): string {
+  const trimmed = (path ?? "").trim();
+  const normalized = trimmed ? (trimmed.startsWith("/") ? trimmed : `/${trimmed}`) : "/";
+  const origin = BASE_URL.startsWith("http") ? BASE_URL : `${window.location.origin}${BASE_URL}`;
+  return `${origin.replace(/\/$/, "")}/fn-execute${normalized}`;
+}
+
+type SwitchProps = {
+  checked: boolean;
+  size?: string;
+  onChange: (checked: boolean) => void;
+};
+
+const Switch = ({checked, onChange}: SwitchProps) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    className={`${styles.triggerToggle} ${checked ? styles.triggerToggleOn : ""}`}
+    onClick={() => onChange(!checked)}
+  />
+);
 
 function removeBindingAt<T>(list: T[] | undefined, bindingIndex: number): T[] {
   return (list ?? []).filter((_, i) => i !== bindingIndex);
@@ -404,12 +428,10 @@ const TriggerPanel = ({triggers, enqueuers, handlers, onChange}: TriggerPanelPro
               <div className={styles.fieldGroup}>
                 <span className={styles.fieldLabel}>Path</span>
                 <div className={styles.inputRow}>
-                  <div className={styles.inputPrefix}>
-                    <Icon name="formatQuoteClose" size="sm" />
-                  </div>
                   <input
                     className={styles.pathInput}
                     placeholder="/my-endpoint"
+                    aria-label="Path"
                     value={trigger.options.path ?? ""}
                     onChange={e => handleOptionChange(index, "path", e.target.value)}
                     type="text"
@@ -417,14 +439,16 @@ const TriggerPanel = ({triggers, enqueuers, handlers, onChange}: TriggerPanelPro
                 </div>
               </div>
               <div className={styles.urlRow}>
-                <span className={styles.urlText}>
-                  {`${BASE_URL}/fn-execute${trigger.options.path ?? ""}`}
+                <span className={styles.urlText} title={executeUrl(trigger.options.path)}>
+                  {executeUrl(trigger.options.path)}
                 </span>
                 <Button
                   variant="icon"
                   color="default"
                   className={styles.copyAction}
-                  onClick={() => copyUrl(`${BASE_URL}/fn-execute${trigger.options.path ?? ""}`)}
+                  aria-label="Copy endpoint URL"
+                  title="Copy endpoint URL"
+                  onClick={() => copyUrl(executeUrl(trigger.options.path))}
                 >
                   <Icon name={urlCopied ? "check" : "contentCopy"} size="sm" />
                 </Button>
@@ -459,6 +483,7 @@ const TriggerPanel = ({triggers, enqueuers, handlers, onChange}: TriggerPanelPro
                               aria-pressed={selected}
                               onClick={() => handleToggleStrategy(index, strategy)}
                             >
+                              {selected && <Icon name="check" size="xs" />}
                               {strategy}
                             </button>
                           );
@@ -523,12 +548,10 @@ const TriggerPanel = ({triggers, enqueuers, handlers, onChange}: TriggerPanelPro
             <div className={styles.fieldGroup}>
               <span className={styles.fieldLabel}>Event</span>
               <div className={styles.inputRow}>
-                <div className={styles.inputPrefix}>
-                  <Icon name="formatQuoteClose" size="sm" />
-                </div>
                 <input
                   className={styles.pathInput}
                   placeholder="* (all), ** (connection), or custom event"
+                  aria-label="Event"
                   value={trigger.options.event ?? ""}
                   onChange={e => handleOptionChange(index, "event", e.target.value)}
                   type="text"
@@ -559,24 +582,15 @@ const TriggerPanel = ({triggers, enqueuers, handlers, onChange}: TriggerPanelPro
             </>
           )}
           {trigger.type === "schedule" && (
-            <>
-              <div className={styles.fieldGroup}>
-                <span className={styles.fieldLabel}>Cron Expression</span>
-                <Input
-                  placeholder="* * * * *"
-                  value={trigger.options.frequency ?? ""}
-                  onChange={e => handleOptionChange(index, "frequency", e.target.value)}
-                />
-              </div>
-              <div className={styles.fieldGroup}>
-                <span className={styles.fieldLabel}>Timezone</span>
-                <Input
-                  placeholder="UTC"
-                  value={trigger.options.timezone ?? ""}
-                  onChange={e => handleOptionChange(index, "timezone", e.target.value)}
-                />
-              </div>
-            </>
+            <ScheduleTriggerFields
+              index={index}
+              frequency={trigger.options.frequency ?? ""}
+              timezone={trigger.options.timezone ?? ""}
+              allowedTimeZones={getEnqueuerPropertyOptions("schedule", "timezone").map(
+                (option: {value: string}) => option.value
+              )}
+              onChange={(key, value) => handleOptionChange(index, key, value)}
+            />
           )}
           {trigger.type === "system" && (
             <div className={styles.fieldGroup}>

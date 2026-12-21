@@ -52,17 +52,17 @@ const FunctionHeader = ({
           onSave={onEditSave}
           onKeyDown={onEditKeyDown}
         />
-        <span className={styles.tabDot} />
-        <FunctionHeaderActions
-          onOpenConfiguration={onOpenConfiguration}
-          onSave={onSaveCode}
-          onToggleSidebar={onToggleSidebar}
-          showSidebar={showSidebar}
-          disabled={isSaving || !hasUnsavedChanges}
-          isSaving={isSaving}
-          lastSaveTime={lastSaveTime}
-        />
+        {hasUnsavedChanges && <span className={styles.tabDot} title="Unsaved changes" aria-label="Unsaved changes" />}
       </div>
+      <FunctionHeaderActions
+        onOpenConfiguration={onOpenConfiguration}
+        onSave={onSaveCode}
+        onToggleSidebar={onToggleSidebar}
+        showSidebar={showSidebar}
+        disabled={isSaving || !hasUnsavedChanges}
+        isSaving={isSaving}
+        lastSaveTime={lastSaveTime}
+      />
     </div>
   );
 };

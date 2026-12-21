@@ -1,5 +1,5 @@
 
-import { MenuGroup } from "oziko-ui-kit";
+import { MenuGroup } from "@spica/ui-kit";
 import MenuActionItem from "../../atoms/menu-action-item/MenuActionItem";
 import styles from "./ColumnActionsMenu.module.scss";
 
@@ -9,6 +9,7 @@ interface ColumnActionsMenuProps {
   onMoveLeft?: () => void;
   onSortAsc?: () => void;
   onSortDesc?: () => void;
+  onHide?: () => void;
   onDelete?: () => void;
   className?: string;
 }
@@ -19,6 +20,7 @@ const ColumnActionsMenu = ({
   onMoveLeft,
   onSortAsc,
   onSortDesc,
+  onHide,
   onDelete,
   className
 }: ColumnActionsMenuProps) => {
@@ -34,8 +36,9 @@ const ColumnActionsMenu = ({
             <>
               {onMoveRight && <MenuActionItem icon="chevronRight" label="Move Right" onClick={onMoveRight} />}
               {onMoveLeft && <MenuActionItem icon="chevronLeft" label="Move Left" onClick={onMoveLeft} />}
-              <MenuActionItem icon="chevronDown" label="Sort By Asc" onClick={onSortAsc}/>
-              <MenuActionItem icon="chevronDown" label="Sort By Desc" onClick={onSortDesc} />
+              <MenuActionItem icon="arrowUp" label="Sort ascending" onClick={onSortAsc}/>
+              <MenuActionItem icon="arrowDown" label="Sort descending" onClick={onSortDesc} />
+              {onHide && <MenuActionItem icon="eyeOff" label="Hide column" onClick={onHide} />}
             </>
           ),
           className: `${!onEdit ? styles.noTopBorder : undefined} ${!onDelete ? styles.noBottomBorder : undefined} ${styles.groupContainer}`

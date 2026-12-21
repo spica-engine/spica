@@ -1,3 +1,11 @@
+.container {
+  @media (max-width: 600px) {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: var(--gap-sm);
+  }
+}
+
 .title {
   font-size: 14px;
   font-weight: var(--font-weight-semibold);

@@ -1,4 +1,4 @@
-import {FlexElement, Select, Text} from "oziko-ui-kit";
+import {FlexElement, Select, Text} from "@spica/ui-kit";
 import {useSchemaFieldContext} from "./SchemaFieldContext";
 import type {SchemaFieldProps, SchemaFieldRenderer} from "./types";
 

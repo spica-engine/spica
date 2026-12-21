@@ -6,9 +6,8 @@ export type DiagramColorMode = "light" | "dark";
 // colorMode must follow the same source so the diagram reads in both themes.
 const readColorMode = (): DiagramColorMode => {
   if (typeof document === "undefined") return "light";
-  const attr = document.documentElement.getAttribute("data-theme");
-  if (attr === "dark" || attr === "light") return attr;
-  return localStorage.getItem("themeMode") === "dark" ? "dark" : "light";
+  // The theme module sets data-theme="dark" (or nothing for light) before the first render.
+  return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
 };
 
 export const useDiagramColorMode = (): DiagramColorMode => {

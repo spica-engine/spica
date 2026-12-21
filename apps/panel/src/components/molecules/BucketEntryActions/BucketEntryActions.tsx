@@ -1,4 +1,4 @@
-import {Button, FlexElement, FluidContainer, Icon, Text} from "oziko-ui-kit";
+import {Button, FlexElement, FluidContainer, Icon, Text} from "@spica/ui-kit";
 import styles from "./BucketEntryActions.module.scss";
 
 export interface BucketEntryActionsProps {

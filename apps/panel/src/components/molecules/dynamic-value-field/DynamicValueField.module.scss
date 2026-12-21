@@ -12,7 +12,7 @@
 }
 
 .label {
-  color: var(--color-font-secondary);
+  color: var(--color-text-muted);
   font-weight: 500;
 }
 
@@ -28,7 +28,7 @@
   white-space: normal;
   overflow-wrap: anywhere;
   font-size: var(--font-size-xs, 11px);
-  color: var(--color-font-secondary, rgba(255, 255, 255, 0.5));
+  color: var(--color-text-muted);
   line-height: 1.35;
 }
 

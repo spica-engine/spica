@@ -42,7 +42,7 @@
     padding: 1px 6px;
     border-radius: 4px;
     background: rgba(var(--color-primary-rgb), 0.08);
-    color: var(--color-primary);
+    color: var(--color-accent-text);
   }
 }
 
@@ -85,7 +85,7 @@
 
 .typeHttp {
   background: rgba(var(--color-primary-rgb), 0.1);
-  color: var(--color-primary);
+  color: var(--color-accent-text);
 }
 
 .typeSchedule {
@@ -102,7 +102,7 @@
 .typeFirehose,
 .typeSystem {
   background: var(--color-hover);
-  color: var(--color-font-secondary);
+  color: var(--color-text-muted);
 }
 
 .triggerName {

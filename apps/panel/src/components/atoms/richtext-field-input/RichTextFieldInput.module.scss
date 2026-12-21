@@ -1,0 +1,11 @@
+.editor {
+  width: 100%;
+  min-width: 0;
+
+  :global {
+    [class*="toolbar"] {
+      flex-wrap: wrap;
+      row-gap: 2px;
+    }
+  }
+}

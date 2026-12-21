@@ -1,36 +1,29 @@
-import { useCallback, useMemo, type Dispatch, type SetStateAction } from "react";
-import type { TypeRepresenterValue } from "oziko-ui-kit/dist/custom-hooks/useInputRepresenter";
+import { useCallback, type Dispatch, type SetStateAction } from "react";
+import type { TypeRepresenterValue } from "@spica/ui-kit/dist/custom-hooks/useInputRepresenter";
 import { usePolicyOptions } from "./usePolicyOptions";
 
 interface PolicyFormBindingsConfig {
-  formValues: TypeRepresenterValue;
   setFormValues: Dispatch<SetStateAction<TypeRepresenterValue>>;
   setFormErrors: Dispatch<SetStateAction<Record<string, string>>>;
 }
 
-export function usePolicyFormBindings({
-  formValues,
-  setFormValues,
-  setFormErrors,
-}: PolicyFormBindingsConfig) {
-  const { policyOptions, policyLabels, toInputValues, fromInputChange } = usePolicyOptions();
+export function usePolicyFormBindings({ setFormValues, setFormErrors }: PolicyFormBindingsConfig) {
+  const policyChoices = usePolicyOptions();
 
   const handleChange = useCallback(
-    (newValues: TypeRepresenterValue) => {
-      setFormValues((prev) => ({ ...prev, ...fromInputChange(newValues) }));
+    ({ policies: _policies, ...fields }: TypeRepresenterValue) => {
+      setFormValues((prev) => ({ ...prev, ...fields }));
       setFormErrors({});
     },
-    [fromInputChange, setFormValues, setFormErrors]
+    [setFormValues, setFormErrors]
   );
 
-  const inputValues = useMemo(() => toInputValues(formValues), [formValues, toInputValues]);
-
-  const setAllPolicies = useCallback(
-    (selectAll: boolean) => {
-      setFormValues((prev) => ({ ...prev, policies: selectAll ? [...policyOptions] : [] }));
+  const setPolicies = useCallback(
+    (policies: string[]) => {
+      setFormValues((prev) => ({ ...prev, policies }));
     },
-    [policyOptions, setFormValues]
+    [setFormValues]
   );
 
-  return { policyOptions, policyLabels, handleChange, inputValues, setAllPolicies };
+  return { policyChoices, handleChange, setPolicies };
 }

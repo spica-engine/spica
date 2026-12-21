@@ -1,17 +1,59 @@
 .imageEditorModal {
-    padding: 0 !important;
-    width: 70% !important;
-    height: 80%!important;
+  padding: 0 !important;
+  width: 70% !important;
+  height: 80% !important;
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.title {
+  font-weight: 600;
+  color: var(--color-font-primary);
+}
+
+.closeButton {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-surface-2, rgba(0, 0, 0, 0.05));
+  }
+}
+
+.imageEditorContainer {
+  flex: 1;
+  min-height: 0;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--color-border);
 }
 
 .saveButton {
-    position: absolute;
-    bottom: 2%;
-    right: 2%;
-    z-index: 1000;
-    background-color: var(--color-soft) !important;
-    color: var(--color-primary) !important;
-    width: 100px;
+  width: 100px;
 }
-
-

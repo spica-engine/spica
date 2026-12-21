@@ -1,6 +1,6 @@
 import {memo, useMemo} from "react";
 import styles from "./TrendChart.module.scss";
-import {Chart} from "oziko-ui-kit";
+import {Chart} from "@spica/ui-kit";
 import {buildAxisOptions, useChartTheme} from "../chart-kit/chartTheme";
 
 export type TrendSeries = {label: string; data: number[]; color?: string};

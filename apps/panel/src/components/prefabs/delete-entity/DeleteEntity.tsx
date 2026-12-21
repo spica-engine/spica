@@ -1,5 +1,5 @@
 import React, { useState, type FC, type ReactNode } from "react";
-import { Icon } from "oziko-ui-kit";
+import { Icon } from "@spica/ui-kit";
 import Confirmation from "../../molecules/confirmation/Confirmation";
 
 type DeleteEntityProps = {

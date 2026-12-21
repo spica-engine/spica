@@ -2,7 +2,7 @@
 
 ## Current State
 
-`apps/panel` now resolves `oziko-ui-kit` from the installed npm package again.
+`apps/panel` now resolves `@spica/ui-kit` from the installed npm package again.
 
 The panel no longer reads source files from the sibling `ui-kit` repository.
 
@@ -13,19 +13,19 @@ The panel no longer reads source files from the sibling `ui-kit` repository.
 ### `apps/panel/vite.config.ts`
 
 - Uses the normal Vite React setup.
-- Does not alias `oziko-ui-kit` or `oziko-ui-kit/dist/*` into `../../../ui-kit/src`.
+- Does not alias `@spica/ui-kit` or `@spica/ui-kit/dist/*` into `../../../ui-kit/src`.
 - Does not add custom module resolution for ui-kit internals.
 - Does not extend `server.fs.allow` for the sibling `ui-kit` folder.
 
 ### `apps/panel/tsconfig.json`
 
 - Keeps only the panel-local `~/*` path mapping.
-- Does not override TypeScript resolution for `oziko-ui-kit`.
+- Does not override TypeScript resolution for `@spica/ui-kit`.
 
 ### `apps/panel/package.json`
 
-- `oziko-ui-kit` stays as a normal dependency.
-- The installed workspace copy currently resolves to version `0.0.139`.
+- `@spica/ui-kit` stays as a normal dependency.
+- The installed workspace copy currently resolves to version `0.0.155`.
 
 ---
 

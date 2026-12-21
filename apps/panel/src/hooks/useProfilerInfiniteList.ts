@@ -13,14 +13,19 @@ export type ProfilerQueryParams = {
   filter?: Record<string, any>;
 };
 
-export function useProfilerInfiniteList(pageSize: number) {
+export function useProfilerInfiniteList(
+  pageSize: number,
+  initial?: {filter?: ProfilerFilterValues; sortOrder?: 1 | -1}
+) {
   const [skip, setSkip] = useState(0);
   const [allEntries, setAllEntries] = useState<ProfilerEntry[]>([]);
   // Starts false so the infinite-scroll loader never spins before a full first
   // page has actually loaded (empty/no-selection states must not show a spinner).
   const [hasMore, setHasMore] = useState(false);
-  const [filter, setFilter] = useState<ProfilerFilterValues>(createProfilerFilterDefaultValues());
-  const [sortOrder, setSortOrder] = useState<1 | -1>(-1);
+  const [filter, setFilter] = useState<ProfilerFilterValues>(
+    () => initial?.filter ?? createProfilerFilterDefaultValues()
+  );
+  const [sortOrder, setSortOrder] = useState<1 | -1>(initial?.sortOrder ?? -1);
 
   const filterQuery = useMemo(() => buildProfilerFilterQuery(filter), [filter]);
 

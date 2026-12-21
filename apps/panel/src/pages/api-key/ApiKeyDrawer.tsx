@@ -1,10 +1,11 @@
 import React from "react";
-import {Drawer, useInputRepresenter} from "oziko-ui-kit";
+import {Drawer, useInputRepresenter} from "@spica/ui-kit";
 import type {ApiKey} from "../../store/api/apiKeyApi";
 import {useApiKeyDrawer} from "../../hooks/useApiKeyDrawer";
 import {BucketEntryActions} from "../../components/molecules/BucketEntryActions";
-import {PolicySelectAll} from "../../components/molecules/PolicySelectAll";
-import styles from "./ApiKeyDrawer.module.scss";
+import {PolicyPicker} from "../../components/molecules/policy-picker";
+import EntityDrawerHeader from "../../components/organisms/entity-drawer/EntityDrawerHeader";
+import styles from "../../components/organisms/entity-drawer/EntityDrawer.module.scss";
 
 type ApiKeyDrawerProps = {
   isOpen: boolean;
@@ -23,18 +24,18 @@ const ApiKeyDrawer: React.FC<ApiKeyDrawerProps> = ({
     isEditMode,
     isSaving,
     formValues,
-    inputValues,
     formErrors,
+    saveError,
     properties,
-    policyOptions,
+    policyChoices,
     handleChange,
-    setAllPolicies,
+    setPolicies,
     handleSave,
   } = useApiKeyDrawer({isOpen, selectedApiKey, onClose, onKeyCreated});
 
   const fields = useInputRepresenter({
     properties,
-    value: inputValues,
+    value: formValues,
     onChange: handleChange,
     error: formErrors,
     errorClassName: styles.error,
@@ -51,22 +52,11 @@ const ApiKeyDrawer: React.FC<ApiKeyDrawerProps> = ({
       scrollableContentClassName={styles.scrollableWrapper}
     >
       <div className={styles.drawerContent}>
-        <div className={styles.drawerHeader}>
-          <div className={styles.drawerHeaderInfo}>
-            <div className={styles.drawerTitle}>
-              {isEditMode ? "Edit API Key" : "New API Key"}
-            </div>
-            <div className={styles.drawerSubtitle}>
-              API Key&nbsp;·&nbsp;{isEditMode ? "edit key" : "new key"}
-            </div>
-          </div>
-          <button className={styles.drawerClose} onClick={onClose}>
-            <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        </div>
+        <EntityDrawerHeader
+          title={isEditMode ? "Edit API key" : "New API key"}
+          subtitle={isEditMode ? selectedApiKey?.name : undefined}
+          onClose={onClose}
+        />
 
         <div className={styles.drawerBody}>
           {fields}
@@ -76,14 +66,19 @@ const ApiKeyDrawer: React.FC<ApiKeyDrawerProps> = ({
               compatibility, and this will be removed in a future version.
             </div>
           )}
-          <PolicySelectAll
-            selectedCount={((formValues.policies as string[] | undefined) ?? []).length}
-            totalCount={policyOptions.length}
-            onToggle={setAllPolicies}
+          <PolicyPicker
+            options={policyChoices}
+            value={(formValues.policies as string[] | undefined) ?? []}
+            onChange={setPolicies}
             disabled={isSaving}
           />
         </div>
 
+        {saveError && (
+          <div className={styles.drawerFooterError} role="alert">
+            {saveError}
+          </div>
+        )}
         <BucketEntryActions
           onSubmit={handleSave}
           onCancel={onClose}

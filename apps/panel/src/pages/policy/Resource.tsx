@@ -4,7 +4,7 @@
  */
 
 import React, {useCallback, useMemo} from "react";
-import {Accordion, Button, Checkbox, FlexElement} from "oziko-ui-kit";
+import {Accordion, Button, Checkbox, FlexElement} from "@spica/ui-kit";
 import styles from "./Policy.module.scss";
 import type {DisplayedStatement} from "./policyStatements";
 import type {ModuleStatement} from "./hook/useStatement";
@@ -14,10 +14,17 @@ import {
   getActionResource,
   updateActionResource,
   toggleAllModuleActions,
-  areAllModuleActionsEnabled
+  areAllModuleActionsEnabled,
+  moduleWildcard
 } from "./policyStatements";
 import {moduleRendererRegistry} from "./moduleRenderers";
 import {resourceRendererRegistry} from "./resourceRenderers";
+
+const MODULE_LABEL_PARTS: Record<string, string> = {
+  apikey: "API Key",
+  "refresh-token": "Refresh Token",
+  "env-var": "Environment Variable"
+};
 
 interface ResourceProps {
   value: DisplayedStatement[];
@@ -78,7 +85,7 @@ const Resource: React.FC<ResourceProps> = ({
     const moduleStatement = modules.find(m => m.module === module);
     if (!moduleStatement) return;
 
-    updateStatement(module, stmt => toggleAllModuleActions(stmt, moduleStatement.actions, enable));
+    updateStatement(module, stmt => toggleAllModuleActions(stmt, moduleStatement.actions, enable, moduleWildcard(module)));
   }, [modules, updateStatement]);
 
   const applyResourceChanges = useCallback((
@@ -270,33 +277,26 @@ const Resource: React.FC<ResourceProps> = ({
       const someEnabled = statement ? statement.actions.length > 0 : false;
       const isIndeterminate = someEnabled && !allEnabled;
       
-      // Format module name for display (capitalize and remove colons)
       const moduleLabel = moduleStatement.module
         .split(':')
-        .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+        .map(part => MODULE_LABEL_PARTS[part] ?? part.charAt(0).toUpperCase() + part.slice(1))
         .join(' ');
-      
 
-      const modulesWithoutCheckbox = ['passport:apikey:policy', 'passport:identity:policy'];
-      const showCheckbox = !modulesWithoutCheckbox.includes(moduleStatement.module);
-      
       return {
         title: (
           <div className={styles.moduleTitleContainer}>
-            <span>{moduleLabel}</span>
-            {showCheckbox && (
-              <Checkbox
-                checked={allEnabled}
-                indeterminate={isIndeterminate}
-                aria-checked={isIndeterminate ? "mixed" : allEnabled}
-                onChange={e => {
-                  e.stopPropagation();
-                  handleModuleToggle(moduleStatement.module, !allEnabled);
-                }}
-                onClick={e => e.stopPropagation()}
-                checkBoxClassName={styles.actionCheckbox}
-              />
-            )}
+            <span className={styles.checkboxRowLabel}>{moduleLabel}</span>
+            <Checkbox
+              checked={allEnabled}
+              indeterminate={isIndeterminate}
+              aria-checked={isIndeterminate ? "mixed" : allEnabled}
+              onChange={e => {
+                e.stopPropagation();
+                handleModuleToggle(moduleStatement.module, !allEnabled);
+              }}
+              onClick={e => e.stopPropagation()}
+              checkBoxClassName={styles.actionCheckbox}
+            />
           </div>
         ),
         content: renderModuleContent(moduleStatement)

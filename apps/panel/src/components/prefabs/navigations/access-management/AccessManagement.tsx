@@ -1,9 +1,4 @@
-/**
- * @owner Kanan Gasimov
- * email: rio.kenan@gmail.com
- */
-
-import {Icon, type IconName} from "oziko-ui-kit";
+import {Icon, type IconName} from "@spica/ui-kit";
 import styles from "../Navigation.module.scss";
 import bucketNavigationStyles from "../bucket-navigation/Bucket.module.scss";
 import React from "react";
@@ -39,7 +34,7 @@ const AccessManagement = () => {
       title: "Policies",
       icon: "layers",
       path: "/passport/policy",
-      onClick: () => navigate("passport/policy")
+      onClick: () => navigate("/passport/policy")
     },
     {
       title: "Strategies",
@@ -88,14 +83,21 @@ const AccessManagement = () => {
             <div
               key={item.title}
               className={`${bucketNavigationStyles.bucketItem}${isActive ? ` ${bucketNavigationStyles.bucketItemActive}` : ""}`}
+              role="link"
+              tabIndex={0}
+              aria-current={isActive ? "page" : undefined}
               onClick={item.onClick}
+              onKeyDown={e => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  item.onClick();
+                }
+              }}
             >
               {typeof item.icon === "string" ? (
-                <Icon
-                  name={item.icon}
-                  size="sm"
-                  style={{flexShrink: 0, opacity: isActive ? 1 : 0.6} as React.CSSProperties}
-                />
+                <span style={{display: "inline-flex", flexShrink: 0, opacity: isActive ? 1 : 0.6}}>
+                  <Icon name={item.icon} size="sm" />
+                </span>
               ) : (
                 item.icon
               )}

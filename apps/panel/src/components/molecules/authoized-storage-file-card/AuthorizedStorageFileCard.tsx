@@ -6,8 +6,8 @@
 
 import type { FC } from "react";
 import useFileView from "../../../hooks/useFileView";
-import type { TypeFile } from "oziko-ui-kit";
-import { StorageFileCard } from "oziko-ui-kit";
+import type { TypeFile } from "@spica/ui-kit";
+import { StorageFileCard } from "@spica/ui-kit";
 
 //TODO: in the prefabs folder, there is authorized file types they should be moved to the molecules folder
 

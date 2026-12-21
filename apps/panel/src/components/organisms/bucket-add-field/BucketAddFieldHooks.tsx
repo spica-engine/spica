@@ -4,12 +4,14 @@ import {useState, useEffect} from "react";
 import type {FormErrors} from "./BucketAddFieldBusiness";
 
 export function useFormState(
-  field: FieldDefinition,
+  field: FieldDefinition | null,
   type: FieldKind,
   isInner: boolean,
   initialValues?: FieldFormState
 ) {
-  const [formValues, setFormValues] = useState<FieldFormState>(field.creationFormDefaultValues);
+  const [formValues, setFormValues] = useState<FieldFormState>(
+    () => (field?.creationFormDefaultValues ?? {}) as FieldFormState
+  );
   const [formErrors, setFormErrors] = useState<FormErrors>({});
   const [isInitialized, setIsInitialized] = useState(false);
 

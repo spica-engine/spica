@@ -9,8 +9,8 @@ import {
   FlexElement,
   Icon,
   Select,
-} from "oziko-ui-kit";
-import type {TypeLabeledValue} from "oziko-ui-kit";
+} from "@spica/ui-kit";
+import type {TypeLabeledValue} from "@spica/ui-kit";
 import {
   useGetFunctionsQuery,
   useGetFunctionDependenciesQuery,
@@ -195,7 +195,7 @@ const ImportedFunctionPanel = ({code, onCodeChange, currentFunctionId}: Imported
                   </div>
                 </div>
                 <div className={styles.fnActions}>
-                  <Button
+                  <Button aria-label={`Remove ${name}`}
                     variant="icon"
                     color="danger"
                     className={styles.deleteBtn}

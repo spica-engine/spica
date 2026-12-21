@@ -1,4 +1,4 @@
-import {Button, Text} from "oziko-ui-kit";
+import {Button, Text} from "@spica/ui-kit";
 import styles from "./Policy.module.scss";
 import type {PolicyStatement} from "./policyStatements";
 

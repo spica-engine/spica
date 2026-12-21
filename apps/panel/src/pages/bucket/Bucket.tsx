@@ -1,11 +1,13 @@
 import styles from "./Bucket.module.scss";
-import {bucketApi, useGetBucketsQuery, useGetBucketEntryQuery, useDeleteBucketEntryMutation, useUpdateBucketEntryMutation} from "../../store/api/bucketApi";
+import {bucketApi, useGetBucketsQuery, useGetBucketEntryQuery, useDeleteBucketEntryMutation, useUpdateBucketEntryMutation, useLazyGetBucketDataQuery} from "../../store/api/bucketApi";
+import {useEntrySelection} from "../../hooks/useEntrySelection";
 import {useLocation, useNavigate, useParams, useSearchParams} from "react-router-dom";
 import {useCallback, useEffect, useMemo, useState} from "react";
 import type {RelationStackEntry} from "../../components/organisms/BucketEntryDrawer/relationNavigation";
 import BucketActionBar from "../../components/molecules/bucket-action-bar/BucketActionBar";
 import type {BucketType} from "src/store/api/bucketApi";
 import Loader from "../../components/atoms/loader/Loader";
+import SectionIndex from "../errors/SectionIndex";
 import {useBucketColumns} from "../../hooks/useBucketColumns";
 import {useBucketSearch} from "../../hooks/useBucketSearch";
 import {useEngine} from "../../hooks/useEngine";
@@ -28,7 +30,8 @@ import {
 import { bucketKeyField, idOf, keyOf, DEFAULT_KEY_FIELD } from "../../utils/recordKey";
 import { useKeyField } from "../../hooks/useKeyField";
 import { relationLabelField } from "../../domain/relationTarget";
-import { filterFieldTypeOf } from "../../domain/filterFieldType";
+import { buildFilterFields } from "../../domain/filterFields";
+import {decodeSort, encodeSort, withTiebreaker, type SortSpec} from "../../utils/bucketSort";
 
 
 function keyFilterField(bucket: BucketType, engine?: DataEngine): FilterField {
@@ -49,11 +52,13 @@ export default function Bucket() {
   const [searchParams, setSearchParams] = useSearchParams();
   const filterParam = searchParams.get("filter");
   const [isNewEntryDrawerOpen, setIsNewEntryDrawerOpen] = useState(false);
-  const {data: buckets = []} = useGetBucketsQuery();
+  const {data: buckets = [], isSuccess: bucketsLoaded} = useGetBucketsQuery();
   const [deleteBucketEntry] = useDeleteBucketEntryMutation();
   const [updateBucketEntry] = useUpdateBucketEntryMutation();
   const dispatch = useAppDispatch();
-  const [appliedSort, setAppliedSort] = useState<Record<string, 1 | -1> | null>(null);
+  const sortParam = searchParams.get("sort");
+  const appliedSort = useMemo(() => decodeSort(sortParam), [sortParam]);
+  const [searchResetKey, setSearchResetKey] = useState(0);
 
   // Filter state is owned by the URL (`?filter=`), so it is shareable and the
   // relation-click that lands on `/bucket/:id?filter=...` seeds the same panel.
@@ -66,6 +71,20 @@ export default function Bucket() {
         next.set("filter", encodeFilterConditions(active));
       } else {
         next.delete("filter");
+      }
+      setSearchParams(next, {replace: true});
+    },
+    [searchParams, setSearchParams]
+  );
+
+  const setAppliedSort = useCallback(
+    (sort: SortSpec | null) => {
+      const next = new URLSearchParams(searchParams);
+      const encoded = encodeSort(sort);
+      if (encoded) {
+        next.set("sort", encoded);
+      } else {
+        next.delete("sort");
       }
       setSearchParams(next, {replace: true});
     },
@@ -88,29 +107,16 @@ export default function Bucket() {
     useBucketColumns(bucket, bucketId, keyField);
 
   const engine = useEngine();
-  const {searchQuery, handleSearch} = useBucketSearch(bucketId, searchableColumns, engine);
+  const {searchText, searchQuery, handleSearch} = useBucketSearch(bucketId, searchableColumns, engine);
 
-  // Derive FilterField[] from bucket.properties for the filter panel
+  // Every filterable field, including fields inside objects and arrays of objects.
+  // _id is not part of bucket.properties; it is added up front so entries can be
+  // filtered by ObjectId (the backend coerces the hex string to ObjectId).
   const filterFields = useMemo((): FilterField[] => {
     if (!bucket?.properties) return [];
-    const skipTypes = new Set(["location", "object", "array", "json", "storage"]);
-    // _id is not part of bucket.properties; surface it manually so entries can be
-    // filtered by ObjectId (backend coerces the hex string to ObjectId).
     const idField = keyFilterField(bucket, engine);
-    const derived = Object.entries(bucket.properties)
-      .filter(([key, prop]: [string, any]) => !skipTypes.has(prop.type) && key !== idField.key)
-      .map(([key, prop]: [string, any]): FilterField => {
-        const fieldType = filterFieldTypeOf(prop);
-        const base: FilterField = {key, label: prop.title || key, type: fieldType};
-        if (fieldType === "enum" && prop.items?.enum) {
-          base.enumOptions = (prop.items.enum as string[]).map(v => ({label: v, value: v}));
-        }
-        if (fieldType === "relation") {
-          base.relationBucketId = prop.bucketId;
-        }
-        return base;
-      });
-    return [idField, ...derived];
+    const fields = buildFilterFields(bucket.properties as any).filter(field => field.key !== idField.key);
+    return [idField, ...fields];
   }, [bucket, engine]);
 
   // The MongoDB filter is derived from the URL-owned conditions against this
@@ -124,17 +130,14 @@ export default function Bucket() {
 
   // Merge filter/sort into searchQuery for useBucketData
   const mergedSearchQuery = useMemo(() => {
-    if (!appliedFilter && !appliedSort) return searchQuery;
     const merged = {...(searchQuery ?? {})};
-    if (appliedSort) {
-      merged.sort = appliedSort as any;
-    }
+    merged.sort = withTiebreaker(appliedSort, keyField) as any;
     const combinedFilter = combineFilters([(searchQuery as any)?.filter, appliedFilter]);
     if (combinedFilter) {
       merged.filter = combinedFilter;
     }
     return merged;
-  }, [searchQuery, appliedFilter, appliedSort]);
+  }, [searchQuery, appliedFilter, appliedSort, keyField]);
 
   const {bucketData, bucketDataLoading, refreshLoading, handleRefresh, loadMore, hasMore, isFetchingMore} =
     useBucketDataStrategy(bucketId, mergedSearchQuery, engine !== undefined);
@@ -281,12 +284,48 @@ export default function Bucket() {
     navigate(`/bucket/${bucketId}/${rowKey}${location.search}`);
   }, [bucketId, navigate, location.search, keyField]);
 
+  const [saveError, setSaveError] = useState<string | null>(null);
   const handleDataChange = useCallback(
     (rowId: string, propertyKey: string, newValue: any) => {
       if (!bucketId) return;
-      updateBucketEntry({bucketId, entryId: rowId, data: {[propertyKey]: newValue}});
+      setSaveError(null);
+      updateBucketEntry({bucketId, entryId: rowId, data: {[propertyKey]: newValue}})
+        .unwrap()
+        .catch((error: any) => {
+          const message = error?.data?.message ?? error?.error ?? "The server rejected the change";
+          const fieldTitle = (bucket?.properties as any)?.[propertyKey]?.title ?? propertyKey;
+          setSaveError(`Couldn't save “${fieldTitle}”: ${message}`);
+        });
     },
-    [bucketId, updateBucketEntry]
+    [bucketId, updateBucketEntry, bucket]
+  );
+
+  useEffect(() => {
+    setSaveError(null);
+  }, [bucketId]);
+
+  const {selectEntries} = useEntrySelection(bucketId);
+  const [fetchAllEntries] = useLazyGetBucketDataQuery();
+  const handleSelectAllMatching = useCallback(async () => {
+    const total = bucketData?.meta?.total ?? 0;
+    if (!bucketId || !total) return;
+    const result = await fetchAllEntries({
+      bucketId,
+      paginate: true,
+      limit: total,
+      skip: 0,
+      sort: mergedSearchQuery?.sort,
+      filter: mergedSearchQuery?.filter
+    }).unwrap();
+    selectEntries((result?.data ?? []).map((row: any) => keyOf(row, keyField)).filter(Boolean));
+  }, [bucketData?.meta?.total, bucketId, fetchAllEntries, mergedSearchQuery, selectEntries, keyField]);
+
+  const handleHideColumn = useCallback(
+    (key: string) => {
+      const title = (bucket?.properties as any)?.[key]?.title ?? key;
+      toggleColumn(title);
+    },
+    [bucket, toggleColumn]
   );
 
   // Closing returns to the list route, keeping the active filter query string but
@@ -295,11 +334,28 @@ export default function Bucket() {
     const search = searchParams.toString();
     navigate(`/bucket/${bucketId}${search ? `?${search}` : ""}`, {state: null});
   }, [navigate, bucketId, searchParams]);
+  const handleClearSearchAndFilter = useCallback(() => {
+    const next = new URLSearchParams(searchParams);
+    next.delete("filter");
+    setSearchParams(next, {replace: true});
+    handleSearch("");
+    setSearchResetKey(key => key + 1);
+  }, [searchParams, setSearchParams, handleSearch]);
+
   const handleNewEntryDrawerClose = useCallback(() => setIsNewEntryDrawerOpen(false), []);
   const handleOpenNewEntry = useCallback(() => setIsNewEntryDrawerOpen(true), []);
 
+  if (bucketsLoaded && !bucket) {
+    return (
+      <SectionIndex
+        title="Bucket not found"
+        message="This bucket does not exist or was deleted. Pick another bucket from the sidebar."
+      />
+    );
+  }
+
   if (formattedColumns.length <= 1 || !bucket) {
-    return <Loader />;
+    return <Loader fullPage />;
   }
 
   return (
@@ -310,6 +366,8 @@ export default function Bucket() {
           appliedConditions={appliedConditions}
           onFilterChange={setFilterConditions}
           onSort={setAppliedSort}
+          appliedSort={appliedSort}
+          searchResetKey={searchResetKey}
           filterFields={filterFields}
           bucket={bucket as BucketType}
           bucketData={bucketData?.data ?? []}
@@ -321,6 +379,14 @@ export default function Bucket() {
           searchLoading={bucketDataLoading && !isTableLoading}
           refreshLoading={refreshLoading}
         />
+        {saveError && (
+          <div className={styles.saveError} role="alert">
+            <span>{saveError}</span>
+            <button type="button" className={styles.saveErrorDismiss} onClick={() => setSaveError(null)}>
+              Dismiss
+            </button>
+          </div>
+        )}
         <BucketTableNew
           bucket={bucket as any}
           data={bucketData?.data ?? []}
@@ -329,6 +395,12 @@ export default function Bucket() {
           onDataChange={handleDataChange}
           onNewEntry={handleOpenNewEntry}
           onSort={setAppliedSort}
+          appliedSort={appliedSort}
+          searchText={searchText}
+          filterActive={appliedConditions.length > 0}
+          onClearSearchAndFilter={handleClearSearchAndFilter}
+          onSelectAllMatching={handleSelectAllMatching}
+          onHideColumn={handleHideColumn}
           loading={bucketDataLoading}
           visibleColumns={visibleColumns}
           onLoadMore={loadMore}

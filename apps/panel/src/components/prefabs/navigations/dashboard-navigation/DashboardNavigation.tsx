@@ -8,7 +8,7 @@
 
 import React, {memo, useCallback, useMemo, useState} from "react";
 import {Link, useNavigate, useParams} from "react-router-dom";
-import {Icon, Popover, Text} from "oziko-ui-kit";
+import {Icon, Popover, Text} from "@spica/ui-kit";
 import styles from "../Navigation.module.scss";
 import dashboardStyles from "./DashboardNavigation.module.scss";
 import {

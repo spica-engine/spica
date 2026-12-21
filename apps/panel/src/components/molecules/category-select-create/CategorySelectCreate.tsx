@@ -6,7 +6,7 @@ import {
   Input,
   Modal,
   Text
-} from "oziko-ui-kit";
+} from "@spica/ui-kit";
 import styles from "./CategorySelectCreate.module.scss";
 import {memo, useCallback, useMemo, useState} from "react";
 import truncateText from "../../../utils/truncate-text";
@@ -34,16 +34,23 @@ const CategorySelectCreate = ({
     [categories, textValue]
   );
 
-  const handleSubmit = useCallback((value: string) => {
-    changeCategory(idOf(bucket)!, value)
-      .then(() => onCancel?.())
-      .catch(error => console.error("Failed to change the category:", error));
-  }, []);
+  const [error, setError] = useState<string | null>(null);
 
-  const truncatedCategoryName = truncateText(textValue, 32);
-  const calculatedCategoryName = truncatedCategoryName.length
-    ? truncatedCategoryName
-    : "Category Name";
+  const handleSubmit = useCallback(
+    (value: string) => {
+      const category = value.trim();
+      if (!category) return;
+      setError(null);
+      changeCategory(idOf(bucket)!, category)
+        .then(() => onCancel?.())
+        .catch(err => setError(err?.data?.message ?? "Failed to change the category."));
+    },
+    [bucket, changeCategory, onCancel]
+  );
+
+  const trimmedValue = textValue.trim();
+  const truncatedCategoryName = truncateText(trimmedValue, 32);
+  const isExistingCategory = categories.some(c => c.toLowerCase() === trimmedValue.toLowerCase());
 
   return (
     <Modal
@@ -59,8 +66,10 @@ const CategorySelectCreate = ({
         prefix={{
           children: (
             <Text className={styles.title}>
-              Move {bucket.title} to Category{" "}
-              <span className={styles.dynamic}>&nbsp;"{truncatedCategoryName}"&nbsp;</span>
+              Move "{bucket.title}" to {truncatedCategoryName ? "category" : "a category"}
+              {truncatedCategoryName && (
+                <span className={styles.dynamic}>&nbsp;"{truncatedCategoryName}"</span>
+              )}
             </Text>
           )
         }}
@@ -80,11 +89,15 @@ const CategorySelectCreate = ({
                   <Input
                     className={styles.input}
                     onChange={e => setTextValue(e.target.value)}
-                    placeholder="Find a category"
+                    placeholder="Find or create a category"
                     value={textValue}
                     onFocus={() => setFocused(true)}
+                    onKeyDown={e => {
+                      if (e.key === "Enter") handleSubmit(textValue);
+                    }}
                   />
                 </FlexElement>
+                {error && <Text variant="danger">{error}</Text>}
                 {focused && (
                   <FlexElement
                     className={styles.optionsContainer}
@@ -120,11 +133,23 @@ const CategorySelectCreate = ({
               color="primary"
               onClick={() => handleSubmit(textValue)}
               className={styles.addButton}
+              disabled={!trimmedValue}
             >
-              <Icon name="plus" size="sm" />
-              <span className={styles.prefix}>Add</span>
-              <span className={styles.dynamic}>&nbsp;"{calculatedCategoryName}"&nbsp;</span>
-              <span className={styles.suffix}>as new category</span>
+              <Icon name={isExistingCategory ? "check" : "plus"} size="sm" />
+              {!trimmedValue ? (
+                <span className={styles.prefix}>Type a category name</span>
+              ) : isExistingCategory ? (
+                <>
+                  <span className={styles.prefix}>Move to</span>
+                  <span className={styles.dynamic}>&nbsp;"{truncatedCategoryName}"</span>
+                </>
+              ) : (
+                <>
+                  <span className={styles.prefix}>Add</span>
+                  <span className={styles.dynamic}>&nbsp;"{truncatedCategoryName}"&nbsp;</span>
+                  <span className={styles.suffix}>as new category</span>
+                </>
+              )}
             </Button>
           )
         }}

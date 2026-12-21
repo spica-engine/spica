@@ -1,21 +1,19 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react'
 import type {CellRendererProps} from '../types'
-import {Popover, Button, FlexElement} from 'oziko-ui-kit'
+import {Popover, Button, FlexElement} from '@spica/ui-kit'
 import Editor from '@monaco-editor/react'
 import type {editor} from 'monaco-editor'
 import {useCellState} from '../useCellSelection'
+import {emptyCellLabel} from "./cellDisplay";
 import styles from './Cells.module.scss'
+import {buildMergePatchValue, summarizeJson} from './cellDisplay'
 
 const JSON_EDITOR_LANGUAGE = 'json'
-const DISPLAY_TEXT_MAX_LENGTH = 50
 const POPOVER_WIDTH = 400
 const POPOVER_HEIGHT = 400
 const JSON_INDENT_SPACES = 2
 
 const cx = (...classes: (string | false | undefined)[]) => classes.filter(Boolean).join(' ')
-
-const isPlainObject = (value: any): boolean =>
-  value !== null && typeof value === 'object' && !Array.isArray(value)
 
 // A circular structure makes JSON.stringify throw; String(val) would then leak the
 // literal "[object Object]", so fall back to a neutral placeholder for objects/arrays.
@@ -28,17 +26,6 @@ const valueToJsonString = (val: any): string => {
   }
   try {
     return JSON.stringify(val, null, JSON_INDENT_SPACES)
-  } catch {
-    return safeStringFallback(val)
-  }
-}
-
-const compactPreview = (val: any): string => {
-  if (val === null || val === undefined) {
-    return ''
-  }
-  try {
-    return JSON.stringify(val)
   } catch {
     return safeStringFallback(val)
   }
@@ -62,27 +49,6 @@ const parseJson = (jsonStr = ''): JsonParseResult => {
       error: error instanceof Error ? error.message : 'Invalid JSON'
     }
   }
-}
-
-// Spica's bucket-data PATCH endpoint applies RFC 7386 JSON Merge Patch, so a key
-// present in the stored object but absent from the edited object would survive
-// unless explicitly nulled. Recurse so key removal works at any depth; non-object
-// values (arrays, primitives, null) replace wholesale, which merge patch already
-// does correctly.
-const buildMergePatchValue = (oldVal: any, newVal: any): any => {
-  if (!isPlainObject(oldVal) || !isPlainObject(newVal)) {
-    return newVal
-  }
-  const patch: Record<string, any> = {}
-  for (const key of Object.keys(newVal)) {
-    patch[key] = key in oldVal ? buildMergePatchValue(oldVal[key], newVal[key]) : newVal[key]
-  }
-  for (const key of Object.keys(oldVal)) {
-    if (!(key in newVal)) {
-      patch[key] = null
-    }
-  }
-  return patch
 }
 
 const getMonacoEditorOptions = (): editor.IStandaloneEditorConstructionOptions => ({
@@ -139,11 +105,7 @@ export const JsonCell: React.FC<CellRendererProps> = ({value, onChange, property
   }, [value, exitEdit])
 
   const monacoOptions = getMonacoEditorOptions()
-  const preview = compactPreview(value)
-  const displayText =
-    preview.length > DISPLAY_TEXT_MAX_LENGTH
-      ? `${preview.substring(0, DISPLAY_TEXT_MAX_LENGTH)}…`
-      : preview
+  const displayText = summarizeJson(value)
 
   return (
     <Popover
@@ -156,7 +118,16 @@ export const JsonCell: React.FC<CellRendererProps> = ({value, onChange, property
               dimensionX={POPOVER_WIDTH}
               dimensionY={POPOVER_HEIGHT}
               className={styles.monacoEditorWrapper}
-              onKeyDown={e => e.stopPropagation()}
+              onKeyDown={e => {
+                e.stopPropagation()
+                if (e.key === 'Escape') {
+                  e.preventDefault()
+                  handleCancel()
+                } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                  e.preventDefault()
+                  handleSave()
+                }
+              }}
             >
               <Editor
                 defaultLanguage={JSON_EDITOR_LANGUAGE}
@@ -165,12 +136,22 @@ export const JsonCell: React.FC<CellRendererProps> = ({value, onChange, property
                 onMount={editorInstance => {
                   editorRef.current = editorInstance
                   editorInstance.updateOptions(monacoOptions)
+                  requestAnimationFrame(() => {
+                    editorInstance.setScrollPosition({scrollTop: 0, scrollLeft: 0})
+                    editorInstance.setPosition({lineNumber: 1, column: 1})
+                    editorInstance.revealLine(1)
+                    editorInstance.focus()
+                  })
                 }}
                 options={monacoOptions}
               />
             </FlexElement>
 
-            {jsonError && <span className={styles.jsonEditorError}>{jsonError}</span>}
+            {jsonError ? (
+              <span className={styles.jsonEditorError}>{jsonError}</span>
+            ) : (
+              <span className={styles.editorHint}>Esc to cancel · Ctrl/⌘+Enter to save</span>
+            )}
 
             <FlexElement dimensionX="fill" alignment="rightCenter" gap={8}>
               <Button variant="filled" onClick={handleCancel}>
@@ -184,11 +165,11 @@ export const JsonCell: React.FC<CellRendererProps> = ({value, onChange, property
         </div>
       }
       containerProps={{dimensionX: 'fill', dimensionY: 'fill', className: styles.cellShellContainer}}
-      childrenProps={{dimensionX: 'fill', dimensionY: 'fill'}}
+      childrenProps={{dimensionX: "fill", dimensionY: "fill", ...emptyCellLabel(value, propertyKey)}}
     >
       <span
         className={cx(styles.readDisplay, isSelected && styles.cellSelected)}
-        title={valueToJsonString(value)}
+        title={valueToJsonString(value) || undefined}
         onClick={e => {
           e.stopPropagation()
           isSelected ? requestEdit() : select()
@@ -198,7 +179,7 @@ export const JsonCell: React.FC<CellRendererProps> = ({value, onChange, property
           requestEdit()
         }}
       >
-        {displayText ? displayText : <span className={styles.emptyValue}>empty</span>}
+        <span className={styles.cellText}>{displayText}</span>
       </span>
     </Popover>
   )

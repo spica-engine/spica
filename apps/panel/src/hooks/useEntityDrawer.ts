@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePolicyFormBindings } from "./usePolicyFormBindings";
-import type { TypeProperties, TypeRepresenterValue } from "oziko-ui-kit/dist/custom-hooks/useInputRepresenter";
+import type { TypeProperties, TypeRepresenterValue } from "@spica/ui-kit/dist/custom-hooks/useInputRepresenter";
 import { idOf, type SystemRecord } from "../utils/recordKey";
+import { NAME_MIN_LENGTH, PASSWORD_MIN_LENGTH, validateName, validatePassword } from "../utils/credentialRules";
 
 export interface EntityWithPolicies extends SystemRecord {
   policies?: string[];
@@ -42,9 +43,13 @@ export function useEntityDrawer<TEntity extends EntityWithPolicies>({
   });
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
-  const { policyOptions, policyLabels, handleChange, inputValues, setAllPolicies } =
-    usePolicyFormBindings({ formValues, setFormValues, setFormErrors });
+  const { policyChoices, handleChange, setPolicies } = usePolicyFormBindings({
+    setFormValues,
+    setFormErrors,
+  });
   const [isSavingPolicies, setIsSavingPolicies] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const nameLabel = nameField.charAt(0).toUpperCase() + nameField.slice(1);
   const isSaving = isCreating || isUpdating || isSavingPolicies;
 
   useEffect(() => {
@@ -63,47 +68,41 @@ export function useEntityDrawer<TEntity extends EntityWithPolicies>({
         });
       }
       setFormErrors({});
+      setSaveError(null);
     }
   }, [isOpen, selectedEntity, nameField]);
 
   const properties: TypeProperties = useMemo(() => ({
     [nameField]: {
       type: "string",
-      title: nameField.charAt(0).toUpperCase() + nameField.slice(1),
-      placeholder: `Enter ${nameField} (min 3 characters)`,
+      title: nameLabel,
+      placeholder: `At least ${NAME_MIN_LENGTH} characters`,
     },
     password: {
       type: "string",
-      title: isEditMode ? "Password (leave empty to keep current)" : "Password",
-      placeholder: "Enter password (min 3 characters)",
+      inputType: "password",
+      title: isEditMode ? "New password" : "Password",
+      description: isEditMode ? "Leave empty to keep the current password." : "",
+      placeholder: `At least ${PASSWORD_MIN_LENGTH} characters`,
     },
-    policies: {
-      type: "multiselect",
-      title: "Policies",
-      enum: policyLabels,
-    },
-  }), [nameField, isEditMode, policyLabels]);
+  }), [nameField, nameLabel, isEditMode]);
 
   const handleSave = useCallback(async () => {
     const errors: Record<string, string> = {};
     const nameValue = String(formValues[nameField] ?? "").trim();
-    const password = String(formValues.password ?? "").trim();
+    const password = String(formValues.password ?? "");
 
-    if (!nameValue || nameValue.length < 3) {
-      errors[nameField] = `${nameField.charAt(0).toUpperCase() + nameField.slice(1)} must be at least 3 characters`;
-    }
-    if (!isEditMode && (!password || password.length < 3)) {
-      errors.password = "Password must be at least 3 characters";
-    }
-    if (isEditMode && password && password.length < 3) {
-      errors.password = "Password must be at least 3 characters";
-    }
+    const nameError = validateName(nameLabel, nameValue);
+    if (nameError) errors[nameField] = nameError;
+    const passwordError = validatePassword(password, !isEditMode);
+    if (passwordError) errors.password = passwordError;
 
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors);
       return;
     }
 
+    setSaveError(null);
     try {
       const selectedPolicies = (formValues.policies as string[]) ?? [];
 
@@ -142,21 +141,20 @@ export function useEntityDrawer<TEntity extends EntityWithPolicies>({
       }
       onClose();
     } catch (error: any) {
-      const message = error?.data?.message || `Failed to save. Please try again.`;
-      alert(message);
+      setSaveError(error?.data?.message || "Couldn't save. Please try again.");
     }
-  }, [formValues, isEditMode, selectedEntity, nameField, createMutation, updateMutation, addPolicyMutation, removePolicyMutation, onClose]);
+  }, [formValues, isEditMode, selectedEntity, nameField, nameLabel, createMutation, updateMutation, addPolicyMutation, removePolicyMutation, onClose]);
 
   return {
     isEditMode,
     isSaving,
     formValues,
-    inputValues,
-    policyOptions,
+    policyChoices,
     formErrors,
+    saveError,
     properties,
     handleChange,
-    setAllPolicies,
+    setPolicies,
     handleSave,
   };
 }

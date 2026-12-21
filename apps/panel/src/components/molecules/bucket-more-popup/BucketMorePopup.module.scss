@@ -88,3 +88,14 @@
     width: 100% !important
   }
 }
+.saveLimitsButton {
+  align-self: flex-end;
+  margin: 0 var(--padding-md) var(--padding-md) 0;
+}
+
+.settingsError {
+  display: block;
+  padding: 0 var(--padding-md) var(--padding-md);
+  font-size: var(--font-size-sm);
+  word-break: break-word;
+}

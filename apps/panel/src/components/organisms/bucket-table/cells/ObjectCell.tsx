@@ -1,32 +1,20 @@
-/**
- * @owner Kanan Gasimov
- * email: rio.kenan@gmail.com
- */
-
-import React from 'react'
+import React from "react";
 import type { CellRendererProps } from "../types";
 import styles from "./Cells.module.scss";
-import { Popover } from "oziko-ui-kit";
+import { Popover } from "@spica/ui-kit";
 import type {
   TypeChangeEvent,
   TypeProperties,
-} from "oziko-ui-kit/dist/custom-hooks/useInputRepresenter";
+} from "@spica/ui-kit/dist/custom-hooks/useInputRepresenter";
 import { useCellState } from "../useCellSelection";
 import { popoverWidthForSchema } from "./schemaDepth";
 import ObjectFieldInput from "../../../atoms/object-field-input/ObjectFieldInput";
+import { useDraftEditor } from "./useDraftEditor";
+import { CELL_FIELD_OVERRIDES, cellObjectProperties } from "./cellFieldInputs";
+import { EditorFooter, escapeCancels } from "./EditorFooter";
+import { buildMergePatchValue, prettyJson, sameValue, summarizeObject, emptyCellLabel} from "./cellDisplay";
 
 const cx = (...classes: (string | false | undefined)[]) => classes.filter(Boolean).join(" ");
-
-const summarize = (value: any): string => {
-  if (value == null) return "";
-  try {
-    return JSON.stringify(value);
-  } catch {
-    // A circular structure makes JSON.stringify throw; String(value) would then leak
-    // "[object Object]", so fall back to a neutral placeholder instead.
-    return Array.isArray(value) ? "[…]" : "{…}";
-  }
-};
 
 export const ObjectCell: React.FC<CellRendererProps> = ({
   value,
@@ -37,50 +25,60 @@ export const ObjectCell: React.FC<CellRendererProps> = ({
 }) => {
   const { isSelected, isEditing, select, requestEdit, exitEdit } = useCellState(rowId, propertyKey);
 
-  const properties: TypeProperties = React.useMemo(() => {
-    if (!property?.properties) {
-      return {};
-    }
+  const properties: TypeProperties = React.useMemo(
+    () => cellObjectProperties(property),
+    [property]
+  );
 
-    return property.properties as unknown as TypeProperties;
-  }, [property?.properties]);
-
-  const preview = summarize(value);
+  const preview = summarizeObject(value);
 
   const popoverWidth = React.useMemo(() => popoverWidthForSchema(property), [property]);
 
-  // The atom emits {key, value} events (its drawer contract); the cell commit path
-  // wants the bare new value, so unwrap here. Nested objects/arrays and the
-  // free-form JSON fallback all flow through this same recursive editor.
+  const { draft, setDraft, save, cancel } = useDraftEditor<any>(
+    isEditing,
+    () => structuredClone(value ?? {}),
+    next => {
+      if (!sameValue(next, value ?? {})) onChange(buildMergePatchValue(value, next));
+    },
+    exitEdit
+  );
+
   const handleObjectChange = React.useCallback(
-    (event: TypeChangeEvent<any>) => onChange(event.value),
-    [onChange]
+    (event: TypeChangeEvent<any>) => setDraft(event.value),
+    [setDraft]
   );
 
   return (
     <Popover
       open={isEditing}
-      onClose={exitEdit}
+      onClose={() => save()}
       content={
         <div
           className={styles.complexEditorPopover}
           style={{ ["--complex-editor-width" as any]: popoverWidth }}
           onClick={e => e.stopPropagation()}
+          onKeyDownCapture={e => {
+            if (e.key === "Escape") escapeCancels(cancel)(e);
+          }}
+          onKeyDown={escapeCancels(cancel, save)}
         >
           <ObjectFieldInput
             fieldKey={propertyKey}
-            value={value ?? {}}
+            value={draft ?? {}}
             properties={properties}
             onChange={handleObjectChange}
+            typeOverrides={CELL_FIELD_OVERRIDES}
             className={styles.objectCell}
           />
+          <EditorFooter hint="Esc to cancel" onSave={save} onCancel={cancel} />
         </div>
       }
       containerProps={{ dimensionX: "fill", dimensionY: "fill", className: styles.cellShellContainer }}
-      childrenProps={{ dimensionX: "fill", dimensionY: "fill" }}
+      childrenProps={{dimensionX: "fill", dimensionY: "fill", ...emptyCellLabel(value, propertyKey)}}
     >
       <span
         className={cx(styles.readDisplay, isSelected && styles.cellSelected)}
+        title={preview ? prettyJson(value) : undefined}
         onClick={e => {
           e.stopPropagation();
           isSelected ? requestEdit() : select();
@@ -90,7 +88,7 @@ export const ObjectCell: React.FC<CellRendererProps> = ({
           requestEdit();
         }}
       >
-        {preview}
+        <span className={styles.cellText}>{preview}</span>
       </span>
     </Popover>
   );

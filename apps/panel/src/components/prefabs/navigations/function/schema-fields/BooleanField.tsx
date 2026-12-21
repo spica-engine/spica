@@ -1,4 +1,4 @@
-import {BooleanInput} from "oziko-ui-kit";
+import {BooleanInput} from "@spica/ui-kit";
 import type {SchemaFieldProps, SchemaFieldRenderer} from "./types";
 
 const BooleanField = ({fieldKey, label, value, onChange}: SchemaFieldProps) => {

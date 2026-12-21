@@ -57,16 +57,18 @@ export interface UpdateIdentityRequest {
   authFactor?: AuthFactorMeta;
 }
 
+export interface IdentityListOptions {
+  limit?: number;
+  skip?: number;
+  sort?: Record<string, 1 | -1>;
+  filter?: FilterInput;
+  paginate?: boolean;
+}
+
 export const identityApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getIdentities: builder.query<IdentityListResponse, { 
-      limit?: number; 
-      skip?: number; 
-      sort?: Record<string, 1 | -1>;
-      filter?: FilterInput;
-      paginate?: boolean;
-    } | void>({
-      query: (options = {}) => {
+    getIdentities: builder.query<IdentityListResponse, IdentityListOptions | void>({
+      query: (options: IdentityListOptions = {}) => {
         const params = new URLSearchParams();
         const {limit, skip, sort, filter, paginate} = options;
 
@@ -99,7 +101,7 @@ export const identityApi = baseApi.injectEndpoints({
         method: 'POST',
         body,
       }),
-      invalidatesTags: ['Identity'],
+      invalidatesTags: ['Identity', 'Stats'],
     }),
 
     updateIdentity: builder.mutation<Identity, { id: string; body: UpdateIdentityRequest }>({
@@ -116,7 +118,7 @@ export const identityApi = baseApi.injectEndpoints({
         url: `passport/identity/${id}`,
         method: 'DELETE',
       }),
-      invalidatesTags: (result, error, id) => [{ type: 'Identity', id }, 'Identity'],
+      invalidatesTags: (result, error, id) => [{ type: 'Identity', id }, 'Identity', 'Stats'],
     }),
 
     authenticateIdentity: builder.mutation<{ token: string; identity: Identity }, { identifier: string; password: string }>({

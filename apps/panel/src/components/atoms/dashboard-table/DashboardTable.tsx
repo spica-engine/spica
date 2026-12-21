@@ -1,6 +1,6 @@
 import {memo, useMemo} from "react";
 import styles from "./DashboardTable.module.scss";
-import {FlexElement, Table, Text} from "oziko-ui-kit";
+import {FlexElement, Table, Text} from "@spica/ui-kit";
 import type {DashboardRatio} from "../../../store/api/dashboardApi";
 
 type DashboardTableProps = {

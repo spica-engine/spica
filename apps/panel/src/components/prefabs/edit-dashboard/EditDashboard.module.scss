@@ -73,7 +73,7 @@
 }
 
 .addButtonText {
-  color: var(--color-font-secondary);
+  color: var(--color-on-accent);
 }
 
 .errorText {
@@ -264,7 +264,7 @@
   padding: 2px 8px;
   border-radius: 4px;
   background-color: var(--color-accent-subtle);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-family: "JetBrains Mono", monospace;
   flex-shrink: 0;
 }
@@ -390,7 +390,7 @@
   box-shadow: 0 0 0 2px var(--color-accent-subtle);
 
   .typeCardLbl {
-    color: var(--color-accent);
+    color: var(--color-accent-text);
     font-weight: 600;
   }
 
@@ -442,12 +442,12 @@
 .miniBar {
   width: 7px;
   border-radius: 2px 2px 0 0;
-  background-color: var(--color-border);
+  background-color: var(--color-accent-subtle);
   transition: background-color 0.14s;
 }
 
 .miniBarHi {
-  background-color: var(--color-accent-subtle);
+  background-color: var(--color-accent);
 }
 
 /* Stat icon (Stat type card) */
@@ -462,7 +462,7 @@
   font-family: "JetBrains Mono", monospace;
   font-size: 17px;
   font-weight: 700;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   letter-spacing: -1px;
   line-height: 1;
 }
@@ -515,7 +515,7 @@
 .ratioPillSel {
   border-color: var(--color-accent) !important;
   background-color: var(--color-accent-subtle) !important;
-  color: var(--color-accent) !important;
+  color: var(--color-accent-text) !important;
 }
 
 /* Delete button */
@@ -566,21 +566,66 @@
 
   &:hover {
     border-color: var(--color-accent);
-    color: var(--color-accent);
+    color: var(--color-accent-text);
     background-color: var(--color-accent-subtle);
   }
 }
 
 /* Create footer */
+.createHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px 0;
+}
+
+.createTitle {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  color: var(--color-font-primary);
+}
+
+.createClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-surface-2, rgba(0, 0, 0, 0.05));
+  }
+}
+
+.nameLabel {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--font-size-sm, 12px);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.fieldErrorText {
+  color: var(--color-danger, #d92d20);
+  font-size: 11px;
+}
+
 .createFooter {
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  gap: 10px;
   padding: 12px 20px;
   border-top: var(--border-default);
   flex-shrink: 0;
 }
 
 .saveButtonText {
-  color: var(--color-font-secondary) !important;
+  color: var(--color-on-accent) !important;
 }

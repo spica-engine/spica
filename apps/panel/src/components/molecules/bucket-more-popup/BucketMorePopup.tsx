@@ -1,22 +1,34 @@
-import {Button, FlexElement, FluidContainer, Icon, Popover, Text, Checkbox} from "oziko-ui-kit";
+import {Button, FlexElement, FluidContainer, Icon, Popover, Text, Checkbox} from "@spica/ui-kit";
 import {
   memo,
-  useMemo,
   useEffect,
   useState,
   type FC,
   useCallback,
 } from "react";
 import styles from "./BucketMorePopup.module.scss";
-import {useUpdateBucketMutation, useDeleteBucketHistoryMutation, useCreateBucketFieldMutation, type BucketType} from "../../../store/api/bucketApi";
+import {
+  useUpdateBucketMutation,
+  useDeleteBucketHistoryMutation,
+  useCreateBucketFieldMutation,
+  type BucketType,
+  type UpdateBucketRequest
+} from "../../../store/api/bucketApi";
 import Confirmation from "../confirmation/Confirmation";
 import BucketRules from "../bucket-rules/BucketRules";
 import FieldSecurityOverview from "../field-security-overview/FieldSecurityOverview";
 import BucketLimitationsForm, {
   LIMIT_EXCEED_BEHAVIOUR_OPTIONS,
-  type TypeLimitExceedBehaviour
+  type BucketLimitationValues
 } from "../bucket-limitations-form/BucketLimitationsForm";
 import { idOf } from "../../../utils/recordKey";
+
+const apiErrorMessage = (error: unknown, fallback: string): string => {
+  const data = (error as {data?: unknown})?.data;
+  if (typeof data === "string" && data) return data;
+  const message = (data as {message?: string})?.message ?? (error as {message?: string})?.message;
+  return message || fallback;
+};
 
 type TypeBucketMorePopup = {
   className?: string;
@@ -38,15 +50,13 @@ const BucketMorePopup: FC<TypeBucketMorePopup> = ({className, bucket, onManageIn
       countLimit: bucket?.documentSettings?.countLimit,
       limitExceedBehaviour: LIMIT_EXCEED_BEHAVIOUR_OPTIONS.find(
         i => i.value === bucket?.documentSettings?.limitExceedBehaviour
-      )?.label as TypeLimitExceedBehaviour
+      )?.label
     }),
     [bucket?.documentSettings]
   );
 
-  const [bucketLimitationValues, setBucketLimitationValues] = useState<{
-    countLimit: number;
-    limitExceedBehaviour: TypeLimitExceedBehaviour;
-  }>(getInitialBucketLimitations);
+  const [bucketLimitationValues, setBucketLimitationValues] =
+    useState<BucketLimitationValues>(getInitialBucketLimitations);
 
   useEffect(() => {
     setBucketLimitationValues(getInitialBucketLimitations());
@@ -55,43 +65,75 @@ const BucketMorePopup: FC<TypeBucketMorePopup> = ({className, bucket, onManageIn
   const [updateBucket] = useUpdateBucketMutation();
   const [createBucketField] = useCreateBucketFieldMutation();
   const [deleteBucketHistory, { isLoading: deleteBucketHistoryLoading, error: deleteBucketHistoryError }] = useDeleteBucketHistoryMutation();
-  
-  const isLimitationChecked = useMemo(() => Boolean(bucket?.documentSettings), [bucket]);
+
+  const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [historyChecked, setHistoryChecked] = useState(Boolean(bucket?.history));
+  const [limitationChecked, setLimitationChecked] = useState(Boolean(bucket?.documentSettings));
+
+  useEffect(() => {
+    setHistoryChecked(Boolean(bucket?.history));
+    setLimitationChecked(Boolean(bucket?.documentSettings));
+  }, [bucket?.history, bucket?.documentSettings]);
+
+  const saveBucketSettings = useCallback(
+    async (changes: Partial<BucketType>) => {
+      const {section, index, ...rest} = bucket as Record<string, any>;
+      const body = {...rest, ...changes} as UpdateBucketRequest;
+      setSavingSettings(true);
+      setSettingsError(null);
+      try {
+        await updateBucket({id: idOf(bucket)!, body}).unwrap();
+        return true;
+      } catch (error) {
+        setSettingsError(apiErrorMessage(error, "Could not update the bucket."));
+        return false;
+      } finally {
+        setSavingSettings(false);
+      }
+    },
+    [bucket, updateBucket]
+  );
 
   const handleChangeLimitation = async () => {
-    // Toggle documentSettings - if it exists, remove it; if not, add empty object
-    try {
-      await updateBucket({
-        id: idOf(bucket)!,
-        body: {
-          title: bucket.title,
-          description: bucket.description,
-          // Note: documentSettings is not in the UpdateBucketRequest interface
-          // This functionality may need to be implemented in the API
-        }
-      });
-    } catch (error) {
-      console.error('Failed to update bucket limitation:', error);
+    if (!limitationChecked) {
+      setSettingsError(null);
+      setLimitationChecked(true);
+      return;
     }
+    setLimitationChecked(false);
+    if (!bucket?.documentSettings) return;
+    const saved = await saveBucketSettings({documentSettings: undefined});
+    if (!saved) setLimitationChecked(true);
+  };
+
+  const handleSaveLimitation = async () => {
+    const countLimit = Number(bucketLimitationValues.countLimit);
+    const limitExceedBehaviour = LIMIT_EXCEED_BEHAVIOUR_OPTIONS.find(
+      option => option.label === bucketLimitationValues.limitExceedBehaviour
+    )?.value;
+    if (!Number.isInteger(countLimit) || countLimit < 1) {
+      setSettingsError("Max documents must be a whole number greater than 0.");
+      return;
+    }
+    if (!limitExceedBehaviour) {
+      setSettingsError("Choose what happens when the limit is reached.");
+      return;
+    }
+    await saveBucketSettings({documentSettings: {countLimit, limitExceedBehaviour}});
   };
 
   const handleConfigureLimitation = async () => {
-    if (!isLimitationChecked) return;
+    setLimitationChecked(Boolean(bucket?.documentSettings));
     setBucketLimitationValues(getInitialBucketLimitations());
+    setSettingsError(null);
   };
 
-  const isHistoryChecked = useMemo(() => bucket?.history, [bucket]);
   const handleChangeHistory = async () => {
-    try {
-      await updateBucket({
-        id: idOf(bucket)!,
-        body: {
-          history: !bucket.history
-        }
-      });
-    } catch (error) {
-      console.error('Failed to update bucket history:', error);
-    }
+    const next = !historyChecked;
+    setHistoryChecked(next);
+    const saved = await saveBucketSettings({history: next});
+    if (!saved) setHistoryChecked(!next);
   };
 
   useEffect(() => {
@@ -122,19 +164,19 @@ const BucketMorePopup: FC<TypeBucketMorePopup> = ({className, bucket, onManageIn
     handleConfigureLimitation();
   };
 
-  const handleCloseBucketRules = () => {
-    setIsBucketRulesOpen(false);
+  const handleCloseBucketRules = () => setIsBucketRulesOpen(false);
+
+  const handleOpenBucketRules = () => {
     handleClose();
+    setIsBucketRulesOpen(true);
   };
 
-  const handleOpenBucketRules = () => setIsBucketRulesOpen(true);
+  const handleCloseFieldSecurity = () => setIsFieldSecurityOpen(false);
 
-  const handleCloseFieldSecurity = () => {
-    setIsFieldSecurityOpen(false);
+  const handleOpenFieldSecurity = () => {
     handleClose();
+    setIsFieldSecurityOpen(true);
   };
-
-  const handleOpenFieldSecurity = () => setIsFieldSecurityOpen(true);
 
   // Persist a single field's read ACL by PUTting the whole bucket with the one
   // property mutated — the same field-save path field edits already use.
@@ -162,7 +204,10 @@ const BucketMorePopup: FC<TypeBucketMorePopup> = ({className, bucket, onManageIn
     onManageIndexes?.();
   };
 
-  const handleOpenDeleteHistoryConfirmation = () => setIsDeleteHistoryConfirmationOpen(true);
+  const handleOpenDeleteHistoryConfirmation = () => {
+    handleClose();
+    setIsDeleteHistoryConfirmationOpen(true);
+  };
 
   const handleCloseHistoryConfirmation = () => {
     setDeleteHistoryError(null);
@@ -208,12 +253,13 @@ const BucketMorePopup: FC<TypeBucketMorePopup> = ({className, bucket, onManageIn
                 <FlexElement direction="vertical" alignment="leftTop" gap={0}>
                   <Checkbox
                     label="History"
-                    checked={isHistoryChecked}
+                    checked={historyChecked}
+                    disabled={savingSettings}
                     onChange={handleChangeHistory}
                     className={styles.historyCheckbox}
                     gap={10}
                   />
-                  {isHistoryChecked && (
+                  {historyChecked && bucket?.history && (
                     <Button
                       variant="text"
                       onClick={handleOpenDeleteHistoryConfirmation}
@@ -232,16 +278,35 @@ const BucketMorePopup: FC<TypeBucketMorePopup> = ({className, bucket, onManageIn
                 <FlexElement gap={5} direction="vertical" alignment="leftTop">
                   <Checkbox
                     label="Limitations"
-                    checked={isLimitationChecked}
+                    checked={limitationChecked}
+                    disabled={savingSettings}
                     onChange={handleChangeLimitation}
                     className={styles.limitationsCheckbox}
                     gap={10}
                   />
-                  {isLimitationChecked && (
-                    <BucketLimitationsForm
-                      values={bucketLimitationValues}
-                      setValues={setBucketLimitationValues}
-                    />
+                  {limitationChecked && (
+                    <>
+                      <BucketLimitationsForm
+                        values={bucketLimitationValues}
+                        setValues={setBucketLimitationValues}
+                      />
+                      <Button
+                        variant="outlined"
+                        color="default"
+                        onClick={handleSaveLimitation}
+                        loading={savingSettings}
+                        disabled={savingSettings}
+                        className={styles.saveLimitsButton}
+                      >
+                        <Icon name="save" />
+                        <Text>Save limits</Text>
+                      </Button>
+                    </>
+                  )}
+                  {settingsError && (
+                    <Text variant="danger" className={styles.settingsError}>
+                      {settingsError}
+                    </Text>
                   )}
                 </FlexElement>
               )

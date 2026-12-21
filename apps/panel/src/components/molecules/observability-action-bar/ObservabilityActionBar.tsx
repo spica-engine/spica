@@ -1,7 +1,7 @@
 import React, {memo, useMemo, useState} from "react";
 import styles from "../bucket-action-bar/BucketActionBar.module.scss";
 import localStyles from "./ObservabilityActionBar.module.scss";
-import {Button, Icon, Popover} from "oziko-ui-kit";
+import {Button, Icon, Popover} from "@spica/ui-kit";
 import ProfilerFilter from "../profiler-filter/ProfilerFilter";
 import {
   createProfilerFilterDefaultValues,
@@ -34,7 +34,7 @@ const ObservabilityActionBar = ({
   const hasActiveFilter = useMemo(() => !isDefaultProfilerFilter(filter), [filter]);
 
   return (
-    <div className={styles.container}>
+    <div className={`${styles.container} ${localStyles.container}`}>
       {/* LEFT: optional back + title + subtitle + optional extra */}
       <div className={styles.toolbarLeft}>
         {onBack && (
@@ -45,7 +45,7 @@ const ObservabilityActionBar = ({
         )}
         <Icon name="filterCenterFocus" size={18} />
         <span className={localStyles.title}>{title}</span>
-        <span className={localStyles.subtitle}>{subtitle}</span>
+        <span className={localStyles.subtitle} title={subtitle}>{subtitle}</span>
         {children}
       </div>
 
@@ -90,7 +90,7 @@ const ObservabilityActionBar = ({
           </Button>
         )}
 
-        <Button
+        <Button aria-label="Refresh"
           shape="chip"
           variant="outlined"
           color="default"

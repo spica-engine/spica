@@ -1,4 +1,4 @@
-import {Icon} from "oziko-ui-kit";
+import {Icon} from "@spica/ui-kit";
 import styles from "../Navigation.module.scss";
 import configStyles from "./Config.module.scss";
 import React from "react";
@@ -30,11 +30,9 @@ const ConfigNavigation = () => {
           className={`${configStyles.configItem}${isDataStrategyActive ? ` ${configStyles.configItemActive}` : ""}`}
           onClick={() => navigate("/config/data-strategy")}
         >
-          <Icon
-            name="bucket"
-            size="sm"
-            style={{flexShrink: 0, opacity: isDataStrategyActive ? 1 : 0.6} as React.CSSProperties}
-          />
+          <span style={{display: "inline-flex", flexShrink: 0, opacity: isDataStrategyActive ? 1 : 0.6}}>
+            <Icon name="bucket" size="sm" />
+          </span>
           <span className={configStyles.configItemTitle}>Data Strategy</span>
         </div>
 
@@ -44,11 +42,9 @@ const ConfigNavigation = () => {
             className={`${configStyles.configItem}${activeModule === item.module ? ` ${configStyles.configItemActive}` : ""}`}
             onClick={() => navigate(`/config/${item.module}`)}
           >
-            <Icon
-              name="cog"
-              size="sm"
-              style={{flexShrink: 0, opacity: activeModule === item.module ? 1 : 0.6} as React.CSSProperties}
-            />
+            <span style={{display: "inline-flex", flexShrink: 0, opacity: activeModule === item.module ? 1 : 0.6}}>
+              <Icon name="cog" size="sm" />
+            </span>
             <span className={configStyles.configItemTitle}>{item.label}</span>
           </div>
         ))}

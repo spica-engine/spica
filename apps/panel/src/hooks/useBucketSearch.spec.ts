@@ -29,3 +29,11 @@ describe("buildBucketQuery", () => {
     expect(buildBucketQuery("a", [], "mongodb").filter).toBeUndefined();
   });
 });
+
+describe("buildBucketQuery with Unicode text", () => {
+  it("should build a pattern that matches the Turkish dotted capital I", () => {
+    const filter = buildBucketQuery("istanbul", ["title"], "mongodb").filter as any;
+    const pattern = filter.$or[0].title.$regex;
+    expect(new RegExp(pattern, "i").test("İstanbul")).toBe(true);
+  });
+});

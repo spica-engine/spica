@@ -31,8 +31,7 @@
     font-size: 11px;
     font-weight: var(--font-weight-semibold);
     color: var(--color-text-muted);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    letter-spacing: 0.02em;
     cursor: pointer;
     user-select: none;
     transition: background var(--transition-fast);
@@ -93,8 +92,7 @@
   .uncategorizedLabel {
     font-size: 9.5px;
     font-weight: var(--font-weight-semibold);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    letter-spacing: 0.02em;
     color: var(--color-text-faint);
     padding: var(--spacing-7) var(--spacing-5) var(--spacing-2);
   }

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { CellRendererProps } from "../types";
 import { useCellState } from "../useCellSelection";
+import { formatNumber, parseNumberInput } from "../../../../utils/numberInput";
 import styles from "./Cells.module.scss";
 
 const cx = (...classes: (string | false | undefined)[]) => classes.filter(Boolean).join(" ");
@@ -8,11 +9,13 @@ const cx = (...classes: (string | false | undefined)[]) => classes.filter(Boolea
 const toBuffer = (value: any) => (value != null ? String(value) : "");
 
 export const NumberCell: React.FC<CellRendererProps> = React.memo(
-  ({ value, onChange, propertyKey, rowId }) => {
+  ({ value, onChange, property, propertyKey, rowId }) => {
     const { isSelected, isEditing, editSeed, select, requestEdit, exitEdit, moveSelection } =
       useCellState(rowId, propertyKey);
 
+    const integer = property?.type === "integer";
     const [editValue, setEditValue] = useState<string>(toBuffer(value));
+    const [error, setError] = useState<string | null>(null);
     const cancelledRef = useRef(false);
     const prevEditingRef = useRef(isEditing);
 
@@ -21,7 +24,10 @@ export const NumberCell: React.FC<CellRendererProps> = React.memo(
     }, [value, isEditing]);
 
     useEffect(() => {
-      if (isEditing) setEditValue(editSeed != null ? editSeed : toBuffer(value));
+      if (isEditing) {
+        setEditValue(editSeed != null ? editSeed : toBuffer(value));
+        setError(null);
+      }
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isEditing]);
 
@@ -30,17 +36,31 @@ export const NumberCell: React.FC<CellRendererProps> = React.memo(
       prevEditingRef.current = isEditing;
       if (was && !isEditing) {
         if (!cancelledRef.current) {
-          const num = editValue === "" ? null : Number(editValue);
-          if (num !== value) onChange(num);
+          const parsed = parseNumberInput(editValue, { integer });
+          if (parsed.ok && parsed.value !== (value ?? null)) onChange(parsed.value);
         }
         cancelledRef.current = false;
+        setError(null);
       }
-    }, [isEditing, editValue, value, onChange]);
+    }, [isEditing, editValue, value, onChange, integer]);
+
+    const tryCommit = (): boolean => {
+      const parsed = parseNumberInput(editValue, { integer });
+      if (!parsed.ok) {
+        setError(parsed.error);
+        return false;
+      }
+      exitEdit();
+      return true;
+    };
 
     if (!isEditing) {
+      const hasValue = typeof value === "number" || (typeof value === "string" && value !== "");
+      const display = typeof value === "number" ? formatNumber(value) : hasValue ? String(value) : "";
       return (
         <span
-          className={cx(styles.readDisplay, isSelected && styles.cellSelected)}
+          className={cx(styles.readDisplay, styles.numberDisplay, isSelected && styles.cellSelected)}
+          title={hasValue ? String(value) : undefined}
           onClick={(e) => {
             e.stopPropagation();
             isSelected ? requestEdit() : select();
@@ -50,7 +70,7 @@ export const NumberCell: React.FC<CellRendererProps> = React.memo(
             requestEdit();
           }}
         >
-          {value != null ? String(value) : ""}
+          <span className={styles.cellText}>{display}</span>
         </span>
       );
     }
@@ -59,8 +79,10 @@ export const NumberCell: React.FC<CellRendererProps> = React.memo(
       <input
         type="text"
         inputMode="decimal"
-        className={styles.editInput}
+        className={cx(styles.editInput, !!error && styles.editInputInvalid)}
         value={editValue}
+        title={error ?? "Enter to save · Esc to cancel"}
+        aria-invalid={!!error}
         autoFocus
         onFocus={(e) => {
           const input = e.currentTarget;
@@ -71,14 +93,20 @@ export const NumberCell: React.FC<CellRendererProps> = React.memo(
             input.select();
           }
         }}
-        onChange={(e) => setEditValue(e.target.value)}
-        onBlur={() => exitEdit()}
+        onChange={(e) => {
+          setEditValue(e.target.value);
+          if (error) setError(null);
+        }}
+        onBlur={() => {
+          if (!parseNumberInput(editValue, { integer }).ok) cancelledRef.current = true;
+          exitEdit();
+        }}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             e.preventDefault();
             e.stopPropagation();
-            exitEdit();
+            tryCommit();
           } else if (e.key === "Escape") {
             e.preventDefault();
             e.stopPropagation();
@@ -88,8 +116,7 @@ export const NumberCell: React.FC<CellRendererProps> = React.memo(
           } else if (e.key === "Tab") {
             e.preventDefault();
             e.stopPropagation();
-            exitEdit();
-            moveSelection(e.shiftKey ? "left" : "right");
+            if (tryCommit()) moveSelection(e.shiftKey ? "left" : "right");
           }
         }}
       />

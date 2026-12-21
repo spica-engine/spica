@@ -1,7 +1,7 @@
 import React, {memo, type FC} from "react";
 import logo from "../../../assets/images/logo.svg";
 import styles from "./Logo.module.scss";
-import {FlexElement, type TypeFlexElement} from "oziko-ui-kit";
+import {FlexElement, type TypeFlexElement} from "@spica/ui-kit";
 import logoSmall from "../../../assets/images/logo_small.svg";
 
 type TypeLogo = {
@@ -12,11 +12,11 @@ type TypeLogo = {
 
 const Logo: FC<TypeLogo> = ({size = "md", type = "withText", imageClassName, ...props}) => {
   return (
-    <FlexElement {...props} className={`${props.className} ${styles.logo}`}>
+    <FlexElement {...props} className={[props.className, styles.logo].filter(Boolean).join(" ")}>
       <img
         src={type == "withText" ? logo : logoSmall}
         alt="logo"
-        className={`${styles[size]} ${imageClassName}`}
+        className={[styles[size], imageClassName].filter(Boolean).join(" ")}
       ></img>
     </FlexElement>
   );

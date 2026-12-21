@@ -7,8 +7,12 @@ export function addInnerField(
   initialValues?: FieldFormState
 ): FieldFormState {
   const child = initForm(kind, initialValues);
-  const id = crypto.randomUUID(); // crypto is fine for now, but not supported in some older browsers
-  const nextChild = {...child, id};
+  const nextChild = {
+    ...child,
+    ...(initialValues?.innerFields ? {innerFields: initialValues.innerFields} : {}),
+    ...(initialValues?.securityValues ? {securityValues: initialValues.securityValues} : {}),
+    id: crypto.randomUUID()
+  };
   return {
     ...parent,
     innerFields: [...(parent.innerFields || []), nextChild]

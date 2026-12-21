@@ -2,8 +2,8 @@ import {useState, useCallback, useEffect, useMemo} from "react";
 import {isFieldPath} from "../components/prefabs/filter-panel/filterPanelUtils";
 import type {BucketDataQueryType} from "../store/api/bucketApi";
 import type {DataEngine} from "../store/api/statusApi";
+import {caseInsensitivePattern} from "../utils/searchPattern";
 
-const escapeForRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export const buildBucketQuery = (
   searchText: string,
@@ -23,7 +23,7 @@ export const buildBucketQuery = (
   if (engine === "postgresql") {
     const columns = searchableColumns.filter(isFieldPath);
     if (!columns.length) return base;
-    const pattern = JSON.stringify(escapeForRegex(searchText));
+    const pattern = JSON.stringify(caseInsensitivePattern(searchText));
     return {
       ...base,
       filter: columns.map(col => `regex(document.${col}, ${pattern}, "i")`).join(" || ")
@@ -34,13 +34,14 @@ export const buildBucketQuery = (
     ...base,
     filter: {
       $or: searchableColumns.map(col => ({
-        [col]: {$regex: escapeForRegex(searchText), $options: "i"}
+        [col]: {$regex: caseInsensitivePattern(searchText), $options: "i"}
       }))
     }
   };
 };
 
 interface UseBucketSearchResult {
+  searchText: string;
   searchQuery: BucketDataQueryType | undefined;
   handleSearch: (search: string) => Promise<void>;
 }
@@ -67,6 +68,7 @@ export function useBucketSearch(
   );
 
   return {
+    searchText,
     searchQuery,
     handleSearch
   };

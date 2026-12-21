@@ -2,6 +2,7 @@ import type {Properties} from "src/store/api/bucketApi";
 import type {FieldRegistry} from "src/domain/fields/types";
 import {BucketEntryValidator, type ValidationResult} from "./BucketEntryValidator";
 import {BucketEntryTransformer} from "./BucketEntryTransformer";
+import {describeApiError} from "./apiErrors";
 
 export interface IBucketApiClient {
   createEntry(bucketId: string, data: Record<string, any>): Promise<any>;
@@ -54,11 +55,7 @@ export class BucketEntryService {
     requiredFields: string[]
   ): Promise<SubmitResult> {
     try {
-
-      const normalized = this.transformer.normalizeForSave(value, properties);
-
-      const cleaned = this.transformer.cleanAllValues(normalized, properties, requiredFields);
-
+      const cleaned = this.prepareData(value, properties, requiredFields);
       const result = await this.apiClient.createEntry(bucketId, cleaned);
 
       return {
@@ -68,7 +65,7 @@ export class BucketEntryService {
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : "Failed to create entry"
+        error: describeApiError(error, "Failed to create entry")
       };
     }
   }
@@ -76,10 +73,19 @@ export class BucketEntryService {
   prepareData(
     value: Record<string, any>,
     properties: Properties,
-    requiredFields: string[]
+    requiredFields: string[],
+    original?: Record<string, any> | null
   ): Record<string, any> {
     const normalized = this.transformer.normalizeForSave(value, properties);
-    return this.transformer.cleanAllValues(normalized, properties, requiredFields);
+    return this.transformer.cleanAllValues(normalized, properties, requiredFields, original);
+  }
+
+  toMergePatch(
+    prepared: Record<string, any>,
+    original: Record<string, any> | null | undefined,
+    properties: Properties
+  ): Record<string, any> {
+    return this.transformer.toMergePatch(prepared, original, properties);
   }
 }
 

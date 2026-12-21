@@ -1,4 +1,4 @@
-import {Select, StringInput} from "oziko-ui-kit";
+import {Select, StringInput} from "@spica/ui-kit";
 import type {ConfigSchemaProperty} from "../../../store/api/configApi";
 import {getNestedValue, humanize} from "../../../pages/config/configHelpers";
 import styles from "../schema-field-shared.module.scss";

@@ -3,7 +3,7 @@ import GridLayout, {type Layout} from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
 import styles from "./DashboardLayout.module.scss";
-import {Icon, Text, FlexElement} from "oziko-ui-kit";
+import {Icon, Text, FlexElement} from "@spica/ui-kit";
 import type {Dashboard, DashboardComponent} from "../../../../store/api/dashboardApi";
 import DashboardComponentRenderer from "../component-renderer/DashboardComponentRenderer";
 

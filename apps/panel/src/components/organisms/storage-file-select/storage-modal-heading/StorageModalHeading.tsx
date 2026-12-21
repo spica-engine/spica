@@ -7,7 +7,7 @@ import {
   Button,
   Text,
   Directory
-} from "oziko-ui-kit";
+} from "@spica/ui-kit";
 import {type FC, memo} from "react";
 import styles from "./StorageModalHeading.module.scss";
 import StorageFilter from "../../../molecules/storage-filter/StorageFilter";
@@ -43,7 +43,14 @@ type TypeStorageModalHeading = {
   onCancelFilter?: () => void;
   onClearFilter?: () => void;
   hasActiveFilter?: boolean;
+  title?: string;
+  loadedLength?: number;
+  totalLength?: number;
+  onUpload?: () => void;
+  isUploading?: boolean;
 };
+
+const plural = (count: number, singular: string) => `${count} ${singular}${count === 1 ? "" : "s"}`;
 
 const StorageModalHeading: FC<TypeStorageModalHeading> = ({
   directory,
@@ -55,7 +62,12 @@ const StorageModalHeading: FC<TypeStorageModalHeading> = ({
   onApplyFilter,
   onCancelFilter,
   onClearFilter,
-  hasActiveFilter = false
+  hasActiveFilter = false,
+  title,
+  loadedLength,
+  totalLength,
+  onUpload,
+  isUploading = false
 }) => {
   const handleClickSortProp = (prop: TypeSortProp) => {
     onClickSort?.(prop);
@@ -63,6 +75,7 @@ const StorageModalHeading: FC<TypeStorageModalHeading> = ({
 
   return (
     <FlexElement dimensionX="fill" direction="vertical" gap={20} className={styles.container}>
+      {title && <h2 className={styles.title}>{title}</h2>}
       <FluidContainer
         dimensionX="fill"
         prefix={{
@@ -73,8 +86,13 @@ const StorageModalHeading: FC<TypeStorageModalHeading> = ({
           alignment: "rightCenter",
           children: (
             <FlexElement gap={10}>
-              {!!folderLength && <Text>{folderLength} Folder</Text>}
-              {!!fileLength && <Text>{fileLength} File</Text>}
+              {!!folderLength && <Text>{plural(folderLength, "folder")}</Text>}
+              <Text>{plural(fileLength, "file")}</Text>
+              {totalLength !== undefined && loadedLength !== undefined && loadedLength < totalLength && (
+                <Text className={styles.muted}>
+                  Showing {loadedLength} of {totalLength}
+                </Text>
+              )}
             </FlexElement>
           )
         }}
@@ -91,6 +109,7 @@ const StorageModalHeading: FC<TypeStorageModalHeading> = ({
               }}
               inputProps={{
                 placeholder: "Search",
+                "aria-label": "Search files",
                 className: `${styles.input}`,
                 onChange: e => onChangeSearch?.(e.target.value)
               }}
@@ -102,6 +121,12 @@ const StorageModalHeading: FC<TypeStorageModalHeading> = ({
           alignment: "rightCenter",
           children: (
             <FlexElement gap={10}>
+              {onUpload && (
+                <Button variant="text" onClick={onUpload} disabled={isUploading}>
+                  <Icon name="plus" size="sm" />
+                  {isUploading ? "Uploading..." : "Upload"}
+                </Button>
+              )}
               {hasActiveFilter && (
                 <Button variant="text" onClick={onClearFilter}>
                   <Icon name="close" />

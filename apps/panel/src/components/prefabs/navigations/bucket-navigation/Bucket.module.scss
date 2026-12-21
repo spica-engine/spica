@@ -43,9 +43,11 @@
   }
 
   .bucketTitle {
-    overflow-wrap: anywhere;
     flex: 1;
     min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .actionButtons {
@@ -59,7 +61,7 @@
 
 .bucketItemActive {
   background: var(--color-accent-subtle);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-weight: var(--font-weight-medium);
 
   .actionButtons {
@@ -112,6 +114,9 @@
 .catGroupLabel {
   flex: 1;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .catGroupDrag {
@@ -150,4 +155,11 @@
   text-transform: uppercase;
   color: var(--color-text-faint);
   padding: var(--spacing-7) var(--spacing-5) var(--spacing-2);
+}
+
+.emptyState {
+  padding: var(--spacing-5);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
 }

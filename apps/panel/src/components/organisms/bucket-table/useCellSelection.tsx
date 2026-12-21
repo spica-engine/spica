@@ -11,7 +11,7 @@ import React, {
 /*
  * Selection + edit model for the bucket-table primitive cells.
  *
- * The oziko `Table` no longer forwards cell focus or cell keyboard events, so
+ * The ui-kit `Table` no longer forwards cell focus or cell keyboard events, so
  * "which cell is selected / editing" is owned here instead of by the grid. The
  * state lives in a plain ref (an external store) and cells subscribe by their
  * own (rowId, columnKey) via `useSyncExternalStore`, reading a primitive
@@ -50,7 +50,8 @@ export interface CellSelectionProviderProps {
   /** Row ids in display order (data.map(r => r._id)). Drives up/down order. */
   orderedRowIds: string[];
   /** The scrollable table container; provider attaches its keydown listener here (falls back to document). */
-  containerRef: React.RefObject<HTMLElement>;
+  containerRef: React.RefObject<HTMLElement | null>;
+  revealRow?: (rowId: string) => void;
   children: React.ReactNode;
 }
 
@@ -89,7 +90,7 @@ const REVEAL_GUTTER = 8;
 
 /**
  * Bring the freshly-selected cell fully into view. Native `scrollIntoView` with
- * `nearest` follows right/down, but the oziko Table's sticky-left frozen columns
+ * `nearest` follows right/down, but the ui-kit Table's sticky-left frozen columns
  * (checkbox, expand, _id) and its sticky `<thead>` overlap the scroll box's
  * top-left corner: a cell tucked UNDER them still counts as "visible", so moving
  * left/up never scrolled it clear. After the native call we detect that overlap
@@ -185,6 +186,7 @@ export const CellSelectionProvider: React.FC<CellSelectionProviderProps> = ({
   orderedColumnKeys,
   orderedRowIds,
   containerRef,
+  revealRow,
   children
 }) => {
   const stateRef = useRef<InternalState>({selected: null, editing: false, editSeed: null});
@@ -194,6 +196,8 @@ export const CellSelectionProvider: React.FC<CellSelectionProviderProps> = ({
   const editableRef = useRef(editable);
   const columnsRef = useRef(orderedColumnKeys);
   const rowsRef = useRef(orderedRowIds);
+  const revealRowRef = useRef(revealRow);
+  revealRowRef.current = revealRow;
   editableRef.current = editable;
   columnsRef.current = orderedColumnKeys;
   rowsRef.current = orderedRowIds;
@@ -292,10 +296,13 @@ export const CellSelectionProvider: React.FC<CellSelectionProviderProps> = ({
 
       // Keep the newly-selected cell in view on both axes as it moves; wait one
       // frame so the cell has re-rendered with its `cellSelected` class.
-      requestAnimationFrame(() => {
-        const container = containerRef.current;
-        if (container) revealSelectedCell(container);
-      });
+      revealRowRef.current?.(rowId);
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const container = containerRef.current;
+          if (container) revealSelectedCell(container);
+        })
+      );
     },
     [emit, containerRef]
   );

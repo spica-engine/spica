@@ -4,6 +4,7 @@ import { serializeFilter, type FilterInput } from '../../utils/serializeFilter';
 
 export interface Secret extends SystemRecord {
   key: string;
+  updated_at?: string;
 }
 
 export interface SecretInput {

@@ -1,5 +1,5 @@
-import {memo, useCallback, useEffect, useMemo, useState} from "react";
-import {Button, Checkbox, Drawer, Icon, NumberInput, StringInput} from "oziko-ui-kit";
+import {memo, useCallback, useEffect, useId, useMemo, useState} from "react";
+import {Button, Checkbox, Drawer, Icon} from "@spica/ui-kit";
 import styles from "./BucketIndexManager.module.scss";
 import {
   useUpdateBucketMutation,
@@ -9,7 +9,7 @@ import {
 import { idOf, DEFAULT_KEY_FIELD } from "../../../utils/recordKey";
 import { useKeyField } from "../../../hooks/useKeyField";
 
-// oziko <Drawer size> is a raw px number with no design token; mirrors BucketEntryDrawer's width.
+// ui-kit <Drawer size> is a raw px number with no design token; mirrors BucketEntryDrawer's width.
 const DRAWER_WIDTH_PX = 475;
 
 // Depth guard so a self-referential/object-heavy schema can't produce an unbounded suggestion list.
@@ -106,6 +106,12 @@ const buildBadges = (entry: IndexEntry): string[] => {
   return badges;
 };
 
+const parseOptionalNumber = (raw: string): number | null => {
+  if (raw.trim() === "") return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+};
+
 const isPlainObject = (value: unknown): value is Record<string, any> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -173,6 +179,7 @@ const BucketIndexManager = ({bucket, isOpen, onClose}: BucketIndexManagerProps) 
   }, [isOpen, bucket.indexes, resetForm, reset]);
 
   const keyField = useKeyField(idOf(bucket)) ?? DEFAULT_KEY_FIELD;
+  const suggestionListId = useId();
 
   const suggestions = useMemo(
     () => [keyField, WILDCARD_TOKEN, ...collectSuggestions(bucket.properties)],
@@ -320,18 +327,32 @@ const BucketIndexManager = ({bucket, isOpen, onClose}: BucketIndexManagerProps) 
     setFormError(null);
   }, [mode, buildRawEntry, buildFormEntry]);
 
+  const hasPendingForm = useMemo(
+    () => (mode === "raw" ? rawText.trim() !== "" : rows.some(row => row.path.trim() !== "")),
+    [mode, rawText, rows]
+  );
+
   const handleSave = useCallback(async () => {
     const {section, index, ...rest} = bucket as Record<string, any>;
+    let indexes = workingIndexes;
+    if (hasPendingForm) {
+      const {entry, error: buildError} = mode === "raw" ? buildRawEntry() : buildFormEntry();
+      if (buildError || !entry) {
+        setFormError(buildError ?? "Unable to build index.");
+        return;
+      }
+      indexes = [...workingIndexes, entry];
+    }
     try {
       await updateBucket({
         id: idOf(bucket)!,
-        body: {...rest, indexes: workingIndexes}
+        body: {...rest, indexes}
       }).unwrap();
       onClose();
     } catch {
       // Error surfaced through the RTK Query `error` state below.
     }
-  }, [bucket, workingIndexes, updateBucket, onClose]);
+  }, [bucket, workingIndexes, hasPendingForm, mode, buildRawEntry, buildFormEntry, updateBucket, onClose]);
 
   const errorMessage = useMemo(() => resolveErrorMessage(error), [error]);
 
@@ -411,15 +432,21 @@ const BucketIndexManager = ({bucket, isOpen, onClose}: BucketIndexManagerProps) 
 
             {mode === "form" ? (
               <>
+                <datalist id={suggestionListId}>
+                  {suggestions.map(suggestion => (
+                    <option key={suggestion} value={suggestion} />
+                  ))}
+                </datalist>
                 <div className={styles.fieldRows}>
                   {rows.map(row => (
                     <div key={row.id} className={styles.fieldRow}>
-                      <StringInput
-                        className={styles.pathInput}
-                        options={suggestions}
+                      <input
+                        className={styles.nativeInput}
+                        list={suggestionListId}
                         value={row.path}
-                        onChange={value => handlePathChange(row.id, value)}
-                        inputProps={{placeholder: "field, nested.path, or $**"}}
+                        onChange={e => handlePathChange(row.id, e.target.value)}
+                        placeholder="Choose a field or type nested.path"
+                        aria-label="Index field"
                       />
                       <select
                         className={styles.kindSelect}
@@ -468,26 +495,28 @@ const BucketIndexManager = ({bucket, isOpen, onClose}: BucketIndexManagerProps) 
                     />
                   </div>
 
-                  <div className={styles.inlineField}>
-                    <span className={styles.fieldLabel}>TTL (seconds)</span>
-                    <NumberInput
-                      className={styles.numberInput}
-                      value={ttl ?? undefined}
-                      onChange={value =>
-                        setTtl(value == null || Number.isNaN(value) ? null : value)
-                      }
-                      inputProps={{placeholder: "off"}}
-                    />
-                  </div>
+                  <div className={styles.twoColumns}>
+                    <label className={styles.stackedField}>
+                      <span className={styles.fieldLabel}>TTL (seconds)</span>
+                      <input
+                        className={styles.nativeInput}
+                        type="number"
+                        min={0}
+                        value={ttl ?? ""}
+                        onChange={e => setTtl(parseOptionalNumber(e.target.value))}
+                        placeholder="Off"
+                      />
+                    </label>
 
-                  <div className={styles.inlineField}>
-                    <span className={styles.fieldLabel}>Custom name</span>
-                    <StringInput
-                      className={styles.textInput}
-                      value={customName}
-                      onChange={setCustomName}
-                      inputProps={{placeholder: "auto"}}
-                    />
+                    <label className={styles.stackedField}>
+                      <span className={styles.fieldLabel}>Custom name</span>
+                      <input
+                        className={styles.nativeInput}
+                        value={customName}
+                        onChange={e => setCustomName(e.target.value)}
+                        placeholder="Generated automatically"
+                      />
+                    </label>
                   </div>
 
                   <div className={styles.stackedField}>
@@ -510,11 +539,11 @@ const BucketIndexManager = ({bucket, isOpen, onClose}: BucketIndexManagerProps) 
                     />
                     {collationEnabled && (
                       <div className={styles.collationInputs}>
-                        <StringInput
-                          className={styles.textInput}
+                        <input
+                          className={styles.nativeInput}
                           value={collationLocale}
-                          onChange={setCollationLocale}
-                          inputProps={{placeholder: "locale, e.g. en"}}
+                          onChange={e => setCollationLocale(e.target.value)}
+                          placeholder="Locale, e.g. en"
                         />
                         <select
                           className={styles.kindSelect}
@@ -534,25 +563,22 @@ const BucketIndexManager = ({bucket, isOpen, onClose}: BucketIndexManagerProps) 
                   {textRows.length > 0 && (
                     <div className={styles.textBlock}>
                       <span className={styles.fieldLabel}>Text options</span>
-                      <StringInput
-                        className={styles.textInput}
+                      <input
+                        className={styles.nativeInput}
                         value={defaultLanguage}
-                        onChange={setDefaultLanguage}
-                        inputProps={{placeholder: "default_language, e.g. english"}}
+                        onChange={e => setDefaultLanguage(e.target.value)}
+                        placeholder="default_language, e.g. english"
                       />
                       {textRows.map(row => (
                         <div key={row.id} className={styles.weightRow}>
                           <span className={styles.weightLabel}>{row.path.trim()}</span>
-                          <NumberInput
-                            className={styles.numberInput}
-                            value={weightByRow[row.id] ?? undefined}
-                            onChange={value =>
-                              handleWeightChange(
-                                row.id,
-                                value == null || Number.isNaN(value) ? null : value
-                              )
-                            }
-                            inputProps={{placeholder: "weight"}}
+                          <input
+                            className={`${styles.nativeInput} ${styles.weightInput}`}
+                            type="number"
+                            min={1}
+                            value={weightByRow[row.id] ?? ""}
+                            onChange={e => handleWeightChange(row.id, parseOptionalNumber(e.target.value))}
+                            placeholder="Weight"
                           />
                         </div>
                       ))}
@@ -578,22 +604,30 @@ const BucketIndexManager = ({bucket, isOpen, onClose}: BucketIndexManagerProps) 
 
             {formError && <div className={styles.formError}>{formError}</div>}
 
-            <Button className={styles.addIndexButton} onClick={handleAddIndex}>
+            <Button
+              className={styles.addIndexButton}
+              variant="outlined"
+              color="default"
+              onClick={handleAddIndex}
+            >
               <Icon name="plus" />
-              Add index
+              Add to list
             </Button>
           </section>
         </div>
 
         <div className={styles.footer}>
           {errorMessage && <div className={styles.error}>{errorMessage}</div>}
+          <div className={styles.hint}>
+            Indexes are created or dropped only when you press Save. A filled-in form is included automatically.
+          </div>
           <div className={styles.footerActions}>
             <Button variant="outlined" color="default" onClick={onClose}>
               Cancel
             </Button>
             <Button onClick={handleSave} loading={isLoading}>
               <Icon name="check" />
-              Save
+              Save indexes
             </Button>
           </div>
         </div>

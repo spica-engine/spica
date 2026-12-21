@@ -3,7 +3,7 @@ export const BaseFields = {
   title: {type: "string", title: "Name", required: true},
   description: {
     type: "textarea",
-    title: "Textarea title",
+    title: "Description",
     icon: "sort",
     placeholder: "Description of the input"
   }
@@ -40,33 +40,39 @@ export const SpecializedInputs = {
     enum: ["Countries", "Days", "Email", "Phone Number"] as string[]
   },
   makeEnumerated: {type: "boolean", title: "Make field enumerated", size: "extra-small"},
-  enumeratedValues: {type: "chip", title: "EnumeratedValues"},
+  enumeratedValues: {type: "chip", title: "Values"},
+  multipleSelection: {
+    type: "boolean",
+    title: "Allow multiple selections",
+    description: "When off, the field stores a single value chosen from the options.",
+    size: "extra-small"
+  },
   multipleSelectionType: {
     type: "select",
-    title: "Type",
+    title: "Value type",
     enum: ["string", "number"] as string[]
   },
   arrayType: {
     type: "string",
     title: "Array Type",
     enum: [
-      "string",
-      "date",
-      "number",
-      "textarea",
-      "boolean",
-      "color",
-      "storage",
-      "multiselect",
-      "location",
-      "richtext",
-      "object"
-    ] as string[],
+      {label: "String", value: "string"},
+      {label: "Date", value: "date"},
+      {label: "Number", value: "number"},
+      {label: "Textarea", value: "textarea"},
+      {label: "Boolean", value: "boolean"},
+      {label: "Color", value: "color"},
+      {label: "File", value: "storage"},
+      {label: "Select", value: "multiselect"},
+      {label: "Location", value: "location"},
+      {label: "Richtext", value: "richtext"},
+      {label: "Object", value: "object"}
+    ] as unknown as string[],
     required: true
   },
-  arrayItemTitle: {type: "string", title: "Title"},
-  arrayItemDescription: {type: "string", title: "Description"},
-  chip: {type: "chip", title: ""},
+  arrayItemTitle: {type: "string", title: "Item title"},
+  arrayItemDescription: {type: "string", title: "Item description"},
+  chip: {type: "chip", title: "Options"},
   bucket: {title: "Buckets", type: "select", enum: []},
   relationType: {
     title: "Relation Type",
@@ -91,6 +97,11 @@ export const PresetPanel = {
     ...ValidationInputs.regularExpression,
     renderCondition: {field: "definePattern", equals: true}
   }
+} as const;
+
+export const SelectPresetPanel = {
+  preset: {...SpecializedInputs.preset, enum: ["Countries", "Days"] as string[]},
+  enumeratedValues: {...SpecializedInputs.enumeratedValues, title: "Options"}
 } as const;
 
 export const ConfigDefs = {

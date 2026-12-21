@@ -22,7 +22,7 @@
       padding: var(--padding-xs) var(--padding-md);
       font-size: var(--font-size-sm);
       font-weight: 600;
-      color: var(--color-font-secondary);
+      color: var(--color-text-secondary);
       background-color: var(--color-soft-light);
       border-bottom: var(--border-default);
     }
@@ -46,8 +46,20 @@
 }
 
 .name {
-  color: var(--color-font-primary);
-  text-transform: capitalize;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.tableScroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.headerHint {
+  display: block;
+  font-weight: 400;
+  font-size: var(--font-size-xs);
+  color: var(--color-input-placeholder);
 }
 
 .strategy {
@@ -72,8 +84,7 @@
   gap: var(--padding-md);
 
   .fieldName {
-    color: var(--color-font-secondary);
-    text-transform: capitalize;
+    color: var(--color-text-secondary);
   }
 }
 
@@ -88,7 +99,7 @@
     font-size: var(--font-size-sm);
     border: none;
     background-color: transparent;
-    color: var(--color-font-secondary);
+    color: var(--color-text-secondary);
     cursor: pointer;
   }
 

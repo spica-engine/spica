@@ -7,7 +7,7 @@
  */
 
 import React, { useState } from "react";
-import { Accordion, Button, FlexElement, Icon, Select } from "oziko-ui-kit";
+import { Accordion, Button, FlexElement, Icon, Select } from "@spica/ui-kit";
 import type { ModuleRenderer, BaseModuleContext } from "../../moduleRenderers";
 import styles from "../../Policy.module.scss";
 import type { OnResourceChange, OnResourceBatchChange } from "../../moduleRendererHelpers";
@@ -66,7 +66,7 @@ export class EntityPairModuleRenderer<TLeft, TRight> implements ModuleRenderer<E
       return {
         title: (
           <div className={styles.moduleTitleContainer}>
-            <span>{formatActionName(action.action, moduleStatement.module)}</span>
+            <span className={styles.checkboxRowLabel}>{formatActionName(action.action, moduleStatement.module)}</span>
           </div>
         ),
         content: (
@@ -126,15 +126,21 @@ const EntityPairActionContent = <TLeft, TRight>({
     return [{ id: 'row-0', leftId: '', rightId: '' }];
   });
 
-  const leftOptions = config.leftEntities.map(entity => ({
-    label: config.getLeftLabel(entity),
-    value: config.getLeftId(entity)
-  }));
+  const leftOptions = [
+    { label: "All", value: "*" },
+    ...config.leftEntities.map(entity => ({
+      label: config.getLeftLabel(entity),
+      value: config.getLeftId(entity)
+    }))
+  ];
 
-  const rightOptions = config.rightEntities.map(entity => ({
-    label: config.getRightLabel(entity),
-    value: config.getRightId(entity)
-  }));
+  const rightOptions = [
+    { label: "All", value: "*" },
+    ...config.rightEntities.map(entity => ({
+      label: config.getRightLabel(entity),
+      value: config.getRightId(entity)
+    }))
+  ];
 
   const handleAdd = () => {
     const newRow = {
@@ -195,7 +201,7 @@ const EntityPairActionContent = <TLeft, TRight>({
             className={styles.selectInput}
           />
           {rows.length > 1 && (
-            <Button
+            <Button aria-label="Remove"
               variant="icon"
               color="danger"
               onClick={() => handleRemove(row.id)}

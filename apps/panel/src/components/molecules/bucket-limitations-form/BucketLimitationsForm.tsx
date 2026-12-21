@@ -1,4 +1,4 @@
-import {StringInput, NumberInput, type TypeFluidContainer, FlexElement} from "oziko-ui-kit";
+import {StringInput, NumberInput, type TypeFluidContainer, FlexElement} from "@spica/ui-kit";
 import styles from "./BucketLimitiationsForm.module.scss";
 import {memo, useState} from "react";
 
@@ -8,17 +8,14 @@ export const LIMIT_EXCEED_BEHAVIOUR_OPTIONS = [
   {label: "Insert but delete the oldest", value: "remove"}
 ] as {label: string; value: TypeLimitExceedBehaviour}[];
 
+export type BucketLimitationValues = {
+  countLimit?: number;
+  limitExceedBehaviour?: string;
+};
+
 type BucketLimitationsFormProps = {
-  setValues: React.Dispatch<
-    React.SetStateAction<{
-      countLimit: number;
-      limitExceedBehaviour: TypeLimitExceedBehaviour;
-    }>
-  >;
-  values: {
-    countLimit: number;
-    limitExceedBehaviour: TypeLimitExceedBehaviour;
-  };
+  setValues: React.Dispatch<React.SetStateAction<BucketLimitationValues>>;
+  values: BucketLimitationValues;
 };
 
 const LIMIT_EXCEED_BEHAVIOUR_LABELS = LIMIT_EXCEED_BEHAVIOUR_OPTIONS.map(i => i.label);
@@ -28,13 +25,13 @@ const BucketLimitationsForm = ({setValues, values}: BucketLimitationsFormProps) 
     countLimit: false,
     limitExceedBehaviour: false
   });
-  const handleCountLimitChange = (countLimit: number) => {
+  const handleCountLimitChange = (countLimit: number | undefined) => {
     setValues(prev => ({...prev, countLimit}));
     setIsValuesChanged(prev => ({...prev, countLimit: true}));
   };
 
   const handleLimitExceedBehaviourChange = (value: string) => {
-    setValues(prev => ({...prev, limitExceedBehaviour: value as TypeLimitExceedBehaviour}));
+    setValues(prev => ({...prev, limitExceedBehaviour: value}));
     setIsValuesChanged(prev => ({...prev, limitExceedBehaviour: true}));
   };
   return (

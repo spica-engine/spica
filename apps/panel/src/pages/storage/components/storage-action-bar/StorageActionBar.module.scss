@@ -15,3 +15,21 @@
   color: var(--color-font-primary) !important;
   background-color: var(--color-soft-light) !important;
 }
+@media (max-width: 900px) {
+  .actionBar {
+    flex-wrap: wrap !important;
+    height: auto !important;
+    gap: var(--gap-md, 8px);
+  }
+
+  .actionSection {
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .actionGroup {
+    flex-wrap: wrap !important;
+    gap: var(--gap-sm, 6px) !important;
+    max-width: 100%;
+  }
+}

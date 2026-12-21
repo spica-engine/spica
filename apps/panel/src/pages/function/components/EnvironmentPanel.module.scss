@@ -32,7 +32,7 @@
 
 .tabActive {
   composes: tab;
-  color: var(--color-primary, #6366f1);
+  color: var(--color-accent-text, #6366f1);
   font-weight: 600;
   border-bottom-color: var(--color-primary, #6366f1);
 }
@@ -41,7 +41,7 @@
   font-size: 11px;
   font-weight: 700;
   background: var(--color-accent-subtle, rgba(99, 102, 241, 0.1));
-  color: var(--color-primary, #6366f1);
+  color: var(--color-accent-text, #6366f1);
   border-radius: 20px;
   padding: 1px 8px;
   line-height: 1.5;
@@ -105,7 +105,6 @@
   gap: 6px;
   padding: 8px 0 4px;
   color: var(--color-text-muted, var(--color-font-secondary));
-  opacity: 0.6;
   font-size: 12px;
   width: 100%;
 }

@@ -1,5 +1,5 @@
-import React, {useState, type FC, type ReactNode, useCallback} from "react";
-import {Button, FlexElement, FluidContainer, Icon, Input, Modal, Text} from "oziko-ui-kit";
+import React, {useState, type FC, type ReactNode, useCallback, useRef} from "react";
+import {Button, FlexElement, FluidContainer, Icon, Input, Modal, Text} from "@spica/ui-kit";
 import type {Dashboard, DashboardComponent, DashboardComponentType} from "../../../store/api/dashboardApi";
 import {
   DashboardRatio,
@@ -9,6 +9,16 @@ import {
 } from "../../../store/api/dashboardApi";
 import styles from "./EditDashboard.module.scss";
 import { idOf } from "../../../utils/recordKey";
+import {componentUrlError} from "../../organisms/dashboard/utils/transformComponentData";
+import {useDialogKeyboard} from "../../../hooks/useDialogKeyboard";
+
+function errorMessage(err: unknown): string {
+  const data = (err as {data?: {message?: unknown} | string})?.data;
+  if (typeof data === "string") return data;
+  if (typeof data?.message === "string") return data.message;
+  if (Array.isArray(data?.message)) return data.message.join(", ");
+  return err instanceof Error ? err.message : "An error occurred";
+}
 
 // ── Visual type definitions for create-mode type cards ──────────────────────
 type VisualTypeKey = "Line" | "Bar" | "Area" | "Pie" | "Stat" | "Table";
@@ -128,18 +138,19 @@ type EditDashboardProps = {
 const EditDashboard: FC<EditDashboardProps> = ({
   dashboard,
   mode = "edit",
-  initialValue = "New Dashboard",
+  initialValue,
   onCreated,
   children
 }) => {
   const [createDashboard] = useCreateDashboardMutation();
   const [updateDashboard] = useUpdateDashboardMutation();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [value, setValue] = useState(dashboard?.name || initialValue);
+  const isCreateMode = mode === "create" || !dashboard;
+  const defaultName = initialValue ?? (isCreateMode ? "" : "New Dashboard");
+  const [value, setValue] = useState(dashboard?.name || defaultName);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>("");
-
-  const isCreateMode = mode === "create" || !dashboard;
+  const [submitted, setSubmitted] = useState(false);
 
   // Components array state
   const [components, setComponents] = useState<DashboardComponent[]>(() => {
@@ -232,10 +243,16 @@ const EditDashboard: FC<EditDashboardProps> = ({
     setCollapsedCards(new Set());
   }, [dashboard, mode]);
 
+  const componentErrors = components.map(comp => ({
+    name: comp.name?.trim() ? null : "Name is required",
+    url: componentUrlError(comp.url ?? "")
+  }));
+
   const handleSave = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
+      setSubmitted(true);
 
       if (!value.trim()) {
         setError("This field cannot be left empty.");
@@ -251,6 +268,16 @@ const EditDashboard: FC<EditDashboardProps> = ({
       }
 
       if (isCreateMode) {
+        const invalidIndex = componentErrors.findIndex(e => e.name || e.url);
+        if (invalidIndex !== -1) {
+          setCollapsedCards(prev => {
+            const next = new Set(prev);
+            next.delete(invalidIndex);
+            return next;
+          });
+          setError(`Component ${invalidIndex + 1}: ${componentErrors[invalidIndex].name ?? componentErrors[invalidIndex].url}`);
+          return;
+        }
         const result = await createDashboard({
           name: value,
           icon: "dashboard",
@@ -266,28 +293,33 @@ const EditDashboard: FC<EditDashboardProps> = ({
         setIsModalOpen(false);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "An error occurred");
+      setError(errorMessage(err));
     } finally {
       setLoading(false);
     }
-  }, [value, components, isCreateMode, createDashboard, updateDashboard, dashboard, onCreated]);
+  }, [value, components, componentErrors, isCreateMode, createDashboard, updateDashboard, dashboard, onCreated]);
 
   const handleClose = useCallback(() => {
     setIsModalOpen(false);
-    setValue(dashboard?.name || initialValue);
+    setValue(dashboard?.name || defaultName);
     resetCreateState();
     setError("");
-  }, [dashboard?.name, initialValue, resetCreateState]);
+    setSubmitted(false);
+  }, [dashboard?.name, defaultName, resetCreateState]);
 
   const handleOpen = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
-      setValue(dashboard?.name || initialValue);
+      setValue(dashboard?.name || defaultName);
       resetCreateState();
+      setSubmitted(false);
       setIsModalOpen(true);
     },
-    [dashboard?.name, initialValue, resetCreateState]
+    [dashboard?.name, defaultName, resetCreateState]
   );
+
+  const createPopupRef = useRef<HTMLDivElement>(null);
+  useDialogKeyboard(createPopupRef, isModalOpen && isCreateMode, handleClose);
 
   // ── Edit mode — simple name-only modal ───────────────────────────────────
   if (!isCreateMode) {
@@ -317,6 +349,7 @@ const EditDashboard: FC<EditDashboardProps> = ({
                         className={styles.input}
                         onChange={e => setValue(e.target.value)}
                         placeholder="Name"
+                        aria-label="Dashboard name"
                         value={value}
                       />
                     </FlexElement>
@@ -369,15 +402,26 @@ const EditDashboard: FC<EditDashboardProps> = ({
       {children({isOpen: isModalOpen, onOpen: handleOpen, onClose: handleClose})}
       {isModalOpen && (
         <Modal showCloseButton={false} onClose={handleClose} className={styles.createModal} isOpen>
-          <div className={styles.createPopup}>
+          <div className={styles.createPopup} ref={createPopupRef} role="dialog" aria-modal="true" aria-label="New dashboard">
 
-            {/* Dashboard name bar */}
+            <div className={styles.createHeader}>
+              <h2 className={styles.createTitle}>New dashboard</h2>
+              <button type="button" className={styles.createClose} onClick={handleClose} aria-label="Close">
+                <Icon name="close" size="sm" />
+              </button>
+            </div>
+
             <div className={styles.nameBar}>
+              <label className={styles.nameLabel} htmlFor="new-dashboard-name">
+                Dashboard name *
+              </label>
               <input
+                id="new-dashboard-name"
                 className={styles.nameInput}
                 type="text"
-                placeholder="New Dashboard"
+                placeholder="e.g. Sales overview"
                 value={value}
+                autoFocus
                 onChange={e => setValue(e.target.value)}
               />
               {error && (
@@ -435,27 +479,40 @@ const EditDashboard: FC<EditDashboardProps> = ({
                             {/* Name + URL */}
                             <div className={styles.twoCol}>
                               <div className={styles.field}>
-                                <label className={styles.fieldLbl}>Name *</label>
+                                <label className={styles.fieldLbl} htmlFor={`component-name-${index}`}>
+                                  Name *
+                                </label>
                                 <input
+                                  id={`component-name-${index}`}
                                   className={styles.fieldInput}
                                   type="text"
                                   placeholder="Component name"
                                   value={comp.name}
+                                  aria-invalid={submitted && !!componentErrors[index]?.name}
                                   onChange={e => handleComponentChange(index, "name", e.target.value)}
                                 />
+                                {submitted && componentErrors[index]?.name && (
+                                  <span className={styles.fieldErrorText}>{componentErrors[index].name}</span>
+                                )}
                               </div>
                               <div className={styles.field}>
-                                <label className={styles.fieldLbl}>URL *</label>
+                                <label className={styles.fieldLbl} htmlFor={`component-url-${index}`}>
+                                  URL *
+                                </label>
                                 <input
+                                  id={`component-url-${index}`}
                                   className={styles.fieldInput}
                                   type="text"
                                   placeholder="https://api.example.com/data"
                                   value={comp.url}
+                                  aria-invalid={(submitted || !!comp.url) && !!componentErrors[index]?.url}
                                   onChange={e => handleComponentChange(index, "url", e.target.value)}
                                 />
-                                <span className={styles.fieldHint}>
-                                  Must return chart-compatible JSON.
-                                </span>
+                                {(submitted || comp.url?.trim()) && componentErrors[index]?.url ? (
+                                  <span className={styles.fieldErrorText}>{componentErrors[index].url}</span>
+                                ) : (
+                                  <span className={styles.fieldHint}>Must return chart-compatible JSON.</span>
+                                )}
                               </div>
                             </div>
 
@@ -468,8 +525,17 @@ const EditDashboard: FC<EditDashboardProps> = ({
                                   return (
                                     <div
                                       key={vt.key}
+                                      role="radio"
+                                      aria-checked={isSelected}
+                                      tabIndex={0}
                                       className={`${styles.typeCard} ${isSelected ? styles.typeCardSel : ""}`}
                                       onClick={() => handleTypeCardSelect(index, vt.key, vt.apiType)}
+                                      onKeyDown={e => {
+                                        if (e.key === "Enter" || e.key === " ") {
+                                          e.preventDefault();
+                                          handleTypeCardSelect(index, vt.key, vt.apiType);
+                                        }
+                                      }}
                                     >
                                       {isSelected && (
                                         <div className={styles.typeCardDot}>
@@ -539,6 +605,10 @@ const EditDashboard: FC<EditDashboardProps> = ({
 
             {/* Footer */}
             <div className={styles.createFooter}>
+              <Button variant="text" onClick={handleClose} disabled={loading}>
+                <Icon name="close" size="sm" />
+                <Text>Cancel</Text>
+              </Button>
               <Button onClick={handleSave} disabled={loading} loading={loading}>
                 <Icon name="save" size="sm" />
                 <Text className={styles.saveButtonText}>Save</Text>

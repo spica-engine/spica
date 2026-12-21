@@ -1,5 +1,5 @@
 import {useParams} from "react-router-dom";
-import {Button} from "oziko-ui-kit";
+import {Button} from "@spica/ui-kit";
 import SchemaFormRenderer from "../../components/organisms/schema-form-renderer/SchemaFormRenderer";
 import GenericKeyValueFields from "../../components/molecules/generic-key-value-fields/GenericKeyValueFields";
 import {useGetConfigQuery, useGetConfigSchemasQuery} from "../../store/api/configApi";
@@ -14,7 +14,7 @@ const ConfigModule = () => {
   const moduleSchema = module && schemas ? schemas[module] : undefined;
   const is404 = error && 'status' in error && error.status === 404;
 
-  const {options, setOptions, hasChanges, isSaving, handleUpdate, handleBatchUpdate, handleSave} = useConfigForm({
+  const {options, setOptions, hasChanges, isSaving, errors, hasErrors, saveStatus, handleUpdate, handleBatchUpdate, handleSave} = useConfigForm({
     module,
     initialOptions: configData?.options,
     moduleSchema,
@@ -57,17 +57,31 @@ const ConfigModule = () => {
             options={options}
             onBatchUpdate={handleBatchUpdate}
             onUpdate={handleUpdate}
+            errors={errors}
           />
         ) : (
           <GenericKeyValueFields options={options} setOptions={setOptions} />
         )}
 
         <div className={styles.saveRow}>
+          {hasErrors ? (
+            <span className={styles.saveStatusError} role="alert">
+              Fix the highlighted values before saving.
+            </span>
+          ) : saveStatus ? (
+            <span
+              className={saveStatus.kind === "success" ? styles.saveStatusSuccess : styles.saveStatusError}
+              role={saveStatus.kind === "success" ? "status" : "alert"}
+            >
+              {saveStatus.message}
+            </span>
+          ) : null}
           <Button
             variant="solid"
             color="primary"
             onClick={handleSave}
-            disabled={!hasChanges || isSaving}
+            loading={isSaving}
+            disabled={!hasChanges || isSaving || hasErrors}
             className={styles.saveButton}
           >
             Save changes

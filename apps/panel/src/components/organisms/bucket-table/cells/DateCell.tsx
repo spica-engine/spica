@@ -1,15 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { CellRendererProps } from "../types";
-import { DatePicker } from "oziko-ui-kit";
+import { DatePicker } from "@spica/ui-kit";
 import { useCellState } from "../useCellSelection";
 import styles from "./Cells.module.scss";
 
 const cx = (...classes: (string | false | undefined)[]) => classes.filter(Boolean).join(" ");
 
-// The oziko/antd DatePicker may hand back a formatted string, a dayjs object
-// (exposes `.toDate()`), a native Date, or an array. Normalize whatever it
-// emits to an ISO string so the commit effect fires with a real value instead
-// of silently dropping the pick.
+// The ui-kit DatePicker emits a formatted local-time string ("YYYY-MM-DD HH:mm:ss");
+// stored values may also be a Date or an array. Normalize to an ISO string so the
+// commit effect fires with a real value instead of silently dropping the pick.
 const toIso = (raw: unknown): string | null => {
   if (raw == null || raw === "") return null;
   if (Array.isArray(raw)) return toIso(raw[0]);

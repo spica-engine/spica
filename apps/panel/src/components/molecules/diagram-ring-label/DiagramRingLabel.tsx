@@ -1,5 +1,5 @@
 import {memo} from "react";
-import {Icon} from "oziko-ui-kit";
+import {Icon} from "@spica/ui-kit";
 import type {Node as RFNode, NodeProps} from "@xyflow/react";
 import styles from "./DiagramRingLabel.module.scss";
 

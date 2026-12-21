@@ -154,10 +154,16 @@
 }
 
 .addButton {
-
-  
+  // Also used on a plain <button> (dashboards), which would otherwise get the browser's grey.
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-3);
+  background: transparent;
+  cursor: pointer;
+  font-size: var(--font-size-base-plus);
   margin: var(--spacing-5) var(--spacing-7);
-    padding: var(--spacing-4) var(--spacing-5);
+  padding: var(--spacing-4) var(--spacing-5);
   border-radius: var(--radius-md);
   border: 1px dashed var(--color-border) !important;
   color: var(--color-text-muted) !important;
@@ -166,7 +172,7 @@
 
   &:hover {
     border-color: var(--color-accent);
-    color: var(--color-accent);
+    color: var(--color-accent-text);
     background: var(--color-accent-subtle);
   }
 }
@@ -197,7 +203,7 @@
 
 .navItemActive {
   background: var(--color-accent-subtle);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-weight: var(--font-weight-medium);
 
   .navItemActions {

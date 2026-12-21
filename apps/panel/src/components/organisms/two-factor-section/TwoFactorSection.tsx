@@ -1,10 +1,9 @@
 import React, { useState } from "react";
-import { Button, Icon } from "oziko-ui-kit";
+import { Button, Icon, OtpInput } from "@spica/ui-kit";
 import type {
   AuthFactorMeta,
   StartFactorVerificationResponse,
 } from "../../../store/api/identityApi";
-import OtpInput from "../../molecules/otp-input/OtpInput";
 import styles from "./TwoFactorSection.module.scss";
 
 const OTP_LENGTH = 6;
@@ -187,7 +186,8 @@ const TwoFactorSection = ({
               onChange={setOtp}
               length={OTP_LENGTH}
               disabled={isVerifying}
-              hasError={!!error}
+              invalid={!!error}
+              autoFocus
               onComplete={handleVerify}
             />
             {error && <div className={styles.error}>{error}</div>}

@@ -102,6 +102,9 @@ jobs:
         run: yarn test:engine-specs
       - name: Test CI matrix builder
         run: yarn test:ci-matrix
+      # Vite strips types without checking them, so the panel build alone never fails on a type error.
+      - name: Typecheck Panel
+        run: yarn nx typecheck panel
       - name: Build Affected
         run: yarn nx affected -t build
 

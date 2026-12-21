@@ -11,7 +11,7 @@ To add a component, click **New Component** and choose:
 
 1. A **name**.
 2. A **type**: `line`, `bar`, `radar`, `pie`, `doughnut`, `polarArea`, `bubble`, `scatter`, `table`, `card` or `statistic`.
-3. A **URL** that returns the component's data, usually an [HTTP function](/functions/http).
+3. A **URL** that returns the component's data, usually an [HTTP function](/functions/http). It must be a full `http://` or `https://` address or an API path starting with `/`, such as `/fn-execute/stats`.
 4. A **size** on the grid.
 
-The panel requests the URL with your identity's token, so protect those functions with `authenticate: [IDENTITY]`. The data shape of each type is described in [Dashboards](/platform/dashboards#component-types-and-data).
+The panel requests the URL with your identity's token, so protect those functions with `authenticate: [IDENTITY]`. The data shape of each type is described in [Dashboards](/platform/dashboards#component-types-and-data). If the URL fails or returns data in another shape, the component keeps its title and shows the error, the URL and the expected format instead of an empty card.

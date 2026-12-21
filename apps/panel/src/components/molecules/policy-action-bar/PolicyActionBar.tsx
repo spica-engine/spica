@@ -1,6 +1,6 @@
 import React, {memo, useState, useCallback, useEffect, useMemo} from "react";
 import styles from "../bucket-action-bar/BucketActionBar.module.scss";
-import {Button, Icon, Popover} from "oziko-ui-kit";
+import {Button, Icon, Popover} from "@spica/ui-kit";
 import SearchBar from "../../atoms/search-bar/SearchBar";
 import debounce from "lodash/debounce";
 import FilterPanel from "../../prefabs/filter-panel/FilterPanel";

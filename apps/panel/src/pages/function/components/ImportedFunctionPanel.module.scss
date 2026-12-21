@@ -2,7 +2,7 @@
   font-size: 11px;
   font-weight: 700;
   background: var(--color-bg-secondary, rgba(0, 0, 0, 0.06));
-  color: var(--color-font-secondary);
+  color: var(--color-text-muted);
   border-radius: 20px;
   padding: 1px 8px;
   line-height: 1.5;
@@ -57,7 +57,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-font-secondary);
+  color: var(--color-text-muted);
   flex-shrink: 0;
 }
 
@@ -105,7 +105,6 @@
   gap: 6px;
   padding: 8px 0 4px;
   color: var(--color-text-muted, var(--color-font-secondary));
-  opacity: 0.6;
   font-size: 12px;
   width: 100%;
 }

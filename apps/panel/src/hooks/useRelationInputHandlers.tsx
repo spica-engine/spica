@@ -10,6 +10,11 @@ import {
   useLazyGetBucketEntryQuery
 } from "../store/api/bucketApi";
 
+const labelOrId = (label: unknown, id: unknown): string => {
+  const text = label === null || label === undefined ? "" : String(label).trim();
+  return text || String(id ?? "");
+};
+
 type Option = {label: string; value: string};
 
 export type RelationInputHandlerResult = Promise<Option[]>;
@@ -154,7 +159,7 @@ export const useRelationInputHandlers = (): RelationInputHandlers => {
           }));
           return (
             data?.data?.map((i: any) => ({
-              label: String(i[displayField] ?? ""),
+              label: labelOrId(i[displayField], keyOf(i, target.keyField)),
               value: keyOf(i, target.keyField)
             })) || []
           );
@@ -186,7 +191,7 @@ export const useRelationInputHandlers = (): RelationInputHandlers => {
 
           return (
             data?.data?.map((i: any) => ({
-              label: String(i[displayField] ?? i.title ?? ""),
+              label: labelOrId(i[displayField] ?? i.title, keyOf(i, target.keyField)),
               value: keyOf(i, target.keyField)
             })) || []
           );
@@ -218,7 +223,7 @@ export const useRelationInputHandlers = (): RelationInputHandlers => {
           }));
           return (
             data?.data?.map((i: any) => ({
-              label: String(i[displayField] ?? i.title ?? ""),
+              label: labelOrId(i[displayField] ?? i.title, keyOf(i, target.keyField)),
               value: keyOf(i, target.keyField)
             })) || []
           );
@@ -273,7 +278,7 @@ export const useRelationInputHandlers = (): RelationInputHandlers => {
             const row = await getBucketEntry({bucketId, entryId: val as string}).unwrap();
             const formatted = {
               value: keyOf(row as any, relatedKeyField),
-              label: primaryKey ? (row as any)?.[primaryKey] || "" : ""
+              label: labelOrId(primaryKey ? (row as any)?.[primaryKey] : undefined, keyOf(row as any, relatedKeyField))
             };
             formattedValues.push(formatted);
           } catch (error) {
@@ -286,7 +291,7 @@ export const useRelationInputHandlers = (): RelationInputHandlers => {
           const row = await getBucketEntry({bucketId, entryId: initialValue as string}).unwrap();
           formattedValue = {
             value: keyOf(row as any, relatedKeyField),
-            label: primaryKey ? (row as any)?.[primaryKey] || "" : ""
+            label: labelOrId(primaryKey ? (row as any)?.[primaryKey] : undefined, keyOf(row as any, relatedKeyField))
           };
         } catch (error) {
           console.error("Failed to fetch row data:", error);
@@ -329,7 +334,7 @@ export const useRelationInputHandlers = (): RelationInputHandlers => {
         const buildFromRow = (obj: any): {value: string; label: string} | null => {
           const id = relationValueId(obj, target.keyField);
           if (!id) return null;
-          return {value: id, label: String(obj[primaryKey] ?? obj.label ?? "")};
+          return {value: id, label: labelOrId(obj[primaryKey] ?? obj.label, id)};
         };
 
         if (value && typeof value === "object" && !Array.isArray(value)) {

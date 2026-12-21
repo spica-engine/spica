@@ -5,7 +5,7 @@
  
 import React, {useRef, useState, useEffect, type FC} from "react";
 import {useUploadFilesMutation} from "../../../../store/api/storageApi";
-import {Icon, Button, CircularProgress} from "oziko-ui-kit";
+import {Icon, Button, CircularProgress} from "@spica/ui-kit";
 import styles from "./CreateFile.module.scss";
 
 type CreateFileProps = {
@@ -121,7 +121,7 @@ const CreateFile: FC<CreateFileProps> = ({prefix = "", className}) => {
   return (
     <>
       <Button 
-        className={`${styles.uploadButton} ${className}`}
+        className={`${styles.uploadButton} ${className ?? ""}`}
         variant="filled" 
         onClick={handleOpen} 
         disabled={isLoading}

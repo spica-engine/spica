@@ -1,6 +1,7 @@
 
 import {useCallback, useEffect, useMemo, useRef, useState, type ChangeEventHandler} from "react";
-import {FlexElement, FluidContainer, Icon, Button, Popover, type TypeFilterValue} from "oziko-ui-kit";
+import {FlexElement, FluidContainer, Icon, Button, Popover} from "@spica/ui-kit";
+import type {TypeFilterValue} from "../../../../utils/storageFilter";
 import SearchBar from "../../../../components/atoms/search-bar/SearchBar";
 import styles from "./StorageActionBar.module.scss";
 
@@ -17,7 +18,7 @@ import {
   setFilterQuery
 } from "../../../../store";
 import StorageFilter from "../../../../components/molecules/storage-filter/StorageFilter";
-import {useLazyGetStorageItemsQuery} from "../../../../store/api/storageApi";
+import {STORAGE_TAG, storageApi, useLazyGetStorageItemsQuery} from "../../../../store/api/storageApi";
 import useStorageService from "../../../../hooks/useStorage";
 import {useEngine} from "../../../../hooks/useEngine";
 import {compileStorageClause, escapeRegex, matchesName} from "../../../../utils/storageQuery";
@@ -50,6 +51,11 @@ export default function StorageActionBar({onResetPreview}: StorageActionBarProps
   const debounceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const trimmedSearch = searchQuery.trim();
   const hasSearchInput = trimmedSearch.length > 0;
+
+  const handleRefresh = useCallback(() => {
+    onResetPreview?.();
+    dispatch(storageApi.util.invalidateTags([STORAGE_TAG]));
+  }, [dispatch, onResetPreview]);
 
   const handleSearchChange = useCallback<ChangeEventHandler<HTMLInputElement>>(
     event => {
@@ -179,7 +185,8 @@ export default function StorageActionBar({onResetPreview}: StorageActionBarProps
     <FluidContainer
       className={styles.actionBar}
       prefix={{
-        children: <FlexElement>
+        className: styles.actionSection,
+        children: <FlexElement className={styles.actionGroup}>
           <SearchBar
             loading={hasSearchInput && isSearchFetching}
             inputProps={{
@@ -216,13 +223,10 @@ export default function StorageActionBar({onResetPreview}: StorageActionBarProps
         </FlexElement>
       }}
       suffix={{
+        className: styles.actionSection,
         children: (
-          <FlexElement>
-            <Button className={styles.actionBarButton} variant="filled">
-              <Icon name="sort" />
-              Sort
-            </Button>
-            <Button className={styles.actionBarButton} variant="filled">
+          <FlexElement className={styles.actionGroup}>
+            <Button className={styles.actionBarButton} variant="filled" onClick={handleRefresh}>
               <Icon name="refresh" />
               Refresh
             </Button>

@@ -1,5 +1,5 @@
 import React, {memo, type DragEventHandler} from "react";
-import {FlexElement, type TypeAlignment, type TypeFile, Text} from "oziko-ui-kit";
+import {FlexElement, type TypeAlignment, type TypeFile, Text} from "@spica/ui-kit";
 import {useUploadFilesMutation} from "../../../../store/api/storageApi";
 import styles from "./StorageColumn.module.scss";
 import {

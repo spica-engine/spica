@@ -26,7 +26,7 @@
 
   &:hover {
     border-color: var(--color-accent);
-    color: var(--color-accent);
+    color: var(--color-accent-text);
   }
 
   svg {
@@ -36,7 +36,7 @@
 
 .jwtLabel {
   font-weight: var(--font-weight-semibold);
-  color: var(--color-amber);
+  color: var(--color-amber-text);
   flex-shrink: 0;
 }
 

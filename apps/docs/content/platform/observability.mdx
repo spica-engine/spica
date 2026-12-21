@@ -51,7 +51,7 @@ To see which database query or third-party call made a request slow, trace your 
 
 ## Bucket observability
 
-**Observability** in the panel lists every bucket with its document count and health, and opens the query profiler of a bucket to find slow queries. The data comes from `GET /bucket/:bucketId/data/profile`.
+**Observability** in the panel lists every bucket with its document count and health, and opens the query profiler of a bucket to find slow queries. The data comes from `GET /bucket/:bucketId/data/profile`. Sort the list by bucket name or entity count from the column headers. The profiler of a bucket has its own address (`/passport/observability/bucket?bucket=<bucketId>`), so you can share it, and the browser's back button returns to the list.
 
 <Screenshot src="/screenshots/panel/observability-bucket.webp" alt="Bucket observability page listing buckets with entity counts and health" />
 

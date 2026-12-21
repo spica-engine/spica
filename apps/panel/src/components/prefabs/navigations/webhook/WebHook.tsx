@@ -7,11 +7,15 @@ import React, { memo, useState, useCallback, useMemo } from "react";
 import { Link, useLocation } from "react-router-dom";
 import styles from "../Navigation.module.scss";
 import webhookStyles from "./WebHook.module.scss";
-import { Drawer, FlexElement, Icon, Popover } from "oziko-ui-kit";
+import { Drawer, FlexElement, Icon, Popover } from "@spica/ui-kit";
 import { useGetWebhooksQuery, useUpdateWebhookMutation, type Webhook } from "../../../../store/api/webhookApi";
 import AddWebhookForm from "./AddWebhookForm";
 import { InfoRow } from "./InfoRow";
 import { idOf } from "../../../../utils/recordKey";
+import { naturalCompare } from "../../../../utils/naturalCompare";
+import { useCollectionLabels } from "./useCollectionLabels";
+
+const PAGE_SIZE = 50;
 
 interface WebhookItemProps {
   webhook: Webhook;
@@ -20,6 +24,7 @@ interface WebhookItemProps {
 
 const WebhookItem = memo(({ webhook, isActive }: WebhookItemProps) => {
   const [updateWebhook, { isLoading: isUpdating }] = useUpdateWebhookMutation();
+  const { labelFor } = useCollectionLabels();
   const isRunning = webhook.trigger?.active ?? false;
 
   const handleToggleRunning = useCallback(
@@ -37,7 +42,7 @@ const WebhookItem = memo(({ webhook, isActive }: WebhookItemProps) => {
         },
       });
     },
-    [idOf(webhook)!, webhook.trigger, isRunning, isUpdating, updateWebhook]
+    [webhook, isRunning, isUpdating, updateWebhook]
   );
 
   return (
@@ -53,6 +58,9 @@ const WebhookItem = memo(({ webhook, isActive }: WebhookItemProps) => {
         className={`${webhookStyles.statusDot} ${
           isRunning ? webhookStyles.statusDotActive : webhookStyles.statusDotInactive
         }`}
+        title={isRunning ? "Running" : "Stopped"}
+        aria-label={isRunning ? "Running" : "Stopped"}
+        role="img"
       />
       <Popover
           trigger="hover"
@@ -67,7 +75,7 @@ const WebhookItem = memo(({ webhook, isActive }: WebhookItemProps) => {
               />
               <InfoRow
                 label="Trigger"
-                value={`${webhook.trigger?.options?.collection ?? "-"}/${webhook.trigger?.options?.type ?? "-"}`}
+                value={`${labelFor(webhook.trigger?.options?.collection)} · ${webhook.trigger?.options?.type ?? "-"}`}
                 labelWidth={80}
                 valueClassName={webhookStyles.popoverValue}
                 labelClassName={webhookStyles.popoverLabel}
@@ -76,10 +84,14 @@ const WebhookItem = memo(({ webhook, isActive }: WebhookItemProps) => {
                 <span className={webhookStyles.popoverLabel} style={{ minWidth: 80 }}>Running</span>
                 <button
                   type="button"
+                  role="switch"
+                  aria-checked={isRunning}
+                  aria-label={isRunning ? "Stop webhook" : "Start webhook"}
                   className={`${webhookStyles.toggleSwitch} ${isRunning ? webhookStyles.toggleSwitchOn : ""}`}
                   onClick={handleToggleRunning}
                   disabled={isUpdating}
                 />
+                <span className={webhookStyles.popoverValue}>{isRunning ? "Running" : "Stopped"}</span>
               </div>
             </FlexElement>
           }
@@ -93,8 +105,25 @@ const WebhookItem = memo(({ webhook, isActive }: WebhookItemProps) => {
 });
 
 const WebHook = () => {
-  const { data, isLoading } = useGetWebhooksQuery();
-  const webhooks = data?.data ?? [];
+  const [pages, setPages] = useState(1);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [knownTotal, setKnownTotal] = useState(0);
+  const limit = searchQuery.trim() ? Math.max(PAGE_SIZE * pages, knownTotal) : PAGE_SIZE * pages;
+  const { data, isLoading, isFetching } = useGetWebhooksQuery({ limit });
+  const total = data?.meta?.total ?? data?.data?.length ?? 0;
+  if (total !== knownTotal && data) setKnownTotal(total);
+  const webhooks = useMemo(() => {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    return [...(data?.data ?? [])]
+      .filter(
+        (webhook) =>
+          !query ||
+          (webhook.title ?? "").toLocaleLowerCase().includes(query) ||
+          (webhook.url ?? "").toLocaleLowerCase().includes(query)
+      )
+      .sort((a, b) => naturalCompare(a.title || a.url, b.title || b.url));
+  }, [data, searchQuery]);
+  const loadedCount = data?.data?.length ?? 0;
   const location = useLocation();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
@@ -112,6 +141,15 @@ const WebHook = () => {
         <div className={styles.sidebarTopRow}>
           <span className={styles.sidebarLabel}>Webhooks</span>
         </div>
+        <div className={styles.searchBox}>
+          <Icon name="search" size="sm" />
+          <input
+            placeholder="Search webhooks…"
+            aria-label="Search webhooks"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
       </div>
 
       <div className={webhookStyles.webhooksItemContainer}>
@@ -119,7 +157,9 @@ const WebHook = () => {
           <span className={webhookStyles.stateText}>Loading…</span>
         )}
         {!isLoading && webhooks.length === 0 && (
-          <span className={webhookStyles.stateText}>No webhooks</span>
+          <span className={webhookStyles.stateText}>
+            {searchQuery.trim() ? "No webhooks match your search" : "No webhooks"}
+          </span>
         )}
         {!isLoading &&
           webhooks.map((webhook) => (
@@ -129,6 +169,16 @@ const WebHook = () => {
               isActive={activeWebhookId === idOf(webhook)}
             />
           ))}
+        {!isLoading && !searchQuery.trim() && loadedCount < total && (
+          <button
+            type="button"
+            className={webhookStyles.loadMoreBtn}
+            onClick={() => setPages((current) => current + 1)}
+            disabled={isFetching}
+          >
+            {isFetching ? "Loading…" : `Show more (${loadedCount} of ${total})`}
+          </button>
+        )}
       </div>
 
       <div className={webhookStyles.addWebhookBtnWrapper}>
@@ -152,7 +202,7 @@ const WebHook = () => {
               <div className={webhookStyles.drawerTitle}>Add Webhook</div>
               <div className={webhookStyles.drawerSubtitle}>create new webhook</div>
             </div>
-            <button className={webhookStyles.drawerClose} onClick={handleCloseDrawer} type="button">
+            <button className={webhookStyles.drawerClose} onClick={handleCloseDrawer} type="button" aria-label="Close" title="Close">
               <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
                 <line x1="18" y1="6" x2="6" y2="18" />
                 <line x1="6" y1="6" x2="18" y2="18" />

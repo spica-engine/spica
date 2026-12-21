@@ -1,6 +1,6 @@
 import * as Yup from "yup";
 import {FieldKind, type FieldFormState, type FormError} from "./types";
-import type {TypeInputRepresenterError} from "oziko-ui-kit/dist/custom-hooks/useInputRepresenter";
+import type {TypeInputRepresenterError} from "@spica/ui-kit/dist/custom-hooks/useInputRepresenter";
 import type {Property} from "src/store/api/bucketApi";
 import {DEFAULT_KEY_FIELD} from "../../utils/recordKey";
 export type ValidationSchema = Yup.ObjectSchema<Record<string, unknown>>;
@@ -107,7 +107,13 @@ export const TEXTAREA_FIELD_CREATION_FORM_SCHEMA: ValidationSchema = Yup.object(
 });
 export const MULTISELECT_FIELD_CREATION_FORM_SCHEMA: ValidationSchema = Yup.object({
   ...BASE_FIELD_CREATION_FORM_SCHEMA,
+  presetValues: Yup.object({
+    enumeratedValues: Yup.array()
+      .min(1, "Add at least one option")
+      .test("no-empty-option", "Empty options are not allowed", arr => !arr?.some(v => v === ""))
+  }),
   multipleSelectionTab: Yup.object({
+    multiple: Yup.boolean().optional(),
     multipleSelectionType: Yup.string().optional()
   })
 });
@@ -319,16 +325,7 @@ const generateFieldValueSchema = (kind: FieldKind, property: Property, required?
       return applyConstraints(Yup.array().of(Yup.mixed()), property, arrayConstraints, required);
 
     case FieldKind.Location:
-      return applyConstraints(
-        Yup.object({
-          address: Yup.string().notRequired(),
-          lat: Yup.number().notRequired(),
-          lng: Yup.number().notRequired()
-        }),
-        property,
-        mixedConstraints,
-        required
-      );
+      return applyConstraints(Yup.mixed(), property, mixedConstraints, required);
 
     case FieldKind.Array: {
       let arr = applyConstraints(

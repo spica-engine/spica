@@ -1,4 +1,4 @@
-import {StringInput} from "oziko-ui-kit";
+import {StringInput} from "@spica/ui-kit";
 import type {SchemaFieldProps, SchemaFieldRenderer} from "./types";
 
 const TextField = ({fieldKey, label, schema, value, onChange}: SchemaFieldProps) => {

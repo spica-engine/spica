@@ -67,16 +67,18 @@ export interface UpdateUserRequest {
   deactivateJwtsBefore?: number;
 }
 
+export interface UserListOptions {
+  limit?: number;
+  skip?: number;
+  sort?: Record<string, 1 | -1>;
+  filter?: FilterInput;
+  paginate?: boolean;
+}
+
 export const userApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getUsers: builder.query<UserListResponse, {
-      limit?: number;
-      skip?: number;
-      sort?: Record<string, 1 | -1>;
-      filter?: FilterInput;
-      paginate?: boolean;
-    } | void>({
-      query: (options = {}) => {
+    getUsers: builder.query<UserListResponse, UserListOptions | void>({
+      query: (options: UserListOptions = {}) => {
         const params = new URLSearchParams();
         const {limit, skip, sort, filter, paginate} = options;
 

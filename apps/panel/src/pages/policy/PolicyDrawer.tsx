@@ -3,7 +3,7 @@
  * email: rio.kenan@gmail.com
  */
 
-import { Button, Drawer, FlexElement, FluidContainer, Icon, StringInput, Text, TextAreaInput } from "oziko-ui-kit";
+import { Button, Drawer, FlexElement, FluidContainer, Icon, StringInput, Text, TextAreaInput } from "@spica/ui-kit";
 import { useEffect, useState } from "react";
 import styles from "./Policy.module.scss";
 import type { PolicyItem } from "./Policy";
@@ -131,7 +131,7 @@ const PolicyDrawer = ({
               {isEditMode ? `${selectedPolicy?.name} · edit policy` : "Create a new policy"}
             </div>
           </div>
-          <button className={styles.policyDrawerClose} onClick={onCancel}>
+          <button aria-label="Close" className={styles.policyDrawerClose} onClick={onCancel}>
             <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />

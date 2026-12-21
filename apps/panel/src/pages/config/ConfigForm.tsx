@@ -4,7 +4,7 @@ import {
   FlexElement,
   Icon,
   Text,
-} from "oziko-ui-kit";
+} from "@spica/ui-kit";
 import { useGetConfigSchemasQuery } from "../../store/api/configApi";
 import type { ConfigItem } from "../../store/api/configApi";
 import SchemaFormRenderer from "../../components/organisms/schema-form-renderer/SchemaFormRenderer";
@@ -29,7 +29,7 @@ const ConfigForm = ({ isOpen, selectedConfig, onClose }: ConfigFormProps) => {
     ? selectedConfig.options as Record<string, unknown>
     : undefined;
 
-  const { options, setOptions, hasChanges, isSaving, handleUpdate, handleBatchUpdate, handleSave, handleReset } = useConfigForm({
+  const { options, setOptions, hasChanges, isSaving, errors, hasErrors, saveStatus, handleUpdate, handleBatchUpdate, handleSave, handleReset } = useConfigForm({
     module: selectedConfig?.module,
     initialOptions,
     moduleSchema,
@@ -62,6 +62,7 @@ const ConfigForm = ({ isOpen, selectedConfig, onClose }: ConfigFormProps) => {
             options={options}
             onBatchUpdate={handleBatchUpdate}
             onUpdate={handleUpdate}
+            errors={errors}
           />
         ) : (
           <GenericKeyValueFields options={options} setOptions={setOptions} />
@@ -75,6 +76,15 @@ const ConfigForm = ({ isOpen, selectedConfig, onClose }: ConfigFormProps) => {
         gap={10}
         className={styles.drawerActions}
       >
+        {hasErrors ? (
+          <span className={styles.saveStatusError} role="alert">
+            Fix the highlighted values before saving.
+          </span>
+        ) : saveStatus?.kind === "error" ? (
+          <span className={styles.saveStatusError} role="alert">
+            {saveStatus.message}
+          </span>
+        ) : null}
         <Button variant="solid" color="danger" type="button" onClick={handleCancel}>
           <Icon name="close" />
           Cancel
@@ -84,7 +94,8 @@ const ConfigForm = ({ isOpen, selectedConfig, onClose }: ConfigFormProps) => {
           color="primary"
           type="button"
           onClick={handleSave}
-          disabled={!hasChanges || isSaving}
+          loading={isSaving}
+          disabled={!hasChanges || isSaving || hasErrors}
         >
           <Icon name="check" />
           Save

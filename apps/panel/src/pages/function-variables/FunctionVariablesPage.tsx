@@ -5,7 +5,7 @@
 
 import React, {useCallback, useEffect, useMemo, useState} from "react";
 import {useNavigate, useParams} from "react-router-dom";
-import {Button, Chip, Drawer, FlexElement, Icon, Text, type TableColumn} from "oziko-ui-kit";
+import {Button, Chip, Drawer, FlexElement, Icon, Text, type TableColumn} from "@spica/ui-kit";
 import SpicaTable from "../../components/organisms/table/Table";
 import SearchBar from "../../components/atoms/search-bar/SearchBar";
 import FunctionTriggersList from "../../components/organisms/function-triggers-list/FunctionTriggersList";
@@ -191,7 +191,7 @@ const FunctionVariablesPage = () => {
               <span className={styles.valueCell} title={revealed ? row.value : undefined}>
                 {revealed ? row.value : SECRET_MASK}
               </span>
-              <Button
+              <Button aria-label={revealed ? "Hide value" : "Show value"}
                 variant="icon"
                 color="default"
                 className={styles.revealButton}
@@ -230,7 +230,7 @@ const FunctionVariablesPage = () => {
         minWidth: "100px",
         renderCell: ({row}) => (
           <FlexElement dimensionX="fill" alignment="rightCenter" direction="horizontal" gap={4}>
-            <Button
+            <Button aria-label="Edit variable"
               variant="icon"
               color="default"
               className={styles.actionButton}
@@ -239,7 +239,7 @@ const FunctionVariablesPage = () => {
             >
               <Icon name="pencil" />
             </Button>
-            <Button
+            <Button aria-label="Delete variable"
               variant="icon"
               color="danger"
               className={styles.actionButton}
@@ -284,7 +284,7 @@ const FunctionVariablesPage = () => {
         minWidth: "100px",
         renderCell: ({row}) => (
           <FlexElement dimensionX="fill" alignment="rightCenter" direction="horizontal" gap={4}>
-            <Button
+            <Button aria-label="Edit secret"
               variant="icon"
               color="default"
               className={styles.actionButton}
@@ -293,7 +293,7 @@ const FunctionVariablesPage = () => {
             >
               <Icon name="pencil" />
             </Button>
-            <Button
+            <Button aria-label="Delete secret"
               variant="icon"
               color="danger"
               className={styles.actionButton}

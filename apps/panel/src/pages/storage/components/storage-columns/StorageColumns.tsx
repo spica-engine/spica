@@ -1,6 +1,6 @@
 
 import {useRef, useEffect, useMemo, useState} from "react";
-import {FlexElement, Spinner} from "oziko-ui-kit";
+import {FlexElement, Spinner} from "@spica/ui-kit";
 import {useAppSelector, useAppDispatch} from "../../../../store/hook";
 import {
   selectDirectory,
@@ -23,6 +23,7 @@ import { DroppableColumn } from "../droppable-column/DroppableColumn";
 import { StorageItem } from "../storage-item/StorageItem";
 import { StorageItemColumn } from "../storage-column/StorageColumn";
 import { idOf } from "../../../../utils/recordKey";
+import { naturalCompare } from "../../../../utils/naturalCompare";
 
 interface StorageColumnsProps {
   readonly setPreviewFile: (file?: DirectoryItem) => void;
@@ -130,7 +131,7 @@ export function StorageItemColumns({
             if (aIsDir !== bIsDir) return aIsDir ? -1 : 1;
             const firstName = a.label || a.name;
             const secondName = b.label || b.name;
-            return firstName.localeCompare(secondName);
+            return naturalCompare(firstName, secondName);
           });
 
           const isSearchColumn = isSearching && (dir.currentDepth || 0) === 1;

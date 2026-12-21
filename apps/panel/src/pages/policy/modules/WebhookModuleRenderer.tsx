@@ -5,7 +5,7 @@
 
 import React from "react";
 import type { ModuleRenderer, BaseModuleContext } from "../moduleRenderers";
-import { Icon } from "oziko-ui-kit";
+import { Icon } from "@spica/ui-kit";
 import type { Webhook } from "../../../store/api/webhookApi";
 import {
   buildResourceAccordionItems,
@@ -60,7 +60,7 @@ export class WebhookModuleRenderer implements ModuleRenderer<WebhookModuleProps>
               getId: webhook => idOf(webhook) ?? "",
               getKey: webhook => idOf(webhook) ?? webhook.url,
               getLabel: webhook => webhook.url,
-              getIcon: () => <Icon name="link" size="md" />
+              getIcon: () => <Icon name="webhook" size="md" />
             }
           })
         )}

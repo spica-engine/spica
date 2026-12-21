@@ -5,8 +5,13 @@ description: See your buckets and the relations between them as an interactive d
 
 The diagram page draws every bucket as a node and every relation property as an edge between two buckets. Use it to understand an existing data model at a glance, especially in projects with many buckets.
 
-- Zoom and pan with the controls in the corner, or with your mouse or trackpad.
+Buckets are laid out in columns that follow the direction of their relations, so a bucket appears to the left of the buckets it points to. Each bucket is a rectangle labelled with its title, field count and relation count.
+
+- **Find a bucket** searches by title and zooms to the match.
+- Buckets without relations are hidden when the model has relations; tick **Show N unconnected buckets** to list them in a grid below the related ones.
+- Click a bucket to highlight its relations and open its fields. Press Escape to clear the selection.
+- Zoom and pan with the controls in the bottom-left corner, or with your mouse or trackpad.
 - Drag nodes to arrange the layout.
-- The minimap shows where you are in large models.
+- The minimap in the bottom-right corner shows where you are in large models.
 
 Relations appear in the diagram as soon as you add a `relation` property to a bucket. See [Relations](/buckets/schema#relations).

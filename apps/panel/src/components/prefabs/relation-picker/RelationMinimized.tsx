@@ -4,7 +4,7 @@
  */
 
 import React, { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Button, FluidContainer, Icon, Popover, Text } from "oziko-ui-kit";
+import { Button, FluidContainer, Icon, Popover, Text } from "@spica/ui-kit";
 import RelationPicker from "./RelationPicker";
 import type { RelationSelected } from "./types";
 import { extractRelationId, isRelationSelected } from "./types";
@@ -164,7 +164,7 @@ const RelationMinimized: React.FC<RelationMinimizedProps> = ({
           value
             ? {
                 children: (
-                  <Button variant="icon" onClick={handleClear} className={styles.clearButton}>
+                  <Button aria-label="Clear selection" variant="icon" onClick={handleClear} className={styles.clearButton}>
                     <Icon name="close" size={14} />
                   </Button>
                 ),

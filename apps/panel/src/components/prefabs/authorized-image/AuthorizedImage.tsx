@@ -1,4 +1,4 @@
-import {type TypeFile, Spinner} from "oziko-ui-kit";
+import {type TypeFile, Spinner} from "@spica/ui-kit";
 import {useState, useEffect} from "react";
 import styles from "./AuthorizedImage.module.scss";
 

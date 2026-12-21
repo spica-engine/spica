@@ -1,8 +1,18 @@
-import type {TypeFilterValue} from "oziko-ui-kit";
 import {convertQuickDateToRange, convertToBytes} from "./storage";
 import type {DataEngine} from "../store/api/statusApi";
 import type {FilterInput} from "./serializeFilter";
 import {allOf, compileStorageClause, type StorageClause} from "./storageQuery";
+
+/** Values of the storage filter form (file types, size range, created-at range). */
+export type TypeFilterValue = {
+  type: string[];
+  fileSize: {
+    min: {value: number | null; unit: string};
+    max: {value: number | null; unit: string};
+  };
+  quickdate: string | null;
+  dateRange: {from: null | string; to: null | string};
+};
 
 export const STORAGE_TYPE_OPTIONS = [
   {value: "image/jpeg", label: "JPEG/JPG"},

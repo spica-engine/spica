@@ -5,7 +5,7 @@ import {
   type TypeFluidContainer,
   useLayer,
   type IconName
-} from "oziko-ui-kit";
+} from "@spica/ui-kit";
 import React, {type FC, memo, useRef, useState} from "react";
 import styles from "./SSOButton.module.scss";
 
@@ -50,7 +50,7 @@ const SSOButton: FC<TypeSSOButton> = ({icon, label, onClick, ...props}) => {
       }}
       onClick={handleClick}
       {...props}
-      className={` ${props.className} ${styles.ssoButton} ${isClicked ? styles.clicked : ""}`}
+      className={` ${props.className ?? ""} ${styles.ssoButton} ${isClicked ? styles.clicked : ""}`}
     />
   );
 };

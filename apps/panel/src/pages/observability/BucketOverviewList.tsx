@@ -1,5 +1,5 @@
 import React, {useCallback, useMemo, useState} from "react";
-import {Button, FlexElement, Icon, Table, type TableColumn} from "oziko-ui-kit";
+import {Button, FlexElement, Icon, Table, type TableColumn} from "@spica/ui-kit";
 import type {BucketType} from "../../store/api/bucketApi";
 import EntityCountCell from "./EntityCountCell";
 import HealthPill from "./HealthPill";
@@ -10,6 +10,7 @@ import {
   type BucketHealthStatus,
 } from "./bucketHealth";
 import styles from "./Observability.module.scss";
+import {nextOverviewSort, sortOverviewBuckets, type OverviewSort, type OverviewSortKey} from "./overviewSort";
 import { idOf } from "../../utils/recordKey";
 
 type BucketOverviewListProps = {
@@ -33,9 +34,37 @@ const BucketOverviewList = ({
   onRetry,
   onSelectBucket,
 }: BucketOverviewListProps) => {
-  // Per-bucket entity counts lifted from each row's lazy query, so the summary
-  // strip can aggregate totals + health without a second round of requests.
   const [counts, setCounts] = useState<Record<string, number>>({});
+  const [sort, setSort] = useState<OverviewSort | null>(null);
+
+  const toggleSort = useCallback((key: OverviewSortKey) => {
+    setSort(prev => nextOverviewSort(prev, key));
+  }, []);
+
+  const sortedBuckets = useMemo(
+    () => sortOverviewBuckets(buckets, sort, bucket => idOf(bucket), counts),
+    [buckets, sort, counts]
+  );
+
+  const renderSortHeader = useCallback(
+    (label: string, key: OverviewSortKey) => {
+      const active = sort?.key === key;
+      const state = active ? (sort.direction === 1 ? ", sorted ascending" : ", sorted descending") : "";
+      return (
+        <button
+          type="button"
+          className={styles.sortHeader}
+          onClick={() => toggleSort(key)}
+          aria-label={`Sort by ${label.toLowerCase()}${state}`}
+          title={`Sort by ${label.toLowerCase()}`}
+        >
+          {label}
+          {active && <Icon name={sort.direction === 1 ? "arrowUp" : "arrowDown"} size={14} />}
+        </button>
+      );
+    },
+    [sort, toggleSort]
+  );
 
   const handleCount = useCallback((bucketId: string, total: number) => {
     setCounts(prev => (prev[bucketId] === total ? prev : {...prev, [bucketId]: total}));
@@ -60,19 +89,19 @@ const BucketOverviewList = ({
   const columns: TableColumn<BucketType>[] = useMemo(
     () => [
       {
-        header: <FlexElement>Bucket</FlexElement>,
+        header: renderSortHeader("Bucket", "title"),
         key: "title",
         width: "320px",
         minWidth: "200px",
         renderCell: ({row}) => (
-          <FlexElement direction="horizontal" gap={8} alignment="leftCenter">
+          <div className={styles.bucketNameCell}>
             <Icon name="bucket" size={16} />
-            <span>{row.title}</span>
-          </FlexElement>
+            <span className={styles.bucketName} title={row.title}>{row.title}</span>
+          </div>
         ),
       },
       {
-        header: <FlexElement>Entities</FlexElement>,
+        header: renderSortHeader("Entities", "entities"),
         key: "entities",
         width: "160px",
         minWidth: "120px",
@@ -103,14 +132,19 @@ const BucketOverviewList = ({
         minWidth: "100px",
         renderCell: ({row}) => (
           <FlexElement dimensionX="fill" alignment="rightCenter" direction="horizontal">
-            <Button variant="icon" color="default" onClick={() => onSelectBucket(idOf(row)!)}>
+            <Button
+              variant="icon"
+              color="default"
+              aria-label={`Open profiler for ${row.title}`}
+              onClick={() => onSelectBucket(idOf(row)!)}
+            >
               <Icon name="chevronRight" />
             </Button>
           </FlexElement>
         ),
       },
     ],
-    [counts, handleCount, onSelectBucket]
+    [counts, handleCount, onSelectBucket, renderSortHeader]
   );
 
   return (
@@ -125,6 +159,8 @@ const BucketOverviewList = ({
             color="default"
             onClick={onRetry}
             disabled={isLoading}
+            aria-label="Refresh buckets"
+            title="Refresh buckets"
           >
             <Icon name="refresh" size={16} />
           </Button>
@@ -143,7 +179,7 @@ const BucketOverviewList = ({
       <div className={styles.body}>
         {isError ? (
           <div className={styles.stateMessage}>
-            <Icon name="alertCircleOutline" size={28} />
+            <Icon name="help" size={28} />
             <span className={styles.stateTitle}>Failed to load buckets</span>
             <span className={styles.stateHint}>
               The bucket list request did not complete. The server may be unreachable.
@@ -156,7 +192,7 @@ const BucketOverviewList = ({
         ) : (
           <Table
             columns={columns}
-            data={buckets}
+            data={sortedBuckets}
             loading={isLoading}
             skeletonRowCount={8}
             onRowClick={({row}) => onSelectBucket(idOf(row)!)}

@@ -4,7 +4,7 @@
   font-size: 11px;
   font-weight: 700;
   background: var(--color-bg-secondary, rgba(0, 0, 0, 0.06));
-  color: var(--color-font-secondary);
+  color: var(--color-text-muted);
   border-radius: 20px;
   padding: 1px 8px;
   line-height: 1.5;
@@ -79,6 +79,9 @@
 }
 
 .optionChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 4px 10px;
   border-radius: 6px;
   border: 1.5px solid var(--color-border, rgba(0, 0, 0, 0.12));
@@ -98,8 +101,8 @@
 
 .optionChipOn {
   border-color: var(--color-accent, var(--color-primary, #6366f1));
-  background: var(--color-accent-subtle, rgba(99, 102, 241, 0.1));
-  color: var(--color-accent, var(--color-primary, #6366f1));
+  background: var(--color-accent, var(--color-primary, #6366f1));
+  color: #fff;
 }
 
 .fieldWarning {
@@ -222,7 +225,7 @@
 
   &:hover {
     border-color: var(--color-accent, var(--color-primary, #6366f1));
-    color: var(--color-accent, var(--color-primary, #6366f1));
+    color: var(--color-accent-text, var(--color-primary, #6366f1));
     background: var(--color-accent-subtle, rgba(99, 102, 241, 0.06));
   }
 }
@@ -237,7 +240,6 @@
   gap: 6px;
   padding: 8px 0 4px;
   color: var(--color-text-muted, var(--color-font-secondary));
-  opacity: 0.6;
   font-size: 12px;
   width: 100%;
 }
@@ -248,7 +250,7 @@
   border-radius: 10px;
   flex-shrink: 0;
   background: var(--color-surface-3, rgba(0, 0, 0, 0.06));
-  border: 1.5px solid var(--color-border, rgba(0, 0, 0, 0.12));
+  border: 1.5px solid var(--color-border-mid, rgba(0, 0, 0, 0.12));
   position: relative;
   cursor: pointer;
   transition: background 0.2s, border-color 0.2s;
@@ -260,7 +262,7 @@
     width: 13px;
     height: 13px;
     border-radius: 50%;
-    background: var(--color-border, #d0d5dd);
+    background: var(--color-text-faint, #6b7280);
     top: 1px;
     left: 1px;
     transition: transform 0.18s, background 0.18s;
@@ -393,6 +395,23 @@
 
   &:hover {
     border-color: var(--color-accent, var(--color-primary, #6366f1));
-    color: var(--color-accent, var(--color-primary, #6366f1));
+    color: var(--color-accent-text, var(--color-primary, #6366f1));
+  }
+}
+
+.inputInvalid {
+  border-color: var(--color-danger, #f04438) !important;
+}
+
+.nextRuns {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--color-text-secondary, var(--color-font-primary));
+
+  ul {
+    margin: 0;
+    padding-left: 16px;
   }
 }

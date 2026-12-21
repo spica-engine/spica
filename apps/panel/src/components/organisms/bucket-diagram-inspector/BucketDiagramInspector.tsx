@@ -1,5 +1,5 @@
 import React, {useCallback, memo, useMemo} from "react";
-import {Button, Icon, type IconName} from "oziko-ui-kit";
+import {Button, Icon, type IconName} from "@spica/ui-kit";
 import styles from "./BucketDiagramInspector.module.scss";
 import DeleteBucket from "../../prefabs/delete-bucket/DeleteBucket";
 import EditBucket from "../../prefabs/edit-bucket/EditBucket";
@@ -18,6 +18,7 @@ import type {Field} from "../../../pages/diagram/hooks/useBucketConverter";
 import { idOf, DEFAULT_KEY_FIELD } from "../../../utils/recordKey";
 import {usePrincipalKey} from "../../../hooks/usePrincipalKey";
 import {useKeyField} from "../../../hooks/useKeyField";
+import {bucketIcon} from "../../../utils/bucketIcon";
 
 export type BucketDiagramInspectorProps = {
   bucket: BucketType;
@@ -180,7 +181,7 @@ const EditFieldButton: React.FC<EditFieldButtonProps> = memo(
         isTopLevelField={isTopLevelField}
         bucketProperties={isTopLevelField ? bucket.properties : undefined}
       >
-        <Button variant="icon" className={styles.editButton} onClick={handleOpen}>
+        <Button aria-label="Edit field" variant="icon" className={styles.editButton} onClick={handleOpen}>
           <Icon name="pencil" />
         </Button>
       </BucketFieldConfigurationPopup>
@@ -549,25 +550,25 @@ const BucketDiagramInspector: React.FC<BucketDiagramInspectorProps> = ({bucket, 
     <aside className={styles.bucketDiagramInspector}>
       <div className={styles.header}>
         <span className={styles.title}>
-          <Icon name={(bucket.icon || "bucket") as IconName} size="sm" />
+          <Icon name={bucketIcon(bucket.icon)} size="sm" />
           {bucket.title}
         </span>
         <div className={styles.actions}>
           <EditBucket bucket={bucket}>
             {({onOpen}) => (
-              <Button variant="icon" className={styles.settingsButton} onClick={onOpen}>
+              <Button aria-label="Bucket settings" variant="icon" className={styles.settingsButton} onClick={onOpen}>
                 <Icon name="cog" />
               </Button>
             )}
           </EditBucket>
           <DeleteBucket bucket={bucket}>
             {({onOpen}) => (
-              <Button variant="icon" className={styles.deleteButton} onClick={onOpen}>
+              <Button aria-label="Delete bucket" variant="icon" className={styles.deleteButton} onClick={onOpen}>
                 <Icon name="delete" />
               </Button>
             )}
           </DeleteBucket>
-          <Button variant="icon" className={styles.closeButton} onClick={onClose}>
+          <Button aria-label="Close" variant="icon" className={styles.closeButton} onClick={onClose}>
             <Icon name="close" />
           </Button>
         </div>
@@ -600,7 +601,7 @@ const BucketDiagramInspector: React.FC<BucketDiagramInspectorProps> = ({bucket, 
                   {bucket.primary !== field.name && (
                     <DeleteField field={field} bucket={bucket}>
                       {({onOpen}) => (
-                        <Button variant="icon" className={styles.deleteButton} onClick={onOpen}>
+                        <Button aria-label={`Delete field ${field.name}`} variant="icon" className={styles.deleteButton} onClick={onOpen}>
                           <Icon name="delete" />
                         </Button>
                       )}

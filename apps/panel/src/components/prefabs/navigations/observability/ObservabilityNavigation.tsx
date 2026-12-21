@@ -1,4 +1,4 @@
-import {Icon, type IconName} from "oziko-ui-kit";
+import {Icon, type IconName} from "@spica/ui-kit";
 import styles from "../Navigation.module.scss";
 import bucketNavigationStyles from "../bucket-navigation/Bucket.module.scss";
 import React from "react";
@@ -39,11 +39,9 @@ const ObservabilityNavigation = () => {
               className={`${bucketNavigationStyles.bucketItem}${isActive ? ` ${bucketNavigationStyles.bucketItemActive}` : ""}`}
               onClick={() => navigate(item.path)}
             >
-              <Icon
-                name={item.icon}
-                size="sm"
-                style={{flexShrink: 0, opacity: isActive ? 1 : 0.6} as React.CSSProperties}
-              />
+              <span style={{display: "inline-flex", flexShrink: 0, opacity: isActive ? 1 : 0.6}}>
+                <Icon name={item.icon} size="sm" />
+              </span>
               <span className={bucketNavigationStyles.bucketTitle}>{item.title}</span>
             </div>
           );

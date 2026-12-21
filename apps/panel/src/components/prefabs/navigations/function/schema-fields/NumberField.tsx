@@ -1,4 +1,4 @@
-import {NumberInput} from "oziko-ui-kit";
+import {NumberInput} from "@spica/ui-kit";
 import type {SchemaFieldProps, SchemaFieldRenderer} from "./types";
 
 const NumberField = ({fieldKey, label, value, onChange}: SchemaFieldProps) => {

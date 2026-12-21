@@ -1,9 +1,9 @@
-import type {IconName} from "oziko-ui-kit";
-import type {Property} from "../../store/api/bucketApi";
+import type {IconName} from "@spica/ui-kit";
+import type {BucketType, Property} from "../../store/api/bucketApi";
 import type {
   TypeInputRepresenterError,
   TypeProperties
-} from "oziko-ui-kit/dist/custom-hooks/useInputRepresenter";
+} from "@spica/ui-kit/dist/custom-hooks/useInputRepresenter";
 import type {
   getOptionsHandler,
   loadMoreOptionsHandler,
@@ -112,11 +112,12 @@ export interface FieldDefinition {
   getDefaultValue: (property: Property) => any; 
   validateCreationForm: (form: FieldCreationForm) => TypeInputRepresenterError | null; 
   validateValue: (value: any, properties: Property, required?: boolean) => FormError; 
-  buildCreationFormProperties: (isInnerField?: boolean) => {
+  buildCreationFormProperties: (isInnerField?: boolean, buckets?: BucketType[]) => {
     fieldValues: TypeProperties;
     configurationValues: TypeProperties;
     presetValues?: TypeProperties;
     defaultValue?: TypeProperty;
+    multipleSelectionTab?: TypeProperties;
   };
   buildValueProperty: (
     property: Property,

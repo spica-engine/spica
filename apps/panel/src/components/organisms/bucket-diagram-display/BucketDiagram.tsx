@@ -1,4 +1,4 @@
-import {Button, FlexElement, FluidContainer, Icon, Text} from "oziko-ui-kit";
+import {Button, FlexElement, FluidContainer, Icon, Text} from "@spica/ui-kit";
 import React, {type FC} from "react";
 import BucketSchemaList, {
   type TypeSchema
@@ -18,10 +18,10 @@ const BucketDiagram: FC<TypeBucketDiagram> = ({schema, bucketId, bucketName}) =>
           <FlexElement dimensionX={"fill"} alignment="leftCenter">
             <Text className={styles.text}> {bucketName}</Text>
           </FlexElement>
-          <Button variant="icon" className={styles.topButton} onClick={() => {}}>
+          <Button aria-label="Bucket settings" variant="icon" className={styles.topButton} onClick={() => {}}>
             <Icon name="cog" className={styles.cogButton}></Icon>
           </Button>
-          <Button variant="icon" color="danger" className={styles.topButton} onClick={() => {}}>
+          <Button aria-label="Delete bucket" variant="icon" color="danger" className={styles.topButton} onClick={() => {}}>
             <Icon name="delete"></Icon>
           </Button>
         </FlexElement>

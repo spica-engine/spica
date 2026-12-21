@@ -5,7 +5,7 @@ import {
   type TableEmptyStateProps,
   type TableRowClickParams,
   type TableSkeletonCellParams,
-} from 'oziko-ui-kit';
+} from '@spica/ui-kit';
 import React from 'react'
 import styles from './Table.module.scss';
 

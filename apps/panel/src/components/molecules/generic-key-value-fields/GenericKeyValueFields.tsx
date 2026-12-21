@@ -1,4 +1,4 @@
-import {StringInput, Text} from "oziko-ui-kit";
+import {StringInput, Text} from "@spica/ui-kit";
 import styles from "../schema-field-shared.module.scss";
 
 type GenericKeyValueFieldsProps = {

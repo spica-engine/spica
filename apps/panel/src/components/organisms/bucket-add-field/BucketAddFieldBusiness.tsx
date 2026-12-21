@@ -17,6 +17,7 @@ import {
 import {useFormState} from "./BucketAddFieldHooks";
 import {configurationForEngine} from "../../../domain/fields/engineConfiguration";
 import {useEngine} from "../../../hooks/useEngine";
+import {findSchemaProblems} from "../../../domain/fields/schemaCheck";
 import type {BucketType, Properties} from "src/store/api/bucketApi";
 
 function isObjectEffectivelyEmpty(obj: Object): boolean {
@@ -55,7 +56,7 @@ function normalizeIndexConfig(
 
 export type BucketAddFieldBusinessProps = {
   onClose?: () => void;
-  onSaveAndClose: (values: FieldFormState) => void | Promise<BucketType>;
+  onSaveAndClose: (values: FieldFormState) => void | Promise<BucketType | void>;
   className?: string;
   popupId?: string;
   forbiddenFieldNames?: string[];
@@ -172,6 +173,14 @@ const BucketAddFieldBusiness: FC<BucketAddFieldBusinessProps> = ({
       return false;
     }
 
+    const problems = findSchemaProblems(
+      fieldDefinition.buildCreationFormApiProperty({...formValues, type: fieldType})
+    );
+    if (problems.length) {
+      setFormErrors({innerFields: problems.join("; ")});
+      return false;
+    }
+
     if (forbiddenFieldNames?.includes(formValues.fieldValues.title)) {
       setFormErrors(prev => ({
         ...prev,
@@ -247,7 +256,7 @@ const BucketAddFieldBusiness: FC<BucketAddFieldBusinessProps> = ({
       className={className}
       formValues={formValues}
       formErrors={formErrors}
-      error={(getErrorMessage(createBucketFieldError) || formErrors?.innerFields) ?? null}
+      error={isInnerField ? null : getErrorMessage(createBucketFieldError)}
       mainFormInputProperties={mainFormProperties}
       configurationInputProperties={configurationOptions as typeof configurationProperties}
       defaultInputProperty={defaultValueProperties}
@@ -261,6 +270,7 @@ const BucketAddFieldBusiness: FC<BucketAddFieldBusinessProps> = ({
       handleCreateInnerField={handleCreateInnerField}
       handleSaveInnerField={handleSaveInnerField}
       handleDeleteInnerField={handleDeleteInnerField}
+      onCancel={isInnerField ? onClose : undefined}
       popupId={popupId}
       type={fieldType as FieldKind}
       popupType={popupType}

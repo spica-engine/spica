@@ -82,7 +82,7 @@
   }
 
   .addButtonText {
-    color: var(--color-font-secondary);
+    color: var(--color-on-accent);
   }
 
   .addButton {
@@ -125,7 +125,7 @@
       box-shadow: 0 0 0 3px var(--color-accent-subtle, rgba(79, 110, 247, 0.1));
 
       .inputIconArea {
-        color: var(--color-accent);
+        color: var(--color-accent-text);
       }
     }
   }
@@ -154,4 +154,10 @@
   max-width: 100%;
   font-size: var(--font-size-xs) !important;
   position: absolute;
+}
+.warningText {
+  display: block;
+  margin-top: var(--spacing-5);
+  font-size: var(--font-size-xs) !important;
+  color: var(--color-warning, var(--color-text-muted)) !important;
 }

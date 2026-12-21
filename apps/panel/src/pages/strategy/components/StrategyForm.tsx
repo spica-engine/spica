@@ -13,7 +13,7 @@ import {
   StringInput,
   Text,
   TextAreaInput
-} from "oziko-ui-kit";
+} from "@spica/ui-kit";
 import {
   useAddStrategyMutation,
   useUpdateStrategyMutation,

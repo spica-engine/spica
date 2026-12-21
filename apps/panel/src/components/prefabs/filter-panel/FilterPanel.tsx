@@ -1,8 +1,9 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import type { FilterField, FilterConditionRow } from './types';
-import { OPERATORS_BY_TYPE, DEFAULT_OPERATOR, operatorNeedsValue, conditionsToMongoFilter, isConditionActive, formatConditionValue, parseRelationIds } from './filterPanelUtils';
+import { operatorsFor, defaultOperatorFor, operatorNeedsValue, conditionsToMongoFilter, isConditionActive, formatConditionValue, parseRelationIds, formatGeoCircle } from './filterPanelUtils';
 import styles from './FilterPanel.module.scss';
-import { StringInput, NumberInput, DateInput, BooleanInput, EnumInput, Popover } from 'oziko-ui-kit';
+import { StringInput, NumberInput, DateInput, BooleanInput, EnumInput, Popover, Select } from '@spica/ui-kit';
+import { useEngine } from '../../../hooks/useEngine';
 import RelationPicker from '../relation-picker/RelationPicker';
 
 interface FilterPanelProps {
@@ -71,6 +72,31 @@ const FieldTypeIcon = ({ type }: { type: string }) => {
           <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
         </svg>
       );
+    case 'array':
+      return (
+        <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+          <path d="M8 4H5v16h3" /><path d="M16 4h3v16h-3" />
+        </svg>
+      );
+    case 'file':
+      return (
+        <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" />
+        </svg>
+      );
+    case 'location':
+      return (
+        <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+          <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" />
+        </svg>
+      );
+    case 'json':
+      return (
+        <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+          <path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1" />
+          <path d="M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1" />
+        </svg>
+      );
     default: // string
       return (
         <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
@@ -82,11 +108,6 @@ const FieldTypeIcon = ({ type }: { type: string }) => {
   }
 };
 
-const ChevronDownIcon = () => (
-  <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-    <polyline points="6 9 12 15 18 9" />
-  </svg>
-);
 
 const CloseIcon = ({ size = 13 }: { size?: number }) => (
   <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
@@ -173,6 +194,40 @@ const RelationValueInput: React.FC<{
   );
 };
 
+// "Within distance of" editor: latitude, longitude and a radius in km, kept as "lat,lng,km".
+const GeoValueInput: React.FC<{ value: string; onChange: (value: string) => void }> = ({ value, onChange }) => {
+  const [lat = '', lng = '', km = ''] = value.split(',');
+  const update = (index: number, next: string) => {
+    const parts = [lat, lng, km];
+    parts[index] = next;
+    onChange(formatGeoCircle({ lat: parts[0] as any, lng: parts[1] as any, km: parts[2] as any }));
+  };
+  const box = (index: number, label: string, placeholder: string, current: string, step: string) => (
+    <label className={styles.geoField}>
+      <span className={styles.geoLabel}>{label}</span>
+      <input
+        className={styles.geoInput}
+        type="number"
+        inputMode="decimal"
+        step={step}
+        value={current}
+        placeholder={placeholder}
+        aria-label={label}
+        onChange={e => update(index, e.target.value)}
+      />
+    </label>
+  );
+  return (
+    <div className={styles.geoValue}>
+      {box(0, 'Lat', '41.01', lat, 'any')}
+      {box(1, 'Lng', '28.98', lng, 'any')}
+      {box(2, 'km', '5', km, 'any')}
+    </div>
+  );
+};
+
+const UNGROUPED = 'Fields';
+
 const FilterPanel: React.FC<FilterPanelProps> = ({
   fields,
   initialConditions,
@@ -185,18 +240,33 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
     initialConditions && initialConditions.length ? initialConditions : [createEmptyCondition()]
   );
 
+  const engine = useEngine();
   const fieldMap = useMemo(() => new Map(fields.map(f => [f.key, f])), [fields]);
+
+  // Top-level fields first, then one group per object whose inner fields are filterable.
+  const fieldGroups = useMemo(() => {
+    const groups = new Map<string, { label: string; value: string }[]>();
+    for (const f of fields) {
+      const group = f.group ?? UNGROUPED;
+      if (!groups.has(group)) groups.set(group, []);
+      // Full path as the label, so the picker shows "profile › address › geo" once chosen
+      // and searching for a parent name finds its fields.
+      groups.get(group)!.push({ label: f.label, value: f.key });
+    }
+    return [...groups.entries()].map(([label, items]) => ({ label, items }));
+  }, [fields]);
 
   const activeCount = useMemo(() => conditions.filter(isConditionActive).length, [conditions]);
 
   const handleFieldChange = useCallback((id: string, fieldKey: string) => {
     const field = fieldMap.get(fieldKey);
-    const newOperator = field ? DEFAULT_OPERATOR[field.type] : 'contains';
-    const defaultValue = field?.type === 'boolean' ? 'true' : '';
+    const newOperator = defaultOperatorFor(field, engine);
+    const isBoolean = field?.type === 'boolean' || (field?.type === 'array' && field.itemType === 'boolean');
+    const defaultValue = isBoolean ? 'true' : '';
     setConditions(prev =>
       prev.map(c => c.id === id ? { ...c, field: fieldKey, operator: newOperator, value: defaultValue } : c)
     );
-  }, [fieldMap]);
+  }, [fieldMap, engine]);
 
   const handleOperatorChange = useCallback((id: string, operator: string) => {
     setConditions(prev =>
@@ -273,11 +343,16 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
       <div className={styles.fpRows}>
         {conditions.map((condition, index) => {
           const field = condition.field ? fieldMap.get(condition.field) : undefined;
-          const operators = field ? OPERATORS_BY_TYPE[field.type] : OPERATORS_BY_TYPE.string;
+          const operators = operatorsFor(field, engine);
+          // Values typed for an array condition use the input for the array's item type.
+          const valueType = field?.type === 'array' ? field.itemType ?? 'string' : field?.type;
           const showValueInput = operatorNeedsValue(condition.operator);
 
           return (
-            <div key={condition.id} className={styles.filterRow}>
+            <div
+              key={condition.id}
+              className={`${styles.filterRow} ${field?.type === 'location' && showValueInput ? styles.filterRowGeo : ''}`}
+            >
               {/* Logic badge or spacer */}
               {index === 0 ? (
                 <div />
@@ -293,37 +368,39 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
               )}
 
               {/* Field select */}
-              <div className={styles.fSelectWrap}>
-                <div className={styles.fSelectIcon}>
-                  <FieldTypeIcon type={field?.type ?? 'string'} />
-                </div>
-                <select
-                  className={styles.fSelect}
-                  value={condition.field}
-                  onChange={e => handleFieldChange(condition.id, e.target.value)}
-                >
-                  <option value="">Select field…</option>
-                  {fields.map(f => (
-                    <option key={f.key} value={f.key}>{f.label}</option>
-                  ))}
-                </select>
-                <div className={styles.fSelectArrow}><ChevronDownIcon /></div>
-              </div>
+              <Select
+                aria-label="Filter field"
+                className={styles.fSelect}
+                popupClassName={styles.selectPopup}
+                dimensionX="fill"
+                dimensionY={32}
+                prefix={{
+                  children: <FieldTypeIcon type={field?.type ?? 'string'} />,
+                  className: styles.fSelectIcon,
+                  alignment: 'center',
+                  dimensionX: 'hug',
+                }}
+                searchable={fields.length > 8}
+                searchLabel="Search fields"
+                placeholder="Select field…"
+                groups={fieldGroups.length > 1 ? fieldGroups : undefined}
+                options={fieldGroups.length > 1 ? undefined : fieldGroups[0]?.items ?? []}
+                value={condition.field || undefined}
+                onChange={v => handleFieldChange(condition.id, String(v))}
+              />
 
               {/* Operator select */}
-              <div className={styles.opSelectWrap}>
-                <select
-                  className={styles.opSelect}
-                  value={condition.operator}
-                  onChange={e => handleOperatorChange(condition.id, e.target.value)}
-                  disabled={!condition.field}
-                >
-                  {operators.map(op => (
-                    <option key={op.value} value={op.value}>{op.label}</option>
-                  ))}
-                </select>
-                <div className={styles.opSelectArrow}><ChevronDownIcon /></div>
-              </div>
+              <Select
+                aria-label="Filter operator"
+                className={styles.opSelect}
+                popupClassName={styles.selectPopup}
+                dimensionX="fill"
+                dimensionY={32}
+                options={operators}
+                value={condition.operator}
+                onChange={v => handleOperatorChange(condition.id, String(v))}
+                disabled={!condition.field}
+              />
 
               {/* Value input */}
               <div className={!showValueInput ? styles.valInputHidden : undefined}>
@@ -333,7 +410,19 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
                     value={condition.value}
                     onChange={v => handleValueChange(condition.id, v)}
                   />
-                ) : field?.type === 'boolean' ? (
+                ) : field?.type === 'location' ? (
+                  <GeoValueInput
+                    value={condition.value}
+                    onChange={v => handleValueChange(condition.id, v)}
+                  />
+                ) : field?.type === 'json' ? (
+                  <StringInput
+                    value={condition.value}
+                    onChange={v => handleValueChange(condition.id, v)}
+                    inputProps={{ placeholder: 'key or nested.key', 'aria-label': 'JSON key' } as any}
+                    className={styles.compactInput}
+                  />
+                ) : valueType === 'boolean' ? (
                   <BooleanInput
                     checked={condition.value !== 'false'}
                     onChange={checked => handleValueChange(condition.id, checked ? 'true' : 'false')}
@@ -347,18 +436,18 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
                     onChange={v => handleValueChange(condition.id, String(v))}
                     className={styles.compactInput}
                   />
-                ) : field?.type === 'number' ? (
+                ) : valueType === 'number' ? (
                   <NumberInput
                     value={condition.value !== '' ? Number(condition.value) : undefined}
                     onChange={v => handleValueChange(condition.id, v === undefined ? '' : String(v))}
                     inputProps={{ disabled: !condition.field }}
                     className={styles.compactInput}
                   />
-                ) : field?.type === 'date' ? (
+                ) : valueType === 'date' ? (
                   <div className={styles.compactInput}>
                     <DateInput
                       value={condition.value || null}
-                      onChange={d => handleValueChange(condition.id, d.toISOString())}
+                      onChange={d => handleValueChange(condition.id, d ? d.toISOString() : '')}
                       datePickerProps={{showTime: true, format: "YYYY-MM-DD HH:mm:ss"}}
                     />
                   </div>
@@ -377,6 +466,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
                 className={styles.rowRmBtn}
                 onClick={() => handleRemove(condition.id)}
                 type="button"
+                aria-label="Remove condition"
               >
                 <CloseIcon size={13} />
               </button>
@@ -400,7 +490,9 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
               return (
                 <div key={tag.id} className={styles.filterTag}>
                   <span className={styles.filterTagField}>{f?.label ?? tag.field}</span>
-                  <span className={styles.filterTagOp}>{tag.operator}</span>
+                  <span className={styles.filterTagOp}>
+                    {operatorsFor(f, engine).find(op => op.value === tag.operator)?.label ?? tag.operator}
+                  </span>
                   {displayVal && <span className={styles.filterTagVal}>{displayVal}</span>}
                   <span
                     className={styles.filterTagRm}

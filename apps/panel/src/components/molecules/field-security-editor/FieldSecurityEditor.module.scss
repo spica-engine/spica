@@ -5,17 +5,55 @@
 
   .options {
     width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-xs);
   }
 
   .option {
-    width: 100% !important;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--gap-md);
+    width: 100%;
+    padding: var(--padding-sm) var(--padding-md);
+    border-radius: var(--border-radius-md);
     cursor: pointer;
+    box-sizing: border-box;
 
-    .optionDescription {
-      color: var(--color-font-secondary);
-      font-size: var(--font-size-xs);
-      text-align: right;
+    &:hover {
+      background-color: var(--color-hover);
     }
+  }
+
+  .optionChecked {
+    background-color: var(--color-menu-contrast);
+  }
+
+  .radio {
+    margin: 2px 0 0;
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+  }
+
+  .optionText {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .optionLabel {
+    color: var(--color-font-primary);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+  }
+
+  .optionDescription {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
   }
 
   .body {
@@ -50,7 +88,7 @@
       // part of the model, so it can neither be selected nor submitted.
       pointer-events: none;
       user-select: none;
-      color: var(--color-font-secondary);
+      color: var(--color-text-muted);
       font-family: var(--font-family-base);
       font-size: var(--font-size-xs);
       line-height: 1.7;
@@ -66,7 +104,7 @@
   }
 
   .note {
-    color: var(--color-font-secondary);
+    color: var(--color-text-muted);
     font-size: var(--font-size-xs);
   }
 }

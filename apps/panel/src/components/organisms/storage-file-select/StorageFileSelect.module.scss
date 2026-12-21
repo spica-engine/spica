@@ -19,6 +19,18 @@
   overflow-y: auto;
   padding: var(--padding-lg);
 
+  .fileButton {
+    width: 240px;
+    height: 240px;
+    border-radius: var(--border-radius-lg, 8px);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-primary, #4f46e5);
+      outline-offset: 2px;
+    }
+  }
+
   .file {
     width: 240px;
     height: 240px;
@@ -30,6 +42,7 @@
 }
 
 .endIndicator,
+.errorState,
 .emptyState {
   grid-column: 1 / -1;
   text-align: center;
@@ -48,4 +61,7 @@
   border-radius: var(--border-radius-lg);
   padding: var(--padding-xl);
   font-size: var(--font-size-lg);
+}
+.errorState {
+  color: var(--color-danger, #d92d20);
 }

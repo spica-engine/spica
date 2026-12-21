@@ -1,5 +1,5 @@
 import type {Property, Properties} from "src/store/api/bucketApi";
-import type {FieldRegistry} from "src/domain/fields/types";
+import type {FieldKind, FieldRegistry} from "src/domain/fields/types";
 
 export type ValidationErrors = {
   [key: string]: string | ValidationErrors | undefined;
@@ -21,15 +21,14 @@ export class BucketEntryValidator {
     const errors: ValidationErrors = {};
 
     for (const [key, property] of Object.entries(properties || {})) {
-      const kind = property.type;
-      const field = this.fieldRegistry[kind];
-      
+      const field = this.fieldRegistry[property.type as FieldKind];
+
       if (!field) {
         continue;
       }
 
       const val = field.getSaveReadyValue(value[key], property);
-      const required = requiredFields?.includes(key) ? true : property.required;
+      const required = Boolean(requiredFields?.includes(key));
       const msg = field.validateValue(val, property, required);
       
       if (msg) {
@@ -43,23 +42,16 @@ export class BucketEntryValidator {
     };
   }
 
-  findFirstErrorId(
-    errors: ValidationErrors,
-    properties: Properties,
-    prefix = ""
-  ): string | null {
-    for (const [key, error] of Object.entries(errors)) {
-      const fullKey = prefix ? `${prefix}.${key}` : key;
-      const property = properties[key];
-
-      if (typeof error === "string" && property?.id) {
-        return property.id;
-      } else if (typeof error === "object" && property?.properties) {
-        const nestedId = this.findFirstErrorId(error, property.properties, fullKey);
+  findFirstErrorId(errors: ValidationErrors, properties: Properties): string | null {
+    for (const [key, property] of Object.entries(properties || {})) {
+      const error = errors?.[key];
+      if (!error) continue;
+      if (typeof error === "object" && property?.properties) {
+        const nestedId = this.findFirstErrorId(error, property.properties);
         if (nestedId) return nestedId;
       }
+      if (property?.id) return property.id;
     }
     return null;
   }
 }
-

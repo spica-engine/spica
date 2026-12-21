@@ -34,7 +34,8 @@ export type ModuleStatusArgs = {
 export const statusApi = baseApi.injectEndpoints({
   endpoints: builder => ({
     getStatuses: builder.query<StatusModule[], void>({
-      query: () => ({url: "status"})
+      query: () => ({url: "status"}),
+      providesTags: ["Stats"]
     }),
 
     getModuleStatus: builder.query<StatusModule, ModuleStatusArgs>({

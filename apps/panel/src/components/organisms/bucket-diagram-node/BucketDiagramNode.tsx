@@ -1,6 +1,6 @@
 import {memo} from "react";
 import {Handle, Position, type NodeProps, type Node as RFNode} from "@xyflow/react";
-import {Icon, type IconName} from "oziko-ui-kit";
+import {Icon, type IconName} from "@spica/ui-kit";
 import styles from "./BucketDiagramNode.module.scss";
 
 export type NodeFocusVariant = "focused" | "related" | "unfocused";
@@ -9,7 +9,8 @@ export type BucketDiagramNodeData = {
   bucketId: string;
   title: string;
   icon: IconName;
-  size: number;
+  width: number;
+  height: number;
   fieldCount: number;
   relationCount: number;
   isIsolated: boolean;
@@ -26,7 +27,7 @@ const focusClassMap: Record<NodeFocusVariant, string> = {
 };
 
 const BucketDiagramNode = ({data}: NodeProps<BucketDiagramFlowNode>) => {
-  const {title, icon, size, fieldCount, relationCount, isIsolated, focus, selected} = data;
+  const {title, icon, width, height, fieldCount, relationCount, isIsolated, focus, selected} = data;
 
   const classNames = [
     styles.bucketDiagramNode,
@@ -38,23 +39,23 @@ const BucketDiagramNode = ({data}: NodeProps<BucketDiagramFlowNode>) => {
     .join(" ");
 
   return (
-    <div className={classNames} style={{width: size, height: size}}>
+    <div className={classNames} style={{width, height}} title={title}>
       <Handle type="target" position={Position.Left} className={styles.handle} />
       <Handle type="source" position={Position.Right} className={styles.handle} />
 
       <Icon name={icon} className={styles.icon} />
-      <span className={styles.title} title={title}>
-        {title}
-      </span>
-      <div className={styles.meta}>
-        <span className={styles.metaItem}>
-          <Icon name="fields" size="xs" />
-          {fieldCount}
-        </span>
-        <span className={styles.metaItem}>
-          <Icon name="accountTree" size="xs" />
-          {relationCount}
-        </span>
+      <div className={styles.body}>
+        <span className={styles.title}>{title}</span>
+        <div className={styles.meta}>
+          <span className={styles.metaItem} title={`${fieldCount} fields`}>
+            <Icon name="fields" size="xs" />
+            {fieldCount}
+          </span>
+          <span className={styles.metaItem} title={`${relationCount} relations`}>
+            <Icon name="accountTree" size="xs" />
+            {relationCount}
+          </span>
+        </div>
       </div>
     </div>
   );

@@ -15,6 +15,7 @@ import {
   JsonCell,
   RelationCell,
   ReadonlyCell,
+  RichtextCell,
 } from "./cells";
 
 
@@ -96,6 +97,11 @@ class CellRegistry {
     this.register("relation", {
       component: RelationCell,
       defaultValue: null,
+    });
+
+    this.register("richtext", {
+      component: RichtextCell,
+      defaultValue: "",
     });
 
     this.register("uuid", {

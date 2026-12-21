@@ -1,14 +1,51 @@
 .resourceLink {
-  display: inline-flex;
-  align-items: center;
-  color: var(--color-font-primary);
+  color: var(--color-text-primary);
   text-decoration: none;
-
-  span {
-    font-weight: bold;
-  }
 
   &:hover {
     text-decoration: underline;
+  }
+}
+
+.muted {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--font-size-sm);
+}
+
+.filters {
+  gap: 8px;
+}
+
+.control {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+  min-width: 0;
+}
+
+.dateLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+@media (max-width: 600px) {
+  .control {
+    flex: 1 1 140px;
+  }
+
+  .dateLabel {
+    flex: 1 1 100%;
+
+    .control {
+      flex: 1;
+    }
   }
 }

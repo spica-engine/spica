@@ -1,38 +1,26 @@
 import React, {type FC, useMemo, useState, useEffect} from "react";
 import {useNavigate, useLocation} from "react-router-dom";
 import styles from "./SideBar.module.scss";
-import {Icon, type IconName, createTheme} from "oziko-ui-kit";
+import {Icon, type IconName} from "@spica/ui-kit";
+import {
+  onThemeChange,
+  readThemePreference,
+  resolveTheme,
+  setThemePreference,
+  type ThemePreference
+} from "../../../theme/themePreference";
+
+const NEXT_THEME: Record<ThemePreference, ThemePreference> = {
+  system: "light",
+  light: "dark",
+  dark: "system"
+};
 import Logo from "../../atoms/logo/Logo";
 import {getNavigationComponent} from "../../../components/prefabs/navigations/navigation-registry";
 import {sideBarItems, type SideBarItem} from "../../../pages/home/sidebarItems";
 import {useEngine} from "../../../hooks/useEngine";
 import {isFeatureAvailable} from "../../../utils/engineFeatures";
-
-const pathToSidebarId: Array<[RegExp, string]> = [
-  [/^\/bucket/, "bucket"],
-  [/^\/function/, "function"],
-  [/^\/passport\/observability/, "observability"],
-  [/^\/activity/, "observability"],
-  [/^\/activity/, "accessManagement"],
-  [/^\/passport/, "accessManagement"],
-  [/^\/config/, "config"],
-  [/^\/webhook/, "webhook"],
-  [/^\/storage/, "storage"],
-  // `/dashboard` (with or without an :id) resolves to the dashboard section so the
-  // DashboardNavigation renders on the landing view. The bottom "Home" button still
-  // routes here; it simply is not the item that owns the active navigator.
-  [/^\/dashboard/, "dashboard"],
-];
-
-const getActiveItemFromPath = (pathname: string, items: SideBarItem[]): SideBarItem => {
-  for (const [pattern, id] of pathToSidebarId) {
-    if (pattern.test(pathname)) {
-      const found = items.find(i => i.id === id);
-      if (found) return found;
-    }
-  }
-  return items.find(i => !i.separator) ?? items[0];
-};
+import {getActiveItemFromPath} from "./sidebarSection";
 
 type TypeSideBar = {
   toggleIconName?: IconName;
@@ -97,6 +85,12 @@ const railSvgMap: Record<string, React.ReactElement> = {
       <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
     </svg>
   ),
+  themeSystem: (
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+      <rect x="2" y="3" width="20" height="14" rx="2"/>
+      <line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+    </svg>
+  ),
   themeMoon: (
     <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
       <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
@@ -120,13 +114,16 @@ const SideBar: FC<TypeSideBar> = ({
   const [activeSideBarItem, setActiveSideBarItem] = useState<SideBarItem>(
     () => getActiveItemFromPath(location.pathname, availableItems)
   );
-  const [isDark, setIsDark] = useState<boolean>(
-    () => localStorage.getItem("themeMode") === "dark"
+  const [themePreference, setThemePreferenceState] = useState<ThemePreference>(readThemePreference);
+  const [resolvedTheme, setResolvedTheme] = useState(() => resolveTheme());
+  useEffect(
+    () =>
+      onThemeChange(() => {
+        setThemePreferenceState(readThemePreference());
+        setResolvedTheme(resolveTheme());
+      }),
+    []
   );
-
-  useEffect(() => {
-    createTheme({palette: {mode: isDark ? "dark" : "light"}});
-  }, []);
 
   useEffect(() => {
     setActiveSideBarItem(getActiveItemFromPath(location.pathname, availableItems));
@@ -161,13 +158,14 @@ const SideBar: FC<TypeSideBar> = ({
     });
   };
 
-  const toggleTheme = () => {
-    const newIsDark = !isDark;
-    setIsDark(newIsDark);
-    const mode = newIsDark ? "dark" : "light";
-    localStorage.setItem("themeMode", mode);
-    createTheme({palette: {mode}});
-  };
+  // System -> Light -> Dark -> System. "System" follows the computer's appearance setting.
+  const cycleTheme = () => setThemePreference(NEXT_THEME[themePreference]);
+  const themeLabel =
+    themePreference === "system"
+      ? `Theme: System (${resolvedTheme}). Click for Light`
+      : themePreference === "light"
+      ? "Theme: Light. Click for Dark"
+      : "Theme: Dark. Click to follow the system";
 
   const NavigationComponent = activeSideBarItem
     ? getNavigationComponent(activeSideBarItem.id)
@@ -204,10 +202,15 @@ const SideBar: FC<TypeSideBar> = ({
 
         <button
           className={styles.menuItem}
-          title={isDark ? "Switch to Light" : "Switch to Dark"}
-          onClick={toggleTheme}
+          title={themeLabel}
+          aria-label={themeLabel}
+          onClick={cycleTheme}
         >
-          {isDark ? railSvgMap.themeSun : railSvgMap.themeMoon}
+          {themePreference === "system"
+            ? railSvgMap.themeSystem
+            : themePreference === "light"
+            ? railSvgMap.themeSun
+            : railSvgMap.themeMoon}
         </button>
 
         {bottomItems.map((item) => {

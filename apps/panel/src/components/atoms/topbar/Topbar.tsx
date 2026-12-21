@@ -1,4 +1,4 @@
-import {FluidContainer} from "oziko-ui-kit";
+import {FluidContainer} from "@spica/ui-kit";
 import React, {memo, type FC} from "react";
 import styles from "./Topbar.module.scss";
 import ProfilePopover from "../../molecules/profile-popover/ProfilePopover";

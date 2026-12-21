@@ -9,7 +9,7 @@
 }
 
 .scrollableContainer {
-   max-height: 250px;
+   max-height: min(360px, 45vh);
    overflow-y: auto;
    width: 100%;
    scrollbar-gutter: stable;
@@ -53,7 +53,7 @@ $relation-option-columns: 220px 1fr;
    font-size: var(--font-size-xs);
    font-weight: 600;
    text-transform: uppercase;
-   color: var(--color-font-secondary);
+   color: var(--color-text-muted);
    border-bottom: var(--border-default);
 }
 
@@ -88,4 +88,19 @@ $relation-option-columns: 220px 1fr;
 .loader, .endMessage {
    padding: var(--padding-md);
    text-align: center;
+}
+.scrollableContainer .itemSelected {
+   background-color: var(--color-accent-subtle);
+}
+
+.optionCheck {
+   color: var(--color-accent-text);
+   margin-right: var(--spacing-4);
+   font-weight: 600;
+}
+
+/* Embedded filter panel: fill the picker instead of the standalone panel's fixed width
+   (doubled class so it wins over FilterPanel's own width regardless of CSS order). */
+.filter.filter {
+  width: 100%;
 }

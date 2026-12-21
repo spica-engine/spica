@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, FlexElement, Icon, Spinner, Table, type TableColumn } from "oziko-ui-kit";
-import InfiniteScroll from "react-infinite-scroll-component";
+import { Button, FlexElement, Icon, type TableColumn } from "@spica/ui-kit";
 import {
   useGetIdentitiesQuery,
   useGetIdentityQuery,
@@ -8,7 +7,10 @@ import {
 } from "../../store/api/identityApi";
 import { useGetPoliciesQuery, type Policy } from "../../store/api/policyApi";
 import DeleteIdentity from "../../components/prefabs/delete-identity/DeleteIdentity";
-import { useInfiniteList } from "../../hooks/useInfiniteList";
+import { usePagedList } from "../../hooks/usePagedList";
+import PagedTable from "../../components/organisms/paged-table/PagedTable";
+import { buildSearchFilter } from "../../utils/accessListQuery";
+import { policyDisplayName } from "../../utils/policyDisplayName";
 import IdentityDrawer from "./IdentityDrawer";
 import styles from "../shared/EntityPage.module.scss";
 import bucketStyles from "../bucket/Bucket.module.scss";
@@ -28,19 +30,34 @@ const Identity = () => {
 
   const openIdentityId = (location.state as { openIdentityId?: string })?.openIdentityId;
 
-  const { currentData: identityResponse, isLoading, isFetching } = useGetIdentitiesQuery({
-    paginate: true,
-    limit: PAGE_SIZE,
-    skip,
-    ...(appliedFilter ? {filter: appliedFilter} : {}),
-  });
+  const queryFilter = useMemo(
+    () => buildSearchFilter("identifier", searchQuery, appliedFilter),
+    [searchQuery, appliedFilter]
+  );
 
-  const { allItems, hasMore, handleLoadMore, resetList } = useInfiniteList<IdentityType>({
-    response: identityResponse,
+  const { currentData: identityResponse, isLoading, isFetching } = useGetIdentitiesQuery(
+    {
+      paginate: true,
+      limit: PAGE_SIZE,
+      skip,
+      ...(queryFilter ? { filter: queryFilter } : {}),
+    },
+    { refetchOnMountOrArgChange: true }
+  );
+
+  const {
+    items: allItems,
+    total,
+    hasMore,
+    isFetchingMore,
+    loadMore,
+    reset: resetList,
+  } = usePagedList<IdentityType>({
+    page: identityResponse?.data,
+    total: identityResponse?.meta?.total,
     isFetching,
     pageSize: PAGE_SIZE,
-    queryKey: JSON.stringify(appliedFilter ?? null),
-    scrollContainerId: "identity-scroll-container",
+    queryKey: JSON.stringify(queryFilter ?? null),
     skip,
     setSkip,
   });
@@ -85,7 +102,7 @@ const Identity = () => {
 
   const policyNameMap = useMemo(() => {
     const map = new Map<string, string>();
-    (policies ?? []).forEach((p: Policy) => map.set(idOf(p)!, p.name));
+    (policies ?? []).forEach((p: Policy) => map.set(idOf(p)!, policyDisplayName(p.name)));
     return map;
   }, [policies]);
 
@@ -102,7 +119,8 @@ const Identity = () => {
   const handleCloseDrawer = useCallback(() => {
     setIsDrawerOpen(false);
     setSelectedIdentity(null);
-  }, []);
+    resetList();
+  }, [resetList]);
 
   const columns: TableColumn<IdentityType>[] = useMemo(
     () => [
@@ -111,14 +129,18 @@ const Identity = () => {
         key: "recordId",
         width: "220px",
         minWidth: "220px",
-        renderCell: ({ row }) => <span>{idOf(row)}</span>,
+        renderCell: ({ row }) => <span className={styles.ellipsisCell}>{idOf(row)}</span>,
       },
       {
         header: <FlexElement>Identifier</FlexElement>,
         key: "identifier",
-        width: "200px",
+        width: "240px",
         minWidth: "150px",
-        renderCell: ({ row }) => <span>{row.identifier}</span>,
+        renderCell: ({ row }) => (
+          <span className={styles.ellipsisCell} title={row.identifier}>
+            {row.identifier}
+          </span>
+        ),
       },
       {
         header: <FlexElement>Policies</FlexElement>,
@@ -130,7 +152,7 @@ const Identity = () => {
             .map((id) => policyNameMap.get(id) || id)
             .join(", ");
           return (
-            <span title={policyNames}>
+            <span className={styles.ellipsisCell} title={policyNames}>
               {policyNames || "—"}
             </span>
           );
@@ -162,7 +184,12 @@ const Identity = () => {
               variant="icon"
               color="default"
               className={styles.actionButton}
-              onClick={() => handleOpenEditDrawer(row)}
+              title="Edit identity"
+              aria-label={`Edit ${row.identifier}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleOpenEditDrawer(row);
+              }}
             >
               <Icon name="pencil" />
             </Button>
@@ -172,7 +199,12 @@ const Identity = () => {
                   variant="icon"
                   color="danger"
                   className={styles.actionButton}
-                  onClick={onOpen}
+                  title="Delete identity"
+                  aria-label={`Delete ${row.identifier}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpen(e);
+                  }}
                 >
                   <Icon name="delete" />
                 </Button>
@@ -185,16 +217,6 @@ const Identity = () => {
     [handleOpenEditDrawer, policyNameMap, resetList]
   );
 
-  const filteredItems = useMemo(() => {
-    if (!searchQuery.trim()) return allItems;
-    const q = searchQuery.toLowerCase();
-    return allItems.filter(
-      (item) =>
-        item.identifier?.toLowerCase().includes(q) ||
-        idOf(item)?.toLowerCase().includes(q)
-    );
-  }, [allItems, searchQuery]);
-
   return (
     <div className={bucketStyles.container}>
       <IdentityActionBar
@@ -206,37 +228,38 @@ const Identity = () => {
         }}
       />
 
-      <div id="identity-scroll-container" className={styles.scrollContainer}>
-        <InfiniteScroll
-          dataLength={filteredItems.length}
-          next={handleLoadMore}
-          hasMore={hasMore}
-          loader={
-            <FlexElement dimensionX="fill" alignment="center">
-              <Spinner size="small" />
-            </FlexElement>
-          }
-          scrollableTarget="identity-scroll-container"
-        >
-          <Table
-            columns={columns}
-            data={filteredItems}
-            loading={isLoading}
-            skeletonRowCount={10}
-            onRowClick={({ row }) => handleOpenEditDrawer(row)}
-            emptyState={{
-              title: "No identities found",
-              description: "There are no identities yet. Create one to get started.",
-              actions: (
-                <Button onClick={handleOpenCreateDrawer}>
-                  <Icon name="plus" size={14} />
-                  New Identity
-                </Button>
-              ),
-            }}
-          />
-        </InfiniteScroll>
-      </div>
+      <PagedTable<IdentityType>
+        columns={columns}
+        data={allItems}
+        loading={isLoading}
+        skeletonRowCount={10}
+        totalCount={total}
+        hasMore={hasMore}
+        isFetchingMore={isFetchingMore}
+        onLoadMore={loadMore}
+        itemNoun="identities"
+        stickyLastColumn
+        onRowClick={({ row }) => handleOpenEditDrawer(row)}
+        emptyState={
+          queryFilter
+            ? {
+                title: "No identities match",
+                description: searchQuery.trim()
+                  ? `No identity identifier contains “${searchQuery.trim()}”.`
+                  : "No identities match the current filter.",
+              }
+            : {
+                title: "No identities found",
+                description: "There are no identities yet. Create one to get started.",
+                actions: (
+                  <Button onClick={handleOpenCreateDrawer}>
+                    <Icon name="plus" size={14} />
+                    New Identity
+                  </Button>
+                ),
+              }
+        }
+      />
 
       <IdentityDrawer
         isOpen={isDrawerOpen}

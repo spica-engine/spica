@@ -1,150 +1,262 @@
-.modal {
-  width: 330px !important;
-  min-width: 330px !important;
-  padding: 0 !important;
-}
-
 .contentContainer {
-  max-width: 100% !important;
-  width: 100% !important;
-  > div,
-  > div input {
-    width: 100% !important;
-  }
-}
-
-.modalBody {
-  padding: var(--padding-md) !important;
-}
-.buttonWrapper {
-  width: 100%;
   display: flex;
-  justify-content: space-between;
-  flex-direction: row-reverse;
-  gap: var(--gap-md);
-  justify-content: space-between !important;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
 
-  .buttonInnerFields {
-    background: var(--color-soft) !important;
-    width: 168px;
-    min-width: 168px !important;
-  }
+.innerForm {
+  gap: 10px;
+}
 
-  .saveAndCloseButton {
-    width: 133px;
-    min-width: 123px !important;
-    height: 38px !important;
-  }
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.headerIcon {
+  display: inline-flex;
+  color: var(--color-text-muted);
+}
+
+.headerTitle {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.formSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.inputRow {
+  width: 100%;
+  min-width: 0;
 }
 
 .tab {
   font-size: var(--font-size-md);
+  padding-bottom: var(--padding-sm) !important;
+
   div:not(:nth-child(1)) {
     cursor: pointer;
   }
 }
 
-.smallTab {
-  padding-bottom: var(--padding-sm) !important;
-}
-
-.bigTab {
-  padding-bottom: var(--padding-md) !important;
-  > div:nth-child(2) {
-    padding-left: var(--padding-md) !important;
-  }
-  > div:last-child {
-    padding-right: var(--padding-md) !important;
-  }
-}
-
-.configurationOptionsContainer {
-  width: 100%;
+.tabPanel {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  > div > div {
-    gap: 0 !important;
-  }
+  width: 100%;
+  min-width: 0;
 }
 
-.innerFieldItem {
-  justify-content: space-between !important;
+.innerFieldList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.innerFieldActions button {
+.innerField {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.innerFieldRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 10px;
+  min-width: 0;
+}
+
+.innerFieldIcon {
+  display: inline-flex;
+  color: var(--color-text-muted);
+}
+
+.innerFieldName {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.innerFieldType {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.innerFieldActions {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
   padding: 0;
-  min-width: none;
-}
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
 
-.innerFieldPrefix {
-  overflow: visible;
-  width: auto;
-  justify-content: flex-start !important;
-  > div {
-    justify-content: flex-start !important;
+  &:hover {
+    background: var(--color-surface-2);
+    color: var(--color-text-primary);
   }
 }
 
-.error {
-  top: "100%" !important;
-  bottom: unset !important;
-  width: 100% !important;
+.danger:hover {
+  color: var(--color-danger);
 }
 
-.errorMessage {
+.nestedEditor {
+  margin: 0 8px 8px;
+  padding: 10px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-menu-background);
+}
+
+.emptyInnerFields {
+  padding: 8px 10px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.addInnerField {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 5px 10px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.typePickerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+}
+
+.typePicker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 4px;
+}
+
+.typeOption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--color-accent);
+  }
+}
+
+.linkButton {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-accent-text);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.fieldError {
+  display: block;
+  margin-top: 4px;
+  color: var(--color-danger) !important;
+  font-size: var(--font-size-xs) !important;
+  white-space: normal;
+}
+
+.formError {
   color: var(--color-danger);
   font-size: var(--font-size-sm);
-  text-align: center;
-}
-
-.defaultError {
-  position: absolute;
-  bottom: 15px;
-  left: 10px;
-  max-width: calc(100% - 155px);
-}
-
-.innerFieldsError {
-  height: 10px;
-}
-
-.errorTextContainer {
-  position: relative;
-  width: 100%;
-}
-
-.errorText {
-  font-size: var(--font-size-xs) !important;
-  width: 100%;
-  position: static;
-  white-space: normal;
   word-break: break-word;
-  max-height: 40px;
 }
 
-.selectInnerField span {
-  max-width: unset !important;
-}
-
-.selectInnerFieldPopup > div {
-  width: 100% !important;
-}
-
-.multipleSelectionTab {
+.footer {
   display: flex;
-  flex-direction: column;
-  gap: var(--gap-md);
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
 }
 
-.presetsContainer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-md);
+// The top-level dialog keeps its title on screen while the form scrolls, level with the
+// close button, the same way the footer stays at the bottom.
+.contentContainer:not(.innerForm) > .header {
+  position: sticky;
+  top: -14px;
+  z-index: 2;
+  margin-top: -14px;
+  padding-top: 14px;
+  padding-right: 32px;
+  background: var(--color-menu-background);
 }
 
-.securityContainer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-md);
+.draftOpen {
+  outline: 2px solid var(--color-danger);
+  outline-offset: 2px;
+}
+
+.contentContainer:not(.innerForm) > .footer {
+  position: sticky;
+  bottom: -14px;
+  z-index: 1;
+  margin-bottom: -14px;
+  padding-bottom: 14px;
+  background: var(--color-menu-background);
+}
+
+.footerError {
+  flex: 1;
+  min-width: 0;
 }

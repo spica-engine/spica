@@ -9,15 +9,15 @@ import {
   Chip,
   DatePicker,
   Icon,
-  Button,
-  type TypeFilterValue
-} from "oziko-ui-kit";
+  Button
+} from "@spica/ui-kit";
 import {useFormik} from "formik";
 import {
   STORAGE_TYPE_OPTIONS,
   STORAGE_SIZE_UNITS,
   STORAGE_CREATED_AT_PRESETS,
-  createStorageFilterDefaultValues
+  createStorageFilterDefaultValues,
+  type TypeFilterValue
 } from "../../../utils/storageFilter";
 
 type TypeStorageFilter = {
@@ -46,7 +46,9 @@ const StorageFilter: FC<TypeStorageFilter> = ({onApply, onCancel, initialValues}
     <form onSubmit={formik.handleSubmit}>
       <FlexElement
         dimensionX={515}
-        dimensionY={350}
+        dimensionY="hug"
+        // Height follows the content (a fixed 350px clipped it); never wider than the screen.
+        style={{minHeight: 350, maxWidth: "100%"}}
         gap={10}
         className={styles.container}
         direction="vertical"
@@ -105,7 +107,7 @@ const StorageFilter: FC<TypeStorageFilter> = ({onApply, onCancel, initialValues}
                   <Select
                     dimensionY="fill"
                     options={STORAGE_SIZE_UNITS}
-                    dimensionX={60}
+                    dimensionX={84}
                     onChange={v => formik.setFieldValue("fileSize.min.unit", v)}
                     alignment="rightCenter"
                     placeholder=""
@@ -135,7 +137,7 @@ const StorageFilter: FC<TypeStorageFilter> = ({onApply, onCancel, initialValues}
                   <Select
                     dimensionY="fill"
                     options={STORAGE_SIZE_UNITS}
-                    dimensionX={60}
+                    dimensionX={84}
                     onChange={v => formik.setFieldValue("fileSize.max.unit", v)}
                     alignment="rightCenter"
                     placeholder=""

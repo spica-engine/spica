@@ -9,8 +9,8 @@ import {
   FlexElement,
   Icon,
   Select,
-} from "oziko-ui-kit";
-import type {TypeLabeledValue} from "oziko-ui-kit";
+} from "@spica/ui-kit";
+import type {TypeLabeledValue} from "@spica/ui-kit";
 import type {ResolvedEnvVar, ResolvedSecret} from "../../../store/api/functionApi";
 import {useGetEnvVarsQuery} from "../../../store/api/envVarApi";
 import {useGetSecretsQuery} from "../../../store/api/secretApi";
@@ -124,7 +124,7 @@ const EnvironmentPanel = ({envVars, secrets, onEnvVarsChange, onSecretsChange}: 
             <div key={idOf(v)!} className={styles.varItem}>
               <span className={styles.varKey}>{v.key}</span>
               <div className={styles.varActions}>
-                <Button
+                <Button aria-label="Remove variable"
                   variant="icon"
                   color="danger"
                   onClick={() => handleRemoveEnvVar(idOf(v)!)}
@@ -167,7 +167,7 @@ const EnvironmentPanel = ({envVars, secrets, onEnvVarsChange, onSecretsChange}: 
             <div key={idOf(s)!} className={styles.varItem}>
               <span className={styles.varKey}>{s.key}</span>
               <div className={styles.varActions}>
-                <Button
+                <Button aria-label="Remove secret"
                   variant="icon"
                   color="danger"
                   onClick={() => handleRemoveSecret(idOf(s)!)}

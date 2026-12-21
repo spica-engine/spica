@@ -19,11 +19,11 @@
   cursor: default;
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   transition: background var(--transition-fast), color var(--transition-fast);
   min-width: 0;
-  flex: 1;
-  max-width: 280px;
+  flex: 0 1 auto;
+  max-width: calc(100% - 140px);
   background: var(--color-accent-subtle);
 }
 

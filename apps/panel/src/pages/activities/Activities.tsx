@@ -1,125 +1,267 @@
-/**
- * @owner Kanan Gasimov
- * email: rio.kenan@gmail.com
- */
-
-import React from "react";
-import {Link} from "react-router-dom";
-import {FlexElement, Table, type TableColumn} from "oziko-ui-kit";
-import {useGetActivitiesQuery, type Activity, type ActivityOptions} from "../../store/api";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Button, FlexElement, type TableColumn } from "@spica/ui-kit";
+import debounce from "lodash/debounce";
+import { useGetActivitiesQuery, type Activity, type ActivityOptions } from "../../store/api";
+import { useGetBucketsQuery } from "../../store/api/bucketApi";
+import { useGetFunctionsQuery } from "../../store/api/functionApi";
+import PagedTable from "../../components/organisms/paged-table/PagedTable";
+import { usePagedList } from "../../hooks/usePagedList";
 import {
+  ACTION_TYPE_OPTIONS,
+  ACTIVITY_MODULE_OPTIONS,
   formatActivityAction,
-  formatActivityResourceDisplay,
-  formatActivityModule,
-  buildActivityLink,
-  titleCase
+  shortId,
+  toDateRange,
+  type ResourceNameLookup
 } from "./activityUtils";
 import styles from "./Activities.module.scss";
+import ActivityResource from "./ActivityResource";
+import actionBarStyles from "../../components/molecules/bucket-action-bar/BucketActionBar.module.scss";
+import wrapStyles from "../../components/molecules/access-action-bar/AccessActionBar.module.scss";
 import sharedStyles from "../shared/EntityPage.module.scss";
 import bucketStyles from "../bucket/Bucket.module.scss";
-import {idOf} from "../../utils/recordKey";
+import { idOf } from "../../utils/recordKey";
 
-const DEFAULT_OPTIONS: ActivityOptions = { limit: 20, skip: 0 };
+const PAGE_SIZE = 20;
+const IDENTIFIER_DEBOUNCE_TIME = 400;
 
-function createActivityColumns(
-  resourceLinkClassName: string
-): TableColumn<Activity>[] {
-  return [
-    {
-      header: <FlexElement>#</FlexElement>,
-      key: "recordId",
-      width: "250px",
-      minWidth: "250px",
-      renderCell: ({row}) => <span>{idOf(row)}</span>
-    },
-    {
-      header: <FlexElement>Identifier</FlexElement>,
-      key: "identifier",
-      width: "200px",
-      minWidth: "200px",
-      renderCell: ({row}) => (
-        <span>{row.identifier ? titleCase(String(row.identifier)) : "-"}</span>
-      )
-    },
-    {
-      header: <FlexElement>Action</FlexElement>,
-      key: "action",
-      width: "90px",
-      minWidth: "90px",
-      renderCell: ({row}) => <span>{formatActivityAction(row.action)}</span>
-    },
-    {
-      header: <FlexElement>Resource</FlexElement>,
-      key: "resource",
-      width: "450px",
-      minWidth: "450px",
-      renderCell: ({row}) => {
-        const link = buildActivityLink(row);
-        const displayText = formatActivityResourceDisplay(row.resource);
-        const moduleText = formatActivityModule(row.resource);
-
-        if (link) {
-          return (
-            <FlexElement dimensionX="fill" alignment="leftCenter" direction="horizontal" gap={4}>
-              <Link to={`/${link}`} className={resourceLinkClassName}>
-                <span className={styles.link}>
-                  {displayText} on {moduleText} module.
-                </span>
-              </Link>
-            </FlexElement>
-          );
-        }
-
-        return (
-          <span>
-            {displayText} on {moduleText} module.
-          </span>
-        );
-      }
-    },
-    {
-      header: <FlexElement>Created</FlexElement>,
-      key: "created_at",
-      width: "180px",
-      minWidth: "180px",
-      renderCell: ({row}) => (
-        <span>
-          {row.created_at
-            ? new Date(row.created_at).toLocaleString("en-US", {
-                month: "2-digit",
-                day: "2-digit",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-                second: "2-digit"
-              })
-            : "-"}
-        </span>
-      )
-    }
-  ];
+function formatTimestamp(value?: string) {
+  if (!value) return "-";
+  return new Date(value).toLocaleString("en-US", {
+    month: "2-digit",
+    day: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit"
+  });
 }
 
-const ACTIVITY_COLUMNS = createActivityColumns(styles.resourceLink);
-
 const Activities = () => {
-  const {data: activities = [], isLoading} = useGetActivitiesQuery(DEFAULT_OPTIONS);
+  const [skip, setSkip] = useState(0);
+  const [identifierInput, setIdentifierInput] = useState("");
+  const [identifier, setIdentifier] = useState("");
+  const [action, setAction] = useState("");
+  const [module, setModule] = useState("");
+  const [beginDate, setBeginDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+
+  const debouncedSetIdentifier = useMemo(
+    () => debounce((value: string) => setIdentifier(value.trim()), IDENTIFIER_DEBOUNCE_TIME),
+    []
+  );
+  useEffect(() => () => debouncedSetIdentifier.cancel(), [debouncedSetIdentifier]);
+
+  const dateRange = useMemo(() => toDateRange(beginDate, endDate), [beginDate, endDate]);
+
+  const filters = useMemo<ActivityOptions>(
+    () => ({
+      ...(identifier ? { identifier } : {}),
+      ...(action ? { action: Number(action) } : {}),
+      ...(module ? { resource: [module] } : {}),
+      ...dateRange
+    }),
+    [identifier, action, module, dateRange]
+  );
+  const hasFilters = Object.keys(filters).length > 0;
+
+  const { currentData: page, isLoading, isFetching } = useGetActivitiesQuery(
+    { ...filters, limit: PAGE_SIZE, skip },
+    { refetchOnMountOrArgChange: true }
+  );
+
+  const { items, total, hasMore, isFetchingMore, loadMore } = usePagedList<Activity>({
+    page,
+    isFetching,
+    pageSize: PAGE_SIZE,
+    queryKey: JSON.stringify(filters),
+    skip,
+    setSkip
+  });
+
+  const { data: buckets } = useGetBucketsQuery();
+  const { data: functions } = useGetFunctionsQuery();
+
+  const lookupName = useCallback<ResourceNameLookup>(
+    (kind, id) => {
+      if (kind === "bucket") {
+        return (buckets ?? []).find(bucket => idOf(bucket) === id)?.title;
+      }
+      const list = Array.isArray(functions) ? functions : functions?.data ?? [];
+      return list.find(fn => idOf(fn) === id)?.name;
+    },
+    [buckets, functions]
+  );
+
+  const clearFilters = useCallback(() => {
+    debouncedSetIdentifier.cancel();
+    setIdentifierInput("");
+    setIdentifier("");
+    setAction("");
+    setModule("");
+    setBeginDate("");
+    setEndDate("");
+  }, [debouncedSetIdentifier]);
+
+  const columns = useMemo<TableColumn<Activity>[]>(
+    () => [
+      {
+        header: <FlexElement>Created</FlexElement>,
+        key: "created_at",
+        width: "190px",
+        minWidth: "170px",
+        renderCell: ({ row }) => <span>{formatTimestamp(row.created_at)}</span>
+      },
+      {
+        header: <FlexElement>Identifier</FlexElement>,
+        key: "identifier",
+        width: "200px",
+        minWidth: "140px",
+        renderCell: ({ row }) => {
+          const who = row.identifier ?? row.username;
+          return (
+            <span className={sharedStyles.ellipsisCell} title={who}>
+              {who ?? "-"}
+            </span>
+          );
+        }
+      },
+      {
+        header: <FlexElement>Action</FlexElement>,
+        key: "action",
+        width: "130px",
+        minWidth: "110px",
+        renderCell: ({ row }) => <span>{formatActivityAction(row.action)}</span>
+      },
+      {
+        header: <FlexElement>Resource</FlexElement>,
+        key: "resource",
+        width: "420px",
+        minWidth: "240px",
+        renderCell: ({ row }) => (
+          <ActivityResource
+            activity={row}
+            buckets={buckets}
+            lookupName={lookupName}
+            className={sharedStyles.ellipsisCell}
+            linkClassName={styles.resourceLink}
+          />
+        )
+      },
+      {
+        header: <FlexElement>#</FlexElement>,
+        key: "recordId",
+        width: "110px",
+        minWidth: "90px",
+        renderCell: ({ row }) => (
+          <span className={`${sharedStyles.ellipsisCell} ${styles.muted}`} title={idOf(row)}>
+            {shortId(idOf(row))}
+          </span>
+        )
+      }
+    ],
+    [lookupName, buckets]
+  );
 
   return (
     <div className={bucketStyles.container}>
-      <div className={sharedStyles.scrollContainer}>
-        <Table
-          columns={ACTIVITY_COLUMNS}
-          data={activities}
-          loading={isLoading}
-          skeletonRowCount={10}
-          fixedColumns={["recordId"]}
-          emptyState={{
-            title: "No activities found",
-            description: "There are no activities to show.",
-          }}
-        />
+      <div className={`${actionBarStyles.container} ${wrapStyles.container}`}>
+        <div className={`${actionBarStyles.toolbarLeft} ${wrapStyles.left} ${styles.filters}`}>
+          <input
+            className={styles.control}
+            type="search"
+            placeholder="Identifier (exact)"
+            aria-label="Filter by exact identifier"
+            value={identifierInput}
+            onChange={e => {
+              setIdentifierInput(e.target.value);
+              debouncedSetIdentifier(e.target.value);
+            }}
+            onKeyDown={e => {
+              if (e.key === "Enter") debouncedSetIdentifier.flush();
+            }}
+          />
+          <select
+            className={styles.control}
+            aria-label="Filter by action"
+            value={action}
+            onChange={e => setAction(e.target.value)}
+          >
+            <option value="">All actions</option>
+            {ACTION_TYPE_OPTIONS.map(option => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <select
+            className={styles.control}
+            aria-label="Filter by module"
+            value={module}
+            onChange={e => setModule(e.target.value)}
+          >
+            <option value="">All modules</option>
+            {ACTIVITY_MODULE_OPTIONS.map(option => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <label className={styles.dateLabel}>
+            From
+            <input
+              className={styles.control}
+              type="date"
+              value={beginDate}
+              max={endDate || undefined}
+              onChange={e => setBeginDate(e.target.value)}
+            />
+          </label>
+          <label className={styles.dateLabel}>
+            To
+            <input
+              className={styles.control}
+              type="date"
+              value={endDate}
+              min={beginDate || undefined}
+              onChange={e => setEndDate(e.target.value)}
+            />
+          </label>
+          {(hasFilters || identifierInput) && (
+            <Button variant="text" color="default" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          )}
+        </div>
       </div>
+
+      <PagedTable<Activity>
+        columns={columns}
+        data={items}
+        loading={isLoading}
+        skeletonRowCount={10}
+        totalCount={total}
+        hasMore={hasMore}
+        isFetchingMore={isFetchingMore}
+        onLoadMore={loadMore}
+        itemNoun="activities"
+        emptyState={
+          hasFilters
+            ? {
+                title: "No activities match",
+                description: "No activity matches the current filters.",
+                actions: (
+                  <Button variant="outlined" color="default" onClick={clearFilters}>
+                    Clear filters
+                  </Button>
+                )
+              }
+            : {
+                title: "No activities found",
+                description: "There are no activities to show."
+              }
+        }
+      />
     </div>
   );
 };

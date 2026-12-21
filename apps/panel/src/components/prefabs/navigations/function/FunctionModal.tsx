@@ -4,7 +4,7 @@
  */
 
 import React, {memo, useCallback, useEffect, useMemo, useState} from "react";
-import {Button, Drawer, FlexElement, Icon, NumberInput, Select, StringInput, Text} from "oziko-ui-kit";
+import {Button, Drawer, FlexElement, Icon, NumberInput, Select, StringInput, Text} from "@spica/ui-kit";
 import {
   useCreateFunctionMutation,
   useUpdateFunctionMutation,
@@ -199,7 +199,7 @@ const FunctionModal = ({isOpen, onClose, functionToEdit, onSaved}: FunctionModal
             <div className={styles.drawerTitle}>{isEditMode ? "Edit Function" : "Add New Function"}</div>
             <div className={styles.drawerSubtitle}>function&nbsp;·&nbsp;{isEditMode ? "edit" : "new"}</div>
           </div>
-          <button className={styles.drawerClose} onClick={handleClose}>
+          <button type="button" className={styles.drawerClose} onClick={handleClose} aria-label="Close" title="Close">
             <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
@@ -248,6 +248,7 @@ const FunctionModal = ({isOpen, onClose, functionToEdit, onSaved}: FunctionModal
                 </div>
                 <input
                   type="range"
+                  aria-label="Timeout in seconds"
                   className={styles.slider}
                   min={1}
                   max={maxTimeout}
@@ -280,6 +281,7 @@ const FunctionModal = ({isOpen, onClose, functionToEdit, onSaved}: FunctionModal
                 </div>
                 <input
                   type="range"
+                  aria-label="Warm pool workers"
                   className={styles.slider}
                   min={0}
                   max={WARM_POOL_MAX}
@@ -310,7 +312,7 @@ const FunctionModal = ({isOpen, onClose, functionToEdit, onSaved}: FunctionModal
                 <NumberInput
                   value={value}
                   onChange={v => setConcurrencyPerWorker(v && v >= 1 ? Math.floor(v) : 1)}
-                  inputProps={{min: 1, step: 1}}
+                  inputProps={{min: 1, step: 1, "aria-label": "Concurrency per worker"}}
                   dimensionX="fill"
                 />
                 <Text size="small" className={styles.warmPoolHint}>

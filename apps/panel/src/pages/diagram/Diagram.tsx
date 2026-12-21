@@ -8,10 +8,11 @@ import {
   useNodesState,
   useEdgesState,
   type Edge,
-  type NodeMouseHandler
+  type NodeMouseHandler,
+  type ReactFlowInstance
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import {Button, Icon, type IconName} from "oziko-ui-kit";
+import {Button, Icon} from "@spica/ui-kit";
 import {useGetBucketsQuery} from "../../store/api/bucketApi";
 import styles from "./Diagram.module.scss";
 import BucketDiagramNode, {
@@ -26,8 +27,10 @@ import DiagramRingLabel, {
 import EditBucket from "../../components/prefabs/edit-bucket/EditBucket";
 import {useBucketConverter} from "./hooks";
 import {useDiagramColorMode} from "./hooks/useDiagramColorMode";
-import {computeConstellationLayout} from "./layout/constellation";
+import {computeLayeredLayout} from "./layout/layered";
+import {naturalCompare} from "../../utils/naturalCompare";
 import { idOf } from "../../utils/recordKey";
+import {bucketIcon} from "../../utils/bucketIcon";
 
 const nodeTypes = {bucketNode: BucketDiagramNode, ringLabel: DiagramRingLabel};
 
@@ -44,6 +47,9 @@ export default function Diagram() {
   const {nodes: diagramNodes, relations} = useBucketConverter(buckets || null);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showIsolated, setShowIsolated] = useState<boolean | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [flowInstance, setFlowInstance] = useState<ReactFlowInstance<DiagramFlowNode, Edge> | null>(null);
 
   const bucketById = useMemo(() => {
     const map = new Map<string, (typeof buckets)[number]>();
@@ -57,12 +63,26 @@ export default function Diagram() {
     return map;
   }, [diagramNodes]);
 
+  const connectedIds = useMemo(() => {
+    const set = new Set<string>();
+    relations.forEach(relation => {
+      if (relation.from === relation.to) return;
+      if (!bucketById.has(relation.from) || !bucketById.has(relation.to)) return;
+      set.add(relation.from);
+      set.add(relation.to);
+    });
+    return set;
+  }, [relations, bucketById]);
+
+  const isolatedCount = bucketById.size - connectedIds.size;
+  const includeIsolated = showIsolated ?? connectedIds.size === 0;
+
   const layout = useMemo(() => {
     const inputNodes = diagramNodes
       .filter(node => bucketById.has(node.id))
-      .map(node => ({id: node.id, fieldCount: node.fields.length}));
-    return computeConstellationLayout(inputNodes, relations);
-  }, [diagramNodes, relations, bucketById]);
+      .map(node => ({id: node.id, label: bucketById.get(node.id)!.title ?? node.id}));
+    return computeLayeredLayout(inputNodes, relations, {includeIsolated});
+  }, [diagramNodes, relations, bucketById, includeIsolated]);
 
   const initialNodes = useMemo<DiagramFlowNode[]>(() => {
     const nodes: DiagramFlowNode[] = layout.nodes.map(placed => {
@@ -71,12 +91,13 @@ export default function Diagram() {
       return {
         id: placed.id,
         type: "bucketNode",
-        position: {x: placed.position.x - placed.size / 2, y: placed.position.y - placed.size / 2},
+        position: placed.position,
         data: {
           bucketId: placed.id,
           title: bucket.title,
-          icon: (bucket.icon || "bucket") as IconName,
-          size: placed.size,
+          icon: bucketIcon(bucket.icon),
+          width: placed.width,
+          height: placed.height,
           fieldCount: fields.length,
           relationCount: placed.relationCount,
           isIsolated: placed.isIsolated
@@ -91,12 +112,12 @@ export default function Diagram() {
         position: layout.isolatedLabel.position,
         draggable: false,
         selectable: false,
-        data: {text: "Unconnected buckets"}
+        data: {text: `Unconnected buckets (${isolatedCount})`}
       } satisfies DiagramRingLabelFlowNode);
     }
 
     return nodes;
-  }, [layout, bucketById, fieldsById]);
+  }, [layout, bucketById, fieldsById, isolatedCount]);
 
   // Collapse relations to one edge per unordered bucket pair; the pair's relation count
   // drives the stroke width so heavily linked buckets read as thicker constellation lines.
@@ -113,7 +134,10 @@ export default function Diagram() {
     });
 
     return order.map(pairKey => {
-      const [source, target] = pairKey.split("::");
+      const [first, second] = pairKey.split("::");
+      const forward = relations.some(relation => relation.from === first && relation.to === second);
+      const source = forward ? first : second;
+      const target = forward ? second : first;
       const count = counts.get(pairKey) ?? 1;
       return {
         id: pairKey,
@@ -181,6 +205,37 @@ export default function Diagram() {
   const handlePaneClick = useCallback(() => setSelectedId(null), []);
 
   useEffect(() => {
+    if (!flowInstance) return;
+    const frame = requestAnimationFrame(() => flowInstance.fitView({padding: 0.15, maxZoom: 1, duration: 200}));
+    return () => cancelAnimationFrame(frame);
+  }, [flowInstance, layout]);
+
+  const bucketOptions = useMemo(
+    () =>
+      [...bucketById.entries()]
+        .map(([id, bucket]) => ({id, title: bucket.title ?? id}))
+        .sort((a, b) => naturalCompare(a.title, b.title)),
+    [bucketById]
+  );
+
+  const focusBucket = useCallback(
+    (query: string) => {
+      const normalized = query.trim().toLocaleLowerCase();
+      if (!normalized) return;
+      const match =
+        bucketOptions.find(option => option.title.toLocaleLowerCase() === normalized) ??
+        bucketOptions.find(option => option.title.toLocaleLowerCase().includes(normalized));
+      if (!match) return;
+      if (!connectedIds.has(match.id) && !includeIsolated) setShowIsolated(true);
+      setSelectedId(match.id);
+      requestAnimationFrame(() =>
+        flowInstance?.fitView({nodes: [{id: match.id}], maxZoom: 1.2, duration: 400, padding: 0.6})
+      );
+    },
+    [bucketOptions, connectedIds, includeIsolated, flowInstance]
+  );
+
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setSelectedId(null);
     };
@@ -235,7 +290,47 @@ export default function Diagram() {
         </div>
       )}
 
+      <div className={styles.toolbar}>
+        <form
+          className={styles.searchForm}
+          role="search"
+          onSubmit={event => {
+            event.preventDefault();
+            focusBucket(searchQuery);
+          }}
+        >
+          <Icon name="search" size="sm" />
+          <input
+            className={styles.searchInput}
+            list="diagram-bucket-options"
+            placeholder="Find a bucket…"
+            aria-label="Find a bucket"
+            value={searchQuery}
+            onChange={event => {
+              setSearchQuery(event.target.value);
+              if (bucketOptions.some(option => option.title === event.target.value)) focusBucket(event.target.value);
+            }}
+          />
+          <datalist id="diagram-bucket-options">
+            {bucketOptions.map(option => (
+              <option key={option.id} value={option.title} />
+            ))}
+          </datalist>
+        </form>
+        {isolatedCount > 0 && connectedIds.size > 0 && (
+          <label className={styles.toggle}>
+            <input
+              type="checkbox"
+              checked={includeIsolated}
+              onChange={event => setShowIsolated(event.target.checked)}
+            />
+            Show {isolatedCount} unconnected {isolatedCount === 1 ? "bucket" : "buckets"}
+          </label>
+        )}
+      </div>
+
       <ReactFlow
+        onInit={setFlowInstance}
         nodes={styledNodes}
         edges={styledEdges}
         onNodesChange={onNodesChange}
@@ -244,15 +339,15 @@ export default function Diagram() {
         onPaneClick={handlePaneClick}
         nodeTypes={nodeTypes}
         colorMode={colorMode}
-        minZoom={0.03}
-        maxZoom={3}
+        minZoom={0.1}
+        maxZoom={2}
         fitView
-        fitViewOptions={{padding: 0.4, maxZoom: 0.8}}
+        fitViewOptions={{padding: 0.15, maxZoom: 1}}
         proOptions={{hideAttribution: true}}
       >
         <Background />
-        <MiniMap pannable zoomable />
-        <Controls />
+        <MiniMap pannable zoomable position="bottom-right" className={styles.minimap} />
+        <Controls position="bottom-left" className={styles.controls} />
       </ReactFlow>
 
       {selectedBucket && selectedFields && (

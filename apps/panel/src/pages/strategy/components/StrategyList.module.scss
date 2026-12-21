@@ -6,3 +6,32 @@
   color: var(--color-font-primary) !important;
   background-color: var(--color-layout-background) !important;
 }
+
+.emptyState {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 24px;
+  border: 1px dashed var(--color-border);
+  border-radius: 8px;
+  text-align: center;
+  color: var(--color-text-primary);
+}
+
+.emptyIcon {
+  color: var(--color-text-muted);
+}
+
+.emptyTitle {
+  font-size: var(--font-size-base-plus, 15px);
+  font-weight: 600;
+}
+
+.emptyDescription {
+  max-width: 460px;
+  margin: 0 0 8px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}

@@ -5,7 +5,7 @@ import {
   Text,
   useInputRepresenter,
   type TypeInputType
-} from "oziko-ui-kit";
+} from "@spica/ui-kit";
 import styles from "./DashboardFieldPopup.module.scss";
 import {type FC, memo, useState, useCallback} from "react";
 

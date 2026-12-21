@@ -1,6 +1,6 @@
 import {memo, useState, useCallback} from "react";
 import styles from "./DashboardCard.module.scss";
-import {Button, FlexElement, Icon, Text} from "oziko-ui-kit";
+import {Button, FlexElement, Icon, Text} from "@spica/ui-kit";
 import type {DashboardRatio} from "../../../store/api/dashboardApi";
 
 type DashboardCardProps = {

@@ -1,6 +1,6 @@
 import { getLogDate } from "../../utils/functionLogUtils";
 import {memo, useMemo} from "react";
-import {Chart, FlexElement} from "oziko-ui-kit";
+import {Chart, FlexElement} from "@spica/ui-kit";
 import type {Plugin} from "chart.js";
 import type {FunctionLog} from "../../store/api/functionApi";
 import styles from "./FunctionLogPage.module.scss";

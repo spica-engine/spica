@@ -1,5 +1,5 @@
 import React, {memo, useEffect} from "react";
-import {Spinner} from "oziko-ui-kit";
+import {Spinner} from "@spica/ui-kit";
 import {useGetBucketDataQuery} from "../../store/api/bucketApi";
 import styles from "./Observability.module.scss";
 

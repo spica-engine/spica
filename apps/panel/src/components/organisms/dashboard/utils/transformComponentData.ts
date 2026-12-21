@@ -29,13 +29,25 @@ export function normalizeChartData(response: any): ChartData {
     };
   }
 
+  const seriesData = numericSeries(response);
+  if (seriesData) {
+    return {
+      labels: Array.isArray(response.labels) ? response.labels : seriesData[0].map((_, i) => String(i + 1)),
+      datasets: seriesData.map((data, idx) => ({
+        label: seriesData.length > 1 ? `Series ${idx + 1}` : response.title ?? "Value",
+        data,
+        backgroundColor: data.map((_, i) => COLORS[(idx + i) % COLORS.length]),
+      })),
+    };
+  }
+
   const rows: Record<string, any>[] = Array.isArray(response.data)
     ? response.data
     : Array.isArray(response)
       ? response
       : [];
 
-  if (rows.length === 0) return {labels: [], datasets: []};
+  if (rows.length === 0 || !rows.every(isPlainObject)) return {labels: [], datasets: []};
 
   const allKeys = Object.keys(rows[0]);
 
@@ -59,6 +71,54 @@ export function normalizeChartData(response: any): ChartData {
   }));
 
   return {labels, datasets};
+}
+
+export function componentUrlError(url: string): string | null {
+  const value = url.trim();
+  if (!value) return "URL is required";
+  if (value.startsWith("/") && !value.startsWith("//") && !/\s/.test(value)) return null;
+  try {
+    const parsed = new URL(value);
+    if ((parsed.protocol === "http:" || parsed.protocol === "https:") && parsed.hostname) return null;
+  } catch {
+    return 'Enter a full http(s) URL or an API path starting with "/", e.g. /fn-execute/stats';
+  }
+  return 'Enter a full http(s) URL or an API path starting with "/", e.g. /fn-execute/stats';
+}
+
+const CHART_SHAPE_HINT =
+  'Expected {"labels": [...], "datasets": [{"label": "...", "data": [1, 2, 3]}]} or {"data": [{"date": "...", "value": 1}]}';
+
+export function detectDataShapeProblem(type: string, response: any): string | null {
+  if (response == null || (typeof response === "object" && Object.keys(response).length === 0)) {
+    return "The component URL returned no data.";
+  }
+  if (typeof response !== "object") {
+    return "The component URL did not return JSON.";
+  }
+  switch (type) {
+    case "table": {
+      const {data, columns} = normalizeTableData(response);
+      if (!Array.isArray(response.data) && !Array.isArray(response)) {
+        return 'Data shape not recognized. Expected {"data": [{...}], "displayedColumns": ["..."]}';
+      }
+      if (data.length === 0 && columns.length === 0) return "The table has no rows.";
+      return null;
+    }
+    case "card":
+      return response.title || response.description || Array.isArray(response.inputs) || response.button
+        ? null
+        : 'Data shape not recognized. Expected {"title": "...", "description": "...", "inputs": [...], "button": {...}}';
+    case "statistic":
+      return response.main && typeof response.main === "object"
+        ? null
+        : 'Data shape not recognized. Expected {"main": {"title": "...", "value": "..."}, "difference": {...}}';
+    default: {
+      const chart = normalizeChartData(response);
+      const hasPoints = chart.datasets.some(dataset => Array.isArray(dataset.data) && dataset.data.length > 0);
+      return hasPoints ? null : `Data shape not recognized. ${CHART_SHAPE_HINT}`;
+    }
+  }
 }
 
 /**
@@ -85,6 +145,18 @@ export function normalizeTableData(response: any): {data: any[]; columns: string
 // ---------------------------------------------------------------------------
 // Internal helpers
 // ---------------------------------------------------------------------------
+
+function isPlainObject(value: unknown): value is Record<string, any> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function numericSeries(response: any): number[][] | null {
+  const data = response?.data;
+  if (!Array.isArray(data) || data.length === 0) return null;
+  if (data.every(value => typeof value === "number")) return [data];
+  if (data.every(value => Array.isArray(value) && value.every(item => typeof item === "number"))) return data;
+  return null;
+}
 
 /** Pick the best column to use as x-axis labels (prefer date, then string). */
 function findLabelKey(rows: Record<string, any>[], keys: string[]): string {
