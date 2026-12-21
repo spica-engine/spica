@@ -29,7 +29,7 @@ export function registerDevelopmentTools(
     name: z.string().describe("Function name"),
     description: z.string().optional().describe("Description"),
     triggers: z
-      .record(triggerInfo.schema as z.ZodType)
+      .record(z.string(), triggerInfo.schema as z.ZodType<Trigger>)
       .optional()
       .describe(
         "Triggers keyed by handler name in function index. Omit for helper functions that are only imported by other functions."

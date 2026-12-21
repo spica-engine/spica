@@ -204,7 +204,9 @@ describe("buildTriggerSchemas", () => {
       const options = (schema as z.ZodObject<z.ZodRawShape>).shape
         .options as z.ZodObject<z.ZodRawShape>;
       const queue = (options.shape.queue as z.ZodOptional<z.ZodObject<z.ZodRawShape>>).unwrap();
-      expect(queue.shape.arguments.description).toBe("Queue declaration arguments");
+      expect((queue.shape.arguments as z.ZodOptional<z.ZodType>).unwrap().description).toBe(
+        "Queue declaration arguments"
+      );
     });
 
     it("stops expanding recursive refs instead of overflowing the stack", () => {

@@ -168,9 +168,9 @@ function jsonSchemaToZod(
       // Object with additionalProperties but no fixed properties
       if (prop.additionalProperties && typeof prop.additionalProperties === "object") {
         const valSchema = jsonSchemaToZod("value", prop.additionalProperties, ctx);
-        return z.record(valSchema).describe(label);
+        return z.record(z.string(), valSchema).describe(label);
       }
-      return z.record(z.any()).describe(label);
+      return z.record(z.string(), z.any()).describe(label);
     }
 
     case "array": {
@@ -223,7 +223,7 @@ export function buildTriggerSchemas(info: FunctionInformation): TriggerSchemaRes
     const fallback = z.object({
       type: z.string().describe("Trigger type"),
       active: z.boolean().optional().describe("Whether the trigger is active"),
-      options: z.record(z.any()).describe("Trigger-specific options")
+      options: z.record(z.string(), z.any()).describe("Trigger-specific options")
     });
     return {
       schema: fallback,

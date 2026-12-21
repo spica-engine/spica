@@ -143,7 +143,7 @@ const buildBucketInputBase = (keys: Keys) => {
     history: z.boolean().optional().describe("Enable document history tracking. Default: false"),
     category: z.string().optional().describe("Category name for grouping buckets"),
     properties: z
-      .record(buildBucketPropertySchema(keys.engine))
+      .record(z.string(), buildBucketPropertySchema(keys.engine))
       .describe(
         `Field definitions keyed by field name. ${hints.fieldNames} At least one property is required.`
       ),
@@ -181,9 +181,9 @@ const buildBucketInputBase = (keys: Keys) => {
       .array(
         z.object({
           definition: z
-            .record(z.union([z.number().int(), z.string()]))
+            .record(z.string(), z.union([z.number().int(), z.string()]))
             .describe(hints.indexDefinition),
-          options: z.record(z.any()).optional().describe(hints.indexOptions)
+          options: z.record(z.string(), z.any()).optional().describe(hints.indexOptions)
         })
       )
       .optional()
@@ -339,7 +339,7 @@ export function registerDatabaseTools(
       inputSchema: z.object({
         bucketId: z.string().describe("Bucket ID"),
         document: z
-          .record(z.any())
+          .record(z.string(), z.any())
           .describe(
             `Document object. Include the document key (${keys.documentKeyHint}) to update an existing document, omit to create.`
           )
