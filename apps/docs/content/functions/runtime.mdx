@@ -39,18 +39,29 @@ Raise it for I/O-bound handlers that mostly wait on the network or the database,
 
 Use them for user-facing HTTP functions with strict latency targets. Each warm worker is a running Node.js process, so they cost memory even when idle.
 
+To lower the memory each worker uses, see `--function-worker-node-options` below.
+
 ## Instance-wide settings
 
-| Option                                | Default | Effect                                                                                                                                                                             |
-| ------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--function-timeout`                  | `60`    | Upper bound for every function's `timeout`, in seconds.                                                                                                                            |
-| `--function-worker-concurrency`       | `2`     | Workers that can run in parallel for the same function.                                                                                                                            |
-| `--function-worker-event-concurrency` | `100`   | Upper bound for `concurrencyPerWorker`.                                                                                                                                            |
-| `--function-warm-workers-max`         | `10`    | Upper bound for `warmWorkers`. `0` disables warm workers.                                                                                                                          |
-| `--function-worker-cutover-grace-ms`  | `30000` | When you deploy new code under traffic, old workers keep serving until the new ones are ready. After this many milliseconds they are retired anyway, so a broken release surfaces. |
-| `--function-limit`                    |         | Maximum number of functions.                                                                                                                                                       |
-| `--function-debug`                    | `false` | Starts workers in debugging mode.                                                                                                                                                  |
-| `--payload-size-limit`                | `15`    | Maximum request body size in MiB, for functions and the rest of the API.                                                                                                           |
+| Option                                | Default                   | Effect                                                                                                                                                                                                         |
+| ------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--function-timeout`                  | `60`                      | Upper bound for every function's `timeout`, in seconds.                                                                                                                                                        |
+| `--function-worker-concurrency`       | `2`                       | Workers that can run in parallel for the same function.                                                                                                                                                        |
+| `--function-worker-event-concurrency` | `100`                     | Upper bound for `concurrencyPerWorker`.                                                                                                                                                                        |
+| `--function-warm-workers-max`         | `10`                      | Upper bound for `warmWorkers`. `0` disables warm workers.                                                                                                                                                      |
+| `--function-worker-cutover-grace-ms`  | `30000`                   | When you deploy new code under traffic, old workers keep serving until the new ones are ready. After this many milliseconds they are retired anyway, so a broken release surfaces.                             |
+| `--function-worker-node-options`      | `--max-semi-space-size=4` | Node.js options passed to every worker process. The default limits the memory each worker keeps after handling events. Set it empty to use Node's defaults, or add options such as `--max-old-space-size=256`. |
+| `--function-limit`                    |                           | Maximum number of functions.                                                                                                                                                                                   |
+| `--function-debug`                    | `false`                   | Starts workers in debugging mode.                                                                                                                                                                              |
+| `--payload-size-limit`                | `15`                      | Maximum request body size in MiB, for functions and the rest of the API.                                                                                                                                       |
+
+Pass several worker options as one value, with `=`:
+
+```bash
+--function-worker-node-options="--max-semi-space-size=8 --max-old-space-size=256"
+```
+
+Each warm worker keeps the memory it used for short-lived objects. The default `--max-semi-space-size=4` keeps that small without slowing typical functions down. `--max-old-space-size` caps a single worker, so a function that leaks memory crashes only its own worker instead of using up the instance's memory.
 
 ## Deploying new code
 

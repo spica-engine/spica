@@ -29,6 +29,29 @@ describe("NodeWorker", () => {
     return new NodeWorker({id: "test-id", env: {}, entrypointPath: "fake-path"});
   }
 
+  describe("spawn", () => {
+    it("should pass node options before the entrypoint", () => {
+      new NodeWorker({
+        id: "test-id",
+        env: {},
+        entrypointPath: "fake-path",
+        nodeOptions: ["--max-semi-space-size=4", "--max-old-space-size=256"]
+      });
+
+      expect(spawnSpy).toHaveBeenCalledWith(
+        "node",
+        ["--max-semi-space-size=4", "--max-old-space-size=256", "fake-path"],
+        expect.anything()
+      );
+    });
+
+    it("should spawn with only the entrypoint when no node options are set", () => {
+      createWorker();
+
+      expect(spawnSpy).toHaveBeenCalledWith("node", ["fake-path"], expect.anything());
+    });
+  });
+
   describe("attach", () => {
     it("should pipe stdout to the attached stream and track it", done => {
       const worker = createWorker();

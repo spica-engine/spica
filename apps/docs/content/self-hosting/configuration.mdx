@@ -121,6 +121,7 @@ Never change the master key or a derived secret on an instance that has data. En
 | `--function-worker-event-concurrency`           | `100`                     | Upper bound for a function's `concurrencyPerWorker`.                    |
 | `--function-warm-workers-max`                   | `10`                      | Upper bound for a function's `warmWorkers`. `0` disables warm workers.  |
 | `--function-worker-cutover-grace-ms`            | `30000`                   | How long old workers keep serving while new code warms up.              |
+| `--function-worker-node-options`                | `--max-semi-space-size=4` | Node.js options for every worker process. Empty uses Node's defaults.   |
 | `--function-debug`                              | `false`                   | Start workers in debugging mode.                                        |
 | `--function-logger`                             | `true`                    | Record log levels.                                                      |
 | `--function-worker-log-output`                  | `database`                | `database`, `stdout`, or both separated by commas.                      |

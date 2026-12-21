@@ -740,7 +740,8 @@ export class Scheduler implements OnModuleInit, OnModuleDestroy {
     const worker = node.spawn({
       id,
       env,
-      entrypointPath: this.options.spawnEntrypointPath
+      entrypointPath: this.options.spawnEntrypointPath,
+      nodeOptions: this.options.workerNodeOptions
     });
 
     worker.once("exit", (code, signal) => this.lostWorker(id, code, signal));

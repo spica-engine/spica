@@ -34,6 +34,7 @@ contractSuite("Scheduler", engine => {
     logger: false,
     workerLogOutput: ["database"] as ("database" | "stdout")[],
     spawnEntrypointPath: process.env.FUNCTION_SPAWN_ENTRYPOINT_PATH,
+    workerNodeOptions: ["--max-semi-space-size=4"],
     tsCompilerPath: process.env.FUNCTION_TS_COMPILER_PATH
   };
   let module: TestingModule;
@@ -170,6 +171,12 @@ contractSuite("Scheduler", engine => {
 
   it("should spawn on module init", () => {
     expect(spawnSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("should start workers with the configured node options", () => {
+    expect(spawnSpy).toHaveBeenCalledWith(
+      expect.objectContaining({nodeOptions: ["--max-semi-space-size=4"]})
+    );
   });
 
   it("should not spawn if there is one worker available", () => {
