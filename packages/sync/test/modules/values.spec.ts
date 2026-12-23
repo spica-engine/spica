@@ -122,3 +122,64 @@ describe.each(SHAPES)("sync with resolved values (%s records)", (_shape, keyFiel
     expect(http.post).not.toHaveBeenCalled();
   });
 });
+
+describe.each(SHAPES)("plan with skipped secret values (%s records)", (_shape, keyField) => {
+  async function planSkipping(
+    values: Record<string, string>,
+    files: Record<string, object>,
+    http: ReturnType<typeof httpWith>
+  ) {
+    const modules = withValues([envVarModule, secretModule], chain(fromMap(values)), {
+      skipSecretValues: true
+    });
+    return buildPlan(modules, http, "", {source: projectWith(files)});
+  }
+
+  it("lists a new secret without a value", async () => {
+    const plan = await planSkipping({}, {"secret/TOKEN/schema.yaml": {key: "TOKEN"}}, httpWith({}));
+
+    expect(plan.modules[1].creates.map(e => e.slug)).toEqual(["TOKEN"]);
+  });
+
+  it("does not compare a given value", async () => {
+    const http = httpWith({secret: [{[keyField]: "7", key: "TOKEN"}]});
+
+    const plan = await planSkipping(
+      {TOKEN: "other"},
+      {"secret/TOKEN/schema.yaml": {key: "TOKEN"}},
+      http
+    );
+
+    expect(countChanges(plan)).toBe(0);
+  });
+
+  it("still lists removed and otherwise changed secrets", async () => {
+    const http = httpWith({
+      secret: [
+        {[keyField]: "7", key: "TOKEN", description: "old"},
+        {[keyField]: "8", key: "GONE"}
+      ]
+    });
+
+    const plan = await planSkipping(
+      {},
+      {"secret/TOKEN/schema.yaml": {key: "TOKEN", description: "new"}},
+      http
+    );
+
+    expect(plan.modules[1].updates.map(e => e.changedFields)).toEqual([["description"]]);
+    expect(plan.modules[1].deletes.map(e => e.slug)).toEqual(["GONE"]);
+  });
+
+  it("still rejects a committed value", async () => {
+    await expect(
+      planSkipping({}, {"secret/TOKEN/schema.yaml": {key: "TOKEN", value: "s3"}}, httpWith({}))
+    ).rejects.toThrow('must not contain "value"');
+  });
+
+  it("still requires env var values", async () => {
+    await expect(
+      planSkipping({}, {"env-var/API_URL/schema.yaml": {key: "API_URL"}}, httpWith({}))
+    ).rejects.toThrow(MissingValuesError);
+  });
+});
