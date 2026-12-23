@@ -78,6 +78,7 @@ Jest timeout is 30 seconds globally. The `ci-cd` configuration runs with `--forc
 The developer docs in `apps/docs` describe what Spica does today. They are the user-facing contract.
 
 - **When you change behavior, update the docs in the same change.** This covers API endpoints, request or response shapes, status codes, flags and env vars, Helm values, CLI commands and options, devkit APIs, panel screens and defaults. Search `apps/docs/content/` for the endpoint, flag, option or message you touched, and update every page that mentions it.
+- Docs changes must be proportional: give a change only as much space as its importance to the page's reader, matching how similar things there are documented. Rationale and edge cases belong in the PR description.
 - When you fix an issue listed under "Known issues" in `apps/docs/README.md`, apply the doc change listed there and remove the row.
 - New features need a page, or a section on an existing page. Add new pages to `apps/docs/app/content/navigation.ts`.
 - Pages focus on usage, configuration, examples and best practices, not implementation details. Document MongoDB and PostgreSQL equally where they differ.
