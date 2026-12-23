@@ -14,8 +14,8 @@ import {
   skipWarning
 } from "@spica-server/sync";
 
-const USER = {_id: "1", module: "user", options: {verificationProcessMaxAttempt: 5}};
-const IDENTITY = {_id: "2", module: "identity", options: {password: {minLength: 8}}};
+const USER = {module: "user", options: {verificationProcessMaxAttempt: 5}};
+const IDENTITY = {module: "identity", options: {password: {minLength: 8}}};
 
 const denied = (action: string, resource = "") =>
   `You do not have sufficient permissions to do ${action} on resource ${resource}`;

@@ -171,6 +171,6 @@ jobs:
 - **Keep the key out of the command line.** `spica context set` reads the key from `SPICA_APIKEY`, so it doesn't show up in the process list.
 - **Protect production.** Require reviewers on the `production` environment, so `apply` waits for approval after staging succeeded.
 - **One source of truth.** Don't edit managed resources in the production panel. Changes made there are overwritten by the next apply, or show up in the next plan.
-- **Values outside git.** Pass secret values through `SPICA_VALUE_*` variables and never commit `.spica/`.
+- **Values outside git.** Pass secret values through `SPICA_VALUE_*` variables and never commit `.spica/`. A plan job without access to them can run `spica plan --skip-secret-values`, which also leaves value changes out of the plan.
 
 For full control, for example to approve plans in your own tool before applying them, use [`@spica-devkit/sync`](/devkit/sync), which plans from a repository archive and applies only the plan that was approved.

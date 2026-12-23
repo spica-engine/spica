@@ -8,6 +8,7 @@ import {
   resolveModules,
   ResourceModule,
   ValueHandler,
+  ValueOptions,
   withValues
 } from "@spica-server/sync";
 import {config} from "./config";
@@ -69,7 +70,8 @@ export async function loadValueResolver(rootDir: string): Promise<ValueHandler> 
 
 export async function resolveSyncModules(
   names: string[] | undefined,
-  rootDir: string
+  rootDir: string,
+  options?: ValueOptions
 ): Promise<ResourceModule[]> {
-  return withValues(resolveModules(names), await loadValueResolver(rootDir));
+  return withValues(resolveModules(names), await loadValueResolver(rootDir), options);
 }
