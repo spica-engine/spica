@@ -15,7 +15,7 @@ import {
   resolveModules,
   limitConcurrency,
   isSkippable,
-  missingPermissionWarning,
+  skipWarning,
   withoutEntries,
   DEFAULT_CONCURRENCY,
   MODULE_NAMES,
@@ -188,7 +188,7 @@ export function createDevDispatcher(opts: DevDispatcherOptions): DevDispatcher {
       spinner.succeed(`${label}  ${successText}`);
     } catch (err) {
       if (mod && isSkippable(mod, err)) {
-        spinner.warn(`${label}  ${missingPermissionWarning(mod, "update")}`);
+        spinner.warn(`${label}  ${skipWarning(mod, err)}`);
         return;
       }
       spinner.fail(`${label}  failed: ${formatError(err)}`);
