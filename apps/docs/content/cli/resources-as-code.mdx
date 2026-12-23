@@ -106,14 +106,15 @@ spica plan --detailed
 Plan:  +2 to create   ~1 to update   -0 to delete
 ```
 
-| Option                | Description                                                                              |
-| --------------------- | ---------------------------------------------------------------------------------------- |
-| `--detailed`          | Show unified diffs instead of field names.                                               |
-| `--json`              | Print the plan as JSON for scripts.                                                      |
-| `--format <format>`   | `text` (default) or `markdown`. Cannot be combined with `--json`.                        |
-| `--detailed-exitcode` | Exit with `0` when there are no changes, `1` on errors and `2` when changes are planned. |
-| `--module <name>`     | Limit to one module.                                                                     |
-| `--concurrency <n>`   | Parallel requests (default 10).                                                          |
+| Option                 | Description                                                                              |
+| ---------------------- | ---------------------------------------------------------------------------------------- |
+| `--detailed`           | Show unified diffs instead of field names.                                               |
+| `--json`               | Print the plan as JSON for scripts.                                                      |
+| `--format <format>`    | `text` (default) or `markdown`. Cannot be combined with `--json`.                        |
+| `--detailed-exitcode`  | Exit with `0` when there are no changes, `1` on errors and `2` when changes are planned. |
+| `--module <name>`      | Limit to one module.                                                                     |
+| `--concurrency <n>`    | Parallel requests (default 10).                                                          |
+| `--skip-secret-values` | Neither require nor compare secret values.                                               |
 
 The JSON plan lists creates, updates and deletes per module:
 

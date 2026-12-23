@@ -81,9 +81,17 @@ function withResolvedValues(
   };
 }
 
-export function withValues(modules: ResourceModule[], resolver: ValueHandler): ResourceModule[] {
+export interface ValueOptions {
+  skipSecretValues?: boolean;
+}
+
+export function withValues(
+  modules: ResourceModule[],
+  resolver: ValueHandler,
+  {skipSecretValues = false}: ValueOptions = {}
+): ResourceModule[] {
   return modules.map(mod => {
-    const rule = MISSING_RULES[mod.name];
+    const rule = skipSecretValues && mod.name === "secret" ? undefined : MISSING_RULES[mod.name];
     return rule ? withResolvedValues(mod, resolver, rule) : mod;
   });
 }
