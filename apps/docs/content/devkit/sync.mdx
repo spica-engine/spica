@@ -32,6 +32,8 @@ console.log(result.status); // "succeeded" | "partial" | "failed" | "outdated"
 
 `apply` plans again first and only applies when the new plan has the same `fingerprint` as the reviewed one. When the files or the instance changed in between, nothing is applied and the result has the status `outdated` and the new plan.
 
+`config` files are handled as described in [Resources as code](/cli/resources-as-code#configuration). When the credentials lack a permission, the plan and the apply result list it in `warnings`.
+
 ## API
 
 | Export                         | Description                                                                      |

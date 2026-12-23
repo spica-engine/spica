@@ -87,6 +87,8 @@ export interface ModulePlan {
 
 export interface Plan {
   modules: ModulePlan[];
+  /** Modules left out of the plan, and why. */
+  warnings?: string[];
 }
 
 /**
@@ -126,6 +128,15 @@ export interface ResourceModule<T = any> {
    * entry is promoted to an update instead of a delete + create pair.
    */
   extractLocalId?(data: T): string | undefined;
+
+  /**
+   * A remote resource without a local folder is left alone instead of being planned as a delete.
+   * For resources the server has no delete operation for.
+   */
+  unmanagedWhenAbsent?: boolean;
+
+  /** A 403 from the server skips the module with a warning instead of failing the run. */
+  skipWhenForbidden?: boolean;
 
   missingValue?(local: T, remote: T | undefined): boolean;
 

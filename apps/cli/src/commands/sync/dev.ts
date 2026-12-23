@@ -14,6 +14,9 @@ import {
   renderPlan,
   resolveModules,
   limitConcurrency,
+  isSkippable,
+  missingPermissionWarning,
+  withoutEntries,
   DEFAULT_CONCURRENCY,
   MODULE_NAMES,
   readYaml,
@@ -176,13 +179,18 @@ export function createDevDispatcher(opts: DevDispatcherOptions): DevDispatcher {
   async function spinOp(
     label: string,
     successText: string,
-    op: () => Promise<void>
+    op: () => Promise<void>,
+    mod?: ResourceModule
   ): Promise<void> {
     const spinner = ora({text: `${label}  Applying…`, color: "yellow"}).start();
     try {
       await op();
       spinner.succeed(`${label}  ${successText}`);
     } catch (err) {
+      if (mod && isSkippable(mod, err)) {
+        spinner.warn(`${label}  ${missingPermissionWarning(mod, "update")}`);
+        return;
+      }
       spinner.fail(`${label}  failed: ${formatError(err)}`);
     }
   }
@@ -219,8 +227,11 @@ export function createDevDispatcher(opts: DevDispatcherOptions): DevDispatcher {
 
     const remoteId = getRemoteId(mod.name, slug);
     if (remoteId) {
-      await spinOp(`${yellow("~")}  ${bold(mod.displayName)}  ${bold(slug)}`, "updated", () =>
-        mod.update(http, local, remoteId)
+      await spinOp(
+        `${yellow("~")}  ${bold(mod.displayName)}  ${bold(slug)}`,
+        "updated",
+        () => mod.update(http, local, remoteId),
+        mod
       );
     } else {
       await spinOp(
@@ -229,7 +240,8 @@ export function createDevDispatcher(opts: DevDispatcherOptions): DevDispatcher {
         async () => {
           await mod.create(http, local);
           await refreshStateForModule(mod, http, state, rootDir);
-        }
+        },
+        mod
       );
     }
   }
@@ -239,12 +251,20 @@ export function createDevDispatcher(opts: DevDispatcherOptions): DevDispatcher {
     if (!local) return;
     const remoteId = getRemoteId(mod.name, slug);
     if (!remoteId) return handleSchemaAdd(mod, slug);
-    await spinOp(`${yellow("~")}  ${bold(mod.displayName)}  ${bold(slug)}`, "updated", () =>
-      mod.update(http, local, remoteId)
+    await spinOp(
+      `${yellow("~")}  ${bold(mod.displayName)}  ${bold(slug)}`,
+      "updated",
+      () => mod.update(http, local, remoteId),
+      mod
     );
   }
 
   async function handleSchemaUnlink(mod: ResourceModule, slug: string): Promise<void> {
+    if (mod.unmanagedWhenAbsent) {
+      log(`${mod.displayName} ${slug} removed locally, left unchanged on the server.`);
+      return;
+    }
+
     const remoteId = getRemoteId(mod.name, slug);
     if (!remoteId) return;
 
@@ -432,7 +452,7 @@ async function dev({args, options}: ActionParameters) {
 
     console.log(bold("\nApplying changes…"));
     try {
-      const {errors} = await applyPlan(plan, http, {
+      const {errors, skipped} = await applyPlan(plan, http, {
         concurrency,
         abortOnError: true,
         reporter: cliReporter
@@ -443,6 +463,7 @@ async function dev({args, options}: ActionParameters) {
         process.exitCode = 1;
         return;
       }
+      plan = withoutEntries(plan, skipped);
     } catch (err) {
       console.log(`\n${bold(red(`✗ ${formatError(err)}`))}`);
       process.exitCode = 1;
@@ -481,13 +502,19 @@ async function dev({args, options}: ActionParameters) {
   });
 
   watcher.on("add", (p: string) =>
-    dispatcher.handleEvent("add", p).catch(err => console.warn(`[sync/dev] add: ${formatError(err)}`))
+    dispatcher
+      .handleEvent("add", p)
+      .catch(err => console.warn(`[sync/dev] add: ${formatError(err)}`))
   );
   watcher.on("change", (p: string) =>
-    dispatcher.handleEvent("change", p).catch(err => console.warn(`[sync/dev] change: ${formatError(err)}`))
+    dispatcher
+      .handleEvent("change", p)
+      .catch(err => console.warn(`[sync/dev] change: ${formatError(err)}`))
   );
   watcher.on("unlink", (p: string) =>
-    dispatcher.handleEvent("unlink", p).catch(err => console.warn(`[sync/dev] unlink: ${formatError(err)}`))
+    dispatcher
+      .handleEvent("unlink", p)
+      .catch(err => console.warn(`[sync/dev] unlink: ${formatError(err)}`))
   );
   watcher.on("error", (err: unknown) =>
     console.warn(bold(yellow(`\n⚠  Watcher error: ${formatError(err)}`)))
@@ -510,14 +537,10 @@ export default function (program: Program): Command {
       "Watch local project files and automatically sync changes to the connected Spica instance."
     )
     .argument("[dir]", "Project directory (default: current working directory)")
-    .option(
-      "--concurrency <n>",
-      "Maximum parallel API requests.",
-      {
-        default: DEFAULT_CONCURRENCY as number,
-        validator: CaporalValidator.NUMBER
-      }
-    )
+    .option("--concurrency <n>", "Maximum parallel API requests.", {
+      default: DEFAULT_CONCURRENCY as number,
+      validator: CaporalValidator.NUMBER
+    })
     .option(
       "--module <name>",
       `Filter to specific module(s). Available: ${MODULE_NAMES.join(", ")}.`,

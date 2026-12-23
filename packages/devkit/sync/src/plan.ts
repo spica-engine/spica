@@ -17,7 +17,7 @@ export interface PlanOptions {
   connection: SpicaConnection;
   /** Project files keyed by project-relative path, e.g. from `readTarball`. */
   files: ResourceFiles;
-  /** Limit to these modules (bucket, function, policy, env-var, secret). Default: all. */
+  /** Limit to these modules (bucket, function, policy, env-var, secret, config). Default: all. */
   modules?: string[];
   /** Maximum parallel API requests. Default 10. */
   concurrency?: number;
@@ -56,11 +56,18 @@ export interface SyncPlan {
   fingerprint: string;
   totals: {creates: number; updates: number; deletes: number};
   modules: SyncModulePlan[];
+  /** Modules left out because the credentials lack a permission. */
+  warnings: string[];
 }
 
 export type ApplyResult =
   | {status: "outdated"; plan: SyncPlan}
-  | {status: "succeeded" | "partial" | "failed"; plan: SyncPlan; errors: string[]};
+  | {
+      status: "succeeded" | "partial" | "failed";
+      plan: SyncPlan;
+      errors: string[];
+      warnings: string[];
+    };
 
 const DEFAULT_MAX_DIFF_LENGTH = 200_000;
 
@@ -83,12 +90,17 @@ export async function apply(options: ApplyOptions): Promise<ApplyResult> {
   }
 
   const total = plan.totals.creates + plan.totals.updates + plan.totals.deletes;
-  const {errors} = await applyPlan(raw, http, {
+  const {errors, warnings, skipped} = await applyPlan(raw, http, {
     concurrency: options.concurrency,
     abortOnError: options.abortOnError
   });
 
-  return {status: applyStatus(errors.length, total), plan, errors};
+  return {
+    status: applyStatus(errors.length, total - skipped.length),
+    plan,
+    errors,
+    warnings: [...plan.warnings, ...warnings]
+  };
 }
 
 async function build(options: PlanOptions, http: SyncHttpClient) {
@@ -131,7 +143,8 @@ function summarize(raw: Plan, maxDiffLength: number): SyncPlan {
   return {
     fingerprint: fingerprint(raw),
     totals: {creates: sum("creates"), updates: sum("updates"), deletes: sum("deletes")},
-    modules
+    modules,
+    warnings: raw.warnings ?? []
   };
 }
 

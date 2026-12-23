@@ -27,7 +27,7 @@ export function assertSelectionModules(selection: ResourceSelection): void {
 
 /**
  * Resolve a selection to the modules buildPlan should read, in the canonical apply order
- * (policy → bucket → env-var → secret → function). A module selected with a list gets a
+ * (policy → bucket → env-var → secret → config → function). A module selected with a list gets a
  * wrapped `readLocal` that returns only the named resources (and fails on an unknown name).
  */
 function selectModules(selection: ResourceSelection): ResourceModule[] {
@@ -56,7 +56,7 @@ function selectModules(selection: ResourceSelection): ResourceModule[] {
 }
 
 /**
- * Installs CLI-format resources (bucket/, function/, policy/, env-var/, secret/) from a
+ * Installs CLI-format resources (bucket/, function/, policy/, env-var/, secret/, config/) from a
  * folder into the running instance by reusing the shared Spica sync engine. Functions are
  * compiled server-side on upload, so no local toolchain is required.
  *

@@ -33,6 +33,7 @@ async function fetch_({args, options}: ActionParameters) {
   const p = await buildPlan(modules, http, rootDir, {
     detailed,
     detectRenames: false,
+    includeUnmanaged: true,
     reporter: cliReporter,
     concurrency
   });

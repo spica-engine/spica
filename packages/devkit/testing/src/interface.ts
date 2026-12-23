@@ -3,7 +3,7 @@ export type ImagePullPolicy = "if-not-present" | "always";
 export type DatabaseType = "mongodb" | "postgresql";
 
 /** The resource modules the sync engine understands (also the folder names on disk). */
-export type ResourceModuleName = "bucket" | "function" | "policy" | "env-var" | "secret";
+export type ResourceModuleName = "bucket" | "function" | "policy" | "env-var" | "secret" | "config";
 
 /**
  * Which resources to install. Maps a module name to `true` (install every resource of that
