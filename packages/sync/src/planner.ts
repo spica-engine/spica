@@ -9,7 +9,7 @@ import {omit} from "./fs-utils";
 import {sortUnorderedArrays} from "./unordered";
 import {ResourceSource} from "./source";
 import {MissingValuesError} from "./values";
-import {isSkippable, missingPermissionWarning} from "./permission";
+import {isSkippable, skipWarning} from "./permission";
 import {
   ChangeKind,
   DEFAULT_CONCURRENCY,
@@ -54,23 +54,24 @@ export async function buildPlan(
   const warnings: string[] = [];
 
   for (const mod of modules) {
+    let readWarning: string | undefined;
     const [locals, remotes] = await Promise.all([
       reporter.task<LocalResource[]>(`Reading local ${mod.displayName} files`, () =>
         mod.readLocal(rootDir, source)
       ),
       reporter.task<RemoteResource[] | undefined>(`Fetching remote ${mod.displayName}`, () =>
         mod.readRemote(http).catch(error => {
-          if (isSkippable(mod, error)) return undefined;
-          throw error;
+          if (!isSkippable(mod, error)) throw error;
+          readWarning = skipWarning(mod, error);
+          return undefined;
         })
       )
     ]);
 
     // Planning against an empty remote would let `fetch --clean` delete the local folders.
     if (!remotes) {
-      const warning = missingPermissionWarning(mod, "index");
-      warnings.push(warning);
-      reporter.warn(warning);
+      warnings.push(readWarning!);
+      reporter.warn(readWarning!);
       continue;
     }
 
@@ -404,7 +405,7 @@ export async function applyPlan(
           if (isSkippable(mod, e)) {
             failures.delete(task);
             skipped.push(task.entry);
-            const warning = missingPermissionWarning(mod, "update");
+            const warning = skipWarning(mod, e, task.slug);
             if (!warnings.has(warning)) reporter.warn(warning);
             warnings.add(warning);
             return;

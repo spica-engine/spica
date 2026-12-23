@@ -10,13 +10,17 @@ import {
   fetchToDisk,
   renderApplyMarkdown,
   renderPlanMarkdown,
-  SyncReporter
+  SyncReporter,
+  skipWarning
 } from "@spica-server/sync";
 
 const USER = {_id: "1", module: "user", options: {verificationProcessMaxAttempt: 5}};
 const IDENTITY = {_id: "2", module: "identity", options: {password: {minLength: 8}}};
 
-const forbidden = () => Object.assign(new Error("Forbidden"), {status: 403});
+const denied = (action: string, resource = "") =>
+  `You do not have sufficient permissions to do ${action} on resource ${resource}`;
+const forbidden = (action = "config:index", resource?: string) =>
+  Object.assign(new Error(denied(action, resource)), {status: 403});
 
 const http = {get: jest.fn(), post: jest.fn(), put: jest.fn(), delete: jest.fn()} as any;
 
@@ -101,11 +105,22 @@ describe("configModule", () => {
 
     const result = await plan();
 
-    const warning = "missing config:index permission, skipping config";
+    const warning = "You do not have sufficient permissions to do config:index, skipping config";
     expect(result.modules).toEqual([]);
     expect(result.warnings).toEqual([warning]);
     expect(reporter.warn).toHaveBeenCalledWith(warning);
     expect(renderPlanMarkdown(result)).toContain(warning);
+  });
+
+  it("prefers the response body over a status-prefixed message", () => {
+    const error = Object.assign(new Error("403: prefixed"), {
+      status: 403,
+      data: {message: denied("config:update", "user")}
+    });
+
+    expect(skipWarning(configModule, error, "user")).toBe(
+      `${denied("config:update", "user")}, skipping config user`
+    );
   });
 
   it("keeps other read failures fatal", async () => {
@@ -114,8 +129,10 @@ describe("configModule", () => {
     await expect(plan()).rejects.toThrow("boom");
   });
 
-  it("skips writes with one warning when they are forbidden", async () => {
-    http.put.mockRejectedValue(forbidden());
+  it("skips forbidden writes with a warning for each", async () => {
+    http.put.mockImplementation(url =>
+      Promise.reject(forbidden("config:update", url.split("/")[1]))
+    );
     writeLocal("user", {});
     writeLocal("identity", {});
     const planned = await plan();
@@ -126,7 +143,9 @@ describe("configModule", () => {
     });
 
     expect(errors).toEqual([]);
-    expect(warnings).toEqual(["missing config:update permission, skipping config"]);
+    expect([...warnings].sort()).toEqual(
+      ["identity", "user"].map(slug => `${denied("config:update", slug)}, skipping config ${slug}`)
+    );
     expect(skipped).toHaveLength(2);
     expect(renderApplyMarkdown({plan: planned, errors, warnings, skipped})).toContain(
       "No changes. Nothing to apply."

@@ -74,7 +74,7 @@ Configuration differs from the other resources:
 
 - The file replaces the module's settings. A setting you leave out is removed.
 - A module without a folder is not managed: `apply` and `dev` leave it as it is. To clear a module, put `{}` in its file.
-- The credentials need the `config:index` and `config:update` actions, which the built-in `Configuration Full Access` policy grants. When one is missing, the CLI warns `missing config:<action> permission, skipping config` and carries on with the other modules. The command still succeeds, so check the warnings in CI.
+- The credentials need the `config:index` and `config:update` actions, which the built-in `Configuration Full Access` policy grants. When one is missing, the CLI prints the server's message, such as `You do not have sufficient permissions to do config:update on resource user, skipping config user`, and carries on with the other modules. The command still succeeds, so check the warnings in CI.
 
 ## Fetch
 
