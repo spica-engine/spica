@@ -14,11 +14,13 @@ export * from "./source";
 export * from "./planner";
 export * from "./record-key";
 export * from "./values";
+export * from "./permission";
 export * from "./modules/index";
 
 // Individual resource modules (the barrel above only exposes the aggregate
 // ALL_MODULES / resolveModules helpers).
 export {bucketModule} from "./modules/bucket";
+export {configModule} from "./modules/config";
 export {envVarModule} from "./modules/env-var";
 export {functionModule} from "./modules/function";
 export {policyModule} from "./modules/policy";

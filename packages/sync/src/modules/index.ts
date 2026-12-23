@@ -1,4 +1,5 @@
 import {bucketModule} from "./bucket";
+import {configModule} from "./config";
 import {envVarModule} from "./env-var";
 import {functionModule} from "./function";
 import {policyModule} from "./policy";
@@ -6,7 +7,7 @@ import {secretModule} from "./secret";
 import {ResourceModule} from "../types";
 
 /**
- * Apply order matters: policy → bucket → env-var → secret → function.
+ * Apply order matters: policy → bucket → env-var → secret → config → function.
  * Function is last because it may reference env-var/secret values.
  */
 export const ALL_MODULES: ResourceModule[] = [
@@ -14,6 +15,7 @@ export const ALL_MODULES: ResourceModule[] = [
   bucketModule,
   envVarModule,
   secretModule,
+  configModule,
   functionModule
 ];
 

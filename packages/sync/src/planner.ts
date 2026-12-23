@@ -9,6 +9,7 @@ import {omit} from "./fs-utils";
 import {sortUnorderedArrays} from "./unordered";
 import {ResourceSource} from "./source";
 import {MissingValuesError} from "./values";
+import {isSkippable, missingPermissionWarning} from "./permission";
 import {
   ChangeKind,
   DEFAULT_CONCURRENCY,
@@ -26,6 +27,8 @@ export interface BuildPlanOptions {
   concurrency?: number;
   detailed?: boolean;
   detectRenames?: boolean;
+  /** Keep remote-only resources of `unmanagedWhenAbsent` modules; fetching writes them. */
+  includeUnmanaged?: boolean;
   reporter?: SyncReporter;
   /** Where local files are read from; defaults to the disk under `rootDir`. */
   source?: ResourceSource;
@@ -40,6 +43,7 @@ export async function buildPlan(
   const {
     detailed = false,
     detectRenames = true,
+    includeUnmanaged = false,
     reporter = silentReporter,
     concurrency = DEFAULT_CONCURRENCY,
     source
@@ -47,16 +51,28 @@ export async function buildPlan(
   const http = limitConcurrency(unlimitedHttp, concurrency);
   const modulePlans: ModulePlan[] = [];
   const missingValues: string[] = [];
+  const warnings: string[] = [];
 
   for (const mod of modules) {
     const [locals, remotes] = await Promise.all([
       reporter.task<LocalResource[]>(`Reading local ${mod.displayName} files`, () =>
         mod.readLocal(rootDir, source)
       ),
-      reporter.task<RemoteResource[]>(`Fetching remote ${mod.displayName}`, () =>
-        mod.readRemote(http)
+      reporter.task<RemoteResource[] | undefined>(`Fetching remote ${mod.displayName}`, () =>
+        mod.readRemote(http).catch(error => {
+          if (isSkippable(mod, error)) return undefined;
+          throw error;
+        })
       )
     ]);
+
+    // Planning against an empty remote would let `fetch --clean` delete the local folders.
+    if (!remotes) {
+      const warning = missingPermissionWarning(mod, "index");
+      warnings.push(warning);
+      reporter.warn(warning);
+      continue;
+    }
 
     const localBySlug = new Map(locals.map(l => [l.slug, l]));
     const remoteBySlug = new Map(remotes.map(r => [r.slug, r]));
@@ -95,6 +111,7 @@ export async function buildPlan(
     }
 
     for (const remote of remotes) {
+      if (mod.unmanagedWhenAbsent && !includeUnmanaged) break;
       if (!localBySlug.has(remote.slug)) {
         deletes.push({
           kind: ChangeKind.Delete,
@@ -150,7 +167,7 @@ export async function buildPlan(
 
   if (missingValues.length) throw new MissingValuesError(missingValues);
 
-  return {modules: modulePlans};
+  return {modules: modulePlans, warnings};
 }
 
 function findMissingValues(
@@ -169,6 +186,20 @@ export function countChanges(plan: Plan): number {
     (n, m) => n + m.creates.length + m.updates.length + m.deletes.length,
     0
   );
+}
+
+export function withoutEntries(plan: Plan, entries: PlanEntry[] = []): Plan {
+  if (!entries.length) return plan;
+  const keep = (list: PlanEntry[]) => list.filter(entry => !entries.includes(entry));
+  return {
+    ...plan,
+    modules: plan.modules.map(mp => ({
+      module: mp.module,
+      creates: keep(mp.creates),
+      updates: keep(mp.updates),
+      deletes: keep(mp.deletes)
+    }))
+  };
 }
 
 export const PLAN_EXIT_CODE = {NoChanges: 0, Error: 1, HasChanges: 2} as const;
@@ -336,6 +367,7 @@ export interface ApplyOptions {
 }
 
 interface ApplyTask {
+  entry: PlanEntry;
   label: string;
   slug: string;
   run: () => Promise<void>;
@@ -346,19 +378,21 @@ export async function applyPlan(
   plan: Plan,
   unlimitedHttp: SyncHttpClient,
   opts: ApplyOptions = {}
-): Promise<{errors: string[]}> {
+): Promise<{errors: string[]; warnings: string[]; skipped: PlanEntry[]}> {
   const concurrency = opts.concurrency ?? DEFAULT_CONCURRENCY;
   const reporter = opts.reporter ?? silentReporter;
   const abortController = new AbortController();
   const http = limitConcurrency(unlimitedHttp, concurrency, abortController.signal);
   let abortError: Error | undefined;
   const failures = new Map<ApplyTask, string>();
+  const warnings = new Set<string>();
+  const skipped: PlanEntry[] = [];
 
   const rethrow = (_label: string, e: unknown) => {
     throw e;
   };
 
-  const settle = (task: ApplyTask) => ({
+  const settle = (mod: ResourceModule) => (task: ApplyTask) => ({
     slug: task.slug,
     run: () =>
       task.run().then(
@@ -367,6 +401,14 @@ export async function applyPlan(
         },
         (e: unknown) => {
           if (abortError) throw abortError;
+          if (isSkippable(mod, e)) {
+            failures.delete(task);
+            skipped.push(task.entry);
+            const warning = missingPermissionWarning(mod, "update");
+            if (!warnings.has(warning)) reporter.warn(warning);
+            warnings.add(warning);
+            return;
+          }
           const full = `${task.label}: ${task.slug}: ${formatError(e)}`;
           if (opts.abortOnError) {
             abortError = new Error(full);
@@ -378,9 +420,9 @@ export async function applyPlan(
       )
   });
 
-  const runLayers = async (tasks: ApplyTask[], label: string) => {
+  const runLayers = async (mod: ResourceModule, tasks: ApplyTask[], label: string) => {
     for (const layer of layerByDependencies(tasks)) {
-      await runAllAtOnce(layer.map(settle), label, rethrow, reporter);
+      await runAllAtOnce(layer.map(settle(mod)), label, rethrow, reporter);
     }
   };
 
@@ -388,7 +430,9 @@ export async function applyPlan(
     const {module: mod, creates, updates, deletes} = mp;
 
     await runLayers(
+      mod,
       deletes.map(e => ({
+        entry: e,
         label: `Deleting ${mod.displayName}`,
         slug: e.slug,
         run: () => mod.delete(http, e.remote!.id),
@@ -409,11 +453,11 @@ export async function applyPlan(
         run: () => mod.create(http, entry.local!)
       }))
     ]);
-    await runLayers(writes, `Applying ${mod.displayName}`);
+    await runLayers(mod, writes, `Applying ${mod.displayName}`);
 
     let retrying = writes.filter(task => failures.has(task));
     while (!opts.abortOnError && retrying.length) {
-      await runLayers(retrying, `Retrying ${mod.displayName}`);
+      await runLayers(mod, retrying, `Retrying ${mod.displayName}`);
       const stillFailing = retrying.filter(task => failures.has(task));
       const madeProgress = stillFailing.length < retrying.length;
       retrying = madeProgress ? stillFailing : [];
@@ -422,7 +466,7 @@ export async function applyPlan(
 
   const errors = [...failures.values()];
   for (const error of errors) reporter.warn(error);
-  return {errors};
+  return {errors, warnings: [...warnings], skipped};
 }
 
 function linkDependencies(
@@ -430,6 +474,7 @@ function linkDependencies(
   entries: Array<{entry: PlanEntry; label: string; run: () => Promise<void>}>
 ): ApplyTask[] {
   const tasks: ApplyTask[] = entries.map(({entry, label, run}) => ({
+    entry,
     label,
     slug: entry.slug,
     run,

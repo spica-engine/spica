@@ -1,6 +1,6 @@
 ---
 title: Resources as code
-description: Keep buckets, functions, policies, environment variables and secrets in a git repository, and fetch, plan, apply and live-sync them with the CLI.
+description: Keep buckets, functions, policies, environment variables, secrets and configuration in a git repository, and fetch, plan, apply and live-sync them with the CLI.
 ---
 
 Resources as code lets you treat a Spica instance like infrastructure: the source of truth is a folder of YAML and code files in git, changes are reviewed in pull requests, and `spica apply` brings an instance in line with the files.
@@ -25,6 +25,8 @@ my-project/
 │   └── SITE_URL/schema.yaml
 ├── secret/
 │   └── STRIPE_KEY/schema.yaml
+├── config/
+│   └── user/schema.yaml
 └── .spica/                    # per-context values, keep out of git
     └── local.env
 ```
@@ -36,6 +38,7 @@ my-project/
 | `policy`   | Policy name   | `schema.yaml`                                            |
 | `env-var`  | Key           | `schema.yaml`                                            |
 | `secret`   | Key           | `schema.yaml` (never contains the value)                 |
+| `config`   | Module name   | `schema.yaml`                                            |
 
 Resources are matched by folder name, and by `_id` when the file has one. Files written by `spica fetch` include `_id`.
 
@@ -53,6 +56,25 @@ properties:
 ```
 
 Add `.spica/` to your `.gitignore`.
+
+### Configuration
+
+Each file in `config/` holds the settings of one [config module](/platform/config), the same object you send to `PUT /config/:module`:
+
+```yaml title="config/user/schema.yaml"
+password:
+  minLength: 10
+  minNumber: 1
+providerVerificationConfig:
+  - provider: email
+    strategy: Otp
+```
+
+Configuration differs from the other resources:
+
+- The file replaces the module's settings. A setting you leave out is removed.
+- A module without a folder is not managed: `apply` and `dev` leave it as it is. To clear a module, put `{}` in its file.
+- The credentials need the `config:index` and `config:update` actions, which the built-in `Configuration Full Access` policy grants. When one is missing, the CLI warns `missing config:<action> permission, skipping config` and carries on with the other modules. The command still succeeds, so check the warnings in CI.
 
 ## Fetch
 
@@ -74,14 +96,14 @@ Plan:  +7 to write   ~0 to update   -0 to delete
 ✓ Fetch complete.  +7 written
 ```
 
-| Option               | Description                                                    |
-| -------------------- | -------------------------------------------------------------- |
-| `-y, --auto-approve` | Write without asking.                                          |
-| `--clean`            | Delete local folders whose resources no longer exist remotely. |
-| `--module <name>`    | Only `policy`, `bucket`, `env-var`, `secret` or `function`.    |
-| `--detailed`         | Show full diffs before writing.                                |
-| `--concurrency <n>`  | Parallel requests and writes (default 10).                     |
-| `--abort-on-error`   | Stop at the first failure.                                     |
+| Option               | Description                                                           |
+| -------------------- | --------------------------------------------------------------------- |
+| `-y, --auto-approve` | Write without asking.                                                 |
+| `--clean`            | Delete local folders whose resources no longer exist remotely.        |
+| `--module <name>`    | Only `policy`, `bucket`, `env-var`, `secret`, `config` or `function`. |
+| `--detailed`         | Show full diffs before writing.                                       |
+| `--concurrency <n>`  | Parallel requests and writes (default 10).                            |
+| `--abort-on-error`   | Stop at the first failure.                                            |
 
 ## Plan
 
@@ -122,7 +144,7 @@ The JSON plan lists creates, updates and deletes per module:
 ```
 
 <Callout type="danger" title="Deleting a folder deletes the resource">
-The folder is the desired state. A bucket, function or policy that exists on the instance but not in the folder appears as `-` in the plan and is **deleted** by `apply`, including all documents of a bucket. Always read the plan, and use `--module` when you only manage part of a project.
+The folder is the desired state. A resource that exists on the instance but not in the folder appears as `-` in the plan and is **deleted** by `apply`, including all documents of a bucket. [Configuration](#configuration) is the exception. Always read the plan, and use `--module` when you only manage part of a project.
 </Callout>
 
 ## Exit codes and output formats

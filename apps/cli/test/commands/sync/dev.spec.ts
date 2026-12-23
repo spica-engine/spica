@@ -821,3 +821,29 @@ describe("DevDispatcher — function: code file arrives before schema is deploye
     }
   });
 });
+
+describe("DevDispatcher — unmanaged module: unlink", () => {
+  it("does not delete the remote resource", async () => {
+    jest.useFakeTimers();
+    try {
+      const mod = makeMockModule("config", {unmanagedWhenAbsent: true});
+      const logs: string[] = [];
+      const dispatcher = createDevDispatcher({
+        modules: [mod],
+        http: mockHttp,
+        rootDir: "/project",
+        state: makeState({config: {user: "user"}}),
+        logger: m => logs.push(m)
+      });
+
+      await dispatcher.handleEvent("unlink", "/project/config/user/schema.yaml");
+      await jest.runAllTimersAsync();
+
+      expect(mod.delete).not.toHaveBeenCalled();
+      expect(logs[0]).toContain("left unchanged");
+      dispatcher.dispose();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});

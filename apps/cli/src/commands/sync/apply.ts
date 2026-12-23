@@ -11,6 +11,7 @@ import {
   countChanges,
   renderApplyMarkdown,
   renderPlan,
+  withoutEntries,
   MODULE_NAMES,
   OUTPUT_FORMATS,
   OutputFormat,
@@ -68,21 +69,22 @@ async function apply({args, options}: ActionParameters) {
     }
 
     log(bold("\nApplying changes…"));
-    const {errors} = await applyPlan(plan, http, {
+    const {errors, warnings, skipped} = await applyPlan(plan, http, {
       concurrency,
       abortOnError: !!options.abortOnError,
       reporter: cliReporter
     });
 
     if (markdown) {
-      process.stdout.write(renderApplyMarkdown({plan, errors}));
+      process.stdout.write(renderApplyMarkdown({plan, errors, warnings, skipped}));
     } else if (errors.length) {
       console.log(bold(yellow(`\n⚠  Completed with ${errors.length} error(s):`)));
       for (const e of errors) console.log(`   ${red("✗")} ${e}`);
     } else {
-      const c = plan.modules.reduce((n, m) => n + m.creates.length, 0);
-      const u = plan.modules.reduce((n, m) => n + m.updates.length, 0);
-      const d = plan.modules.reduce((n, m) => n + m.deletes.length, 0);
+      const applied = withoutEntries(plan, skipped);
+      const c = applied.modules.reduce((n, m) => n + m.creates.length, 0);
+      const u = applied.modules.reduce((n, m) => n + m.updates.length, 0);
+      const d = applied.modules.reduce((n, m) => n + m.deletes.length, 0);
       console.log(
         bold(green(`\n✓ Apply completed.`)) +
           `  ${green(`+${c} created`)}  ${yellow(`~${u} updated`)}  ${red(`-${d} deleted`)}`

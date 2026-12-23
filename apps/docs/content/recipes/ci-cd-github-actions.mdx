@@ -18,7 +18,8 @@ Keep your project's resources in the repository (see [Resources as code](/cli/re
 │   ├── function/
 │   ├── policy/
 │   ├── env-var/
-│   └── secret/
+│   ├── secret/
+│   └── config/
 └── .github/workflows/spica.yml
 ```
 
@@ -30,7 +31,7 @@ Keep your project's resources in the repository (see [Resources as code](/cli/re
 | Environment `production`: same names                                | Production values. Add required reviewers to the environment. |
 | Secrets such as `STRIPE_KEY` per environment                        | Exposed to the CLI as `SPICA_VALUE_<KEY>`.                    |
 
-The API keys need the full-access policies of the modules you manage: buckets, functions, policies, environment variables and secrets.
+The API keys need the full-access policies of the modules you manage: buckets, functions, policies, environment variables and secrets. To manage configuration, add the `config:index` and `config:update` actions, otherwise it is skipped with a warning.
 
 ## Workflow with the action
 
@@ -165,7 +166,7 @@ jobs:
 
 ## Practices that keep deployments safe
 
-- **Review deletions.** A resource missing from the folder is deleted on apply, together with a bucket's documents. Treat `-` lines in the plan as red flags.
+- **Review deletions.** A resource missing from the folder is deleted on apply, together with a bucket's documents. [Configuration](/cli/resources-as-code#configuration) is the exception. Treat `-` lines in the plan as red flags.
 - **Pin versions.** Use the same CLI version as your instances.
 - **Keep the key out of the command line.** `spica context set` reads the key from `SPICA_APIKEY`, so it doesn't show up in the process list.
 - **Protect production.** Require reviewers on the `production` environment, so `apply` waits for approval after staging succeeded.

@@ -1,4 +1,4 @@
-import {countChanges} from "./planner";
+import {countChanges, withoutEntries} from "./planner";
 import {Plan, PlanEntry} from "./types";
 
 export type OutputFormat = "text" | "markdown";
@@ -13,6 +13,14 @@ export interface ApplyMarkdownResult {
   errors: string[];
   /** Set when the run stopped before finishing, e.g. with --abort-on-error. */
   fatal?: string;
+  /** Warnings raised while applying; the plan's own are always included. */
+  warnings?: string[];
+  skipped?: PlanEntry[];
+}
+
+function warningSections(...warnings: (string[] | undefined)[]): string[] {
+  const lines = warnings.flatMap(list => list ?? []);
+  return lines.length ? [lines.map(w => `> ⚠ ${w}`).join("\n>\n")] : [];
 }
 
 function totals(plan: Plan) {
@@ -57,12 +65,14 @@ function totalsLine(plan: Plan, verbs: [string, string, string]): string {
 
 export function renderPlanMarkdown(plan: Plan, opts: PlanMarkdownOptions = {}): string {
   if (countChanges(plan) === 0) {
-    return "### Spica plan\n\nNo changes. Local state matches remote.\n";
+    const sections = ["### Spica plan", "No changes. Local state matches remote."];
+    return [...sections, ...warningSections(plan.warnings)].join("\n\n") + "\n";
   }
 
   const sections: string[] = [
     "### Spica plan",
-    totalsLine(plan, ["to create", "to update", "to delete"])
+    totalsLine(plan, ["to create", "to update", "to delete"]),
+    ...warningSections(plan.warnings)
   ];
 
   for (const {module: mod, creates, updates, deletes} of plan.modules) {
@@ -84,8 +94,14 @@ export function renderPlanMarkdown(plan: Plan, opts: PlanMarkdownOptions = {}): 
   return sections.join("\n\n") + "\n";
 }
 
-export function renderApplyMarkdown({plan, errors, fatal}: ApplyMarkdownResult): string {
-  const t = totals(plan);
+export function renderApplyMarkdown({
+  plan,
+  errors,
+  fatal,
+  warnings,
+  skipped
+}: ApplyMarkdownResult): string {
+  const t = totals(withoutEntries(plan, skipped));
   const planned = t.creates + t.updates + t.deletes;
   const failed = errors.length;
   const succeeded = Math.max(0, planned - failed);
@@ -111,5 +127,6 @@ export function renderApplyMarkdown({plan, errors, fatal}: ApplyMarkdownResult):
   if (failed) {
     sections.push("#### Failures", errors.map(e => `- ${e.replace(/\n/g, " ")}`).join("\n"));
   }
+  sections.push(...warningSections(plan.warnings, warnings));
   return sections.join("\n\n") + "\n";
 }
