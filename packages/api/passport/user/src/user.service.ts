@@ -33,6 +33,7 @@ import {
 } from "@spica-server/core-encryption";
 import {AuthFactor} from "@spica-server/passport-authfactor";
 import {DuplicateKeyError, ids, idOf} from "@spica-server/data";
+import {sessionCookiePaths} from "@spica-server/core";
 
 const ENCRYPTED_ATTRIBUTES = ["email"];
 
@@ -210,16 +211,16 @@ export class UserService {
     return hashToken(token, this.userOptions.refreshTokenHashSecret);
   }
 
-  getCookieOptions(path: string) {
-    return {
+  getCookieOptions() {
+    return sessionCookiePaths(this.userOptions.publicUrl, "user").map(path => ({
       httpOnly: true,
       secure: true,
       sameSite: "None",
-      path: path,
+      path,
       overwrite: true,
       // expects milliseconds but will be shown as seconds in the cookie header
       maxAge: this.userOptions.refreshTokenExpiresIn * 1000
-    };
+    }));
   }
 
   verify(token: string) {

@@ -326,7 +326,7 @@ contractSuite("E2E Tests", engine => {
       expect(value).toBeDefined();
       expect(attributes).toEqual({
         "max-age": String(REFRESH_TOKEN_EXPIRES_IN),
-        path: "passport/identity/session/refresh",
+        path: "/passport/identity/session",
         expires: new Date(now.getTime() + REFRESH_TOKEN_EXPIRES_IN * 1000).toUTCString(),
         httponly: true,
         secure: true,
@@ -1223,6 +1223,9 @@ contractSuite("E2E Tests", engine => {
           res = await req.post(res.body.answerUrl, {answer: totp});
           expect(res.statusCode).toEqual(200);
           expect(res.body.token).toBeDefined();
+          expect(parseCookie(res.headers["set-cookie"][0]).attributes.path).toEqual(
+            "/passport/identity/session"
+          );
         });
 
         it("should still enforce 2fa when the replica is missing the in-memory factor state", async () => {
@@ -1294,6 +1297,9 @@ contractSuite("E2E Tests", engine => {
           res = await req.post(res.body.answerUrl, {answer: totp});
           expect(res.statusCode).toEqual(200);
           expect(res.body.token).toBeDefined();
+          expect(parseCookie(res.headers["set-cookie"][0]).attributes.path).toEqual(
+            "/passport/user/session"
+          );
         });
 
         it("should not login if 2fa code is incorrect", async () => {

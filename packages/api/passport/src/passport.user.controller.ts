@@ -88,8 +88,9 @@ export class PassportUserController {
   }
 
   setRefreshTokenCookie(res: any, token: string) {
-    const path = "passport/user/session/refresh";
-    res.cookie("refreshToken", token, this.userService.getCookieOptions(path));
+    for (const options of this.userService.getCookieOptions()) {
+      res.cookie("refreshToken", token, options);
+    }
   }
 
   stateReqs = new Map<string, any>();
@@ -394,8 +395,9 @@ export class PassportUserController {
 
     await this.userService.revokeSession(refreshToken, !!body?.all);
 
-    const {maxAge, ...options} = this.userService.getCookieOptions("passport/user/session/refresh");
-    res.clearCookie("refreshToken", options);
+    for (const {maxAge, ...options} of this.userService.getCookieOptions()) {
+      res.clearCookie("refreshToken", options);
+    }
     res.status(204).send();
   }
 
