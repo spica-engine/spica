@@ -555,7 +555,9 @@ export class UserController {
       body.code,
       body.provider
     );
-    res.cookie("refreshToken", result.refreshToken.token, this.userService.getCookieOptions());
+    for (const options of this.userService.getCookieOptions()) {
+      res.cookie("refreshToken", result.refreshToken.token, options);
+    }
     return res.status(201).json(result.accessToken);
   }
   @Post("forgot-password/start")

@@ -1,6 +1,8 @@
 import {posix} from "node:path";
 
-export function sessionCookiePath(publicUrl: string | undefined, scope: "identity" | "user") {
+export function sessionCookiePaths(publicUrl: string | undefined, scope: "identity" | "user") {
+  const path = `/passport/${scope}/session`;
   const prefix = publicUrl ? new URL(publicUrl).pathname : "/";
-  return posix.join(prefix, "passport", scope, "session");
+  // A proxy may also serve the API at the root of a host, even though the public URL has a prefix.
+  return [...new Set([path, posix.join(prefix, path)])];
 }

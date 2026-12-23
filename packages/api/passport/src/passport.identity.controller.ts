@@ -85,7 +85,9 @@ export class PassportIdentityController {
   }
 
   setRefreshTokenCookie(res: any, token: string) {
-    res.cookie("refreshToken", token, this.identityService.getCookieOptions());
+    for (const options of this.identityService.getCookieOptions()) {
+      res.cookie("refreshToken", token, options);
+    }
   }
 
   stateReqs = new Map<string, any>();
