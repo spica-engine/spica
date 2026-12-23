@@ -200,6 +200,7 @@ contractSuite("Passwordless Login E2E with MailHog", engine => {
       expect(refreshTokenCookie).toBeDefined();
       expect(refreshTokenCookie).toContain("HttpOnly");
       expect(refreshTokenCookie).toContain("Secure");
+      expect(refreshTokenCookie).toContain("Path=/passport/user/session;");
 
       expect(verifyResponse.body.token).toBeTruthy();
     });

@@ -59,13 +59,15 @@ describe("logout", () => {
     const create = () => {
       const userService = {
         revokeSession: jest.fn().mockResolvedValue(undefined),
-        getCookieOptions: jest.fn().mockReturnValue({
-          httpOnly: true,
-          secure: true,
-          sameSite: "None",
-          path: "passport/user/session/refresh",
-          maxAge: 1000
-        })
+        getCookieOptions: jest.fn().mockReturnValue(
+          ["/passport/user/session", "/api/passport/user/session"].map(path => ({
+            httpOnly: true,
+            secure: true,
+            sameSite: "None",
+            path,
+            maxAge: 1000
+          }))
+        )
       };
       const controller = new PassportUserController(
         userService as any,
@@ -85,12 +87,12 @@ describe("logout", () => {
       await controller.logout({cookies: {refreshToken: "cookie"}}, res, {all: true});
 
       expect(userService.revokeSession).toHaveBeenCalledWith("cookie", true);
-      expect(res.clearCookie).toHaveBeenCalledWith("refreshToken", {
-        httpOnly: true,
-        secure: true,
-        sameSite: "None",
-        path: "passport/user/session/refresh"
-      });
+      expect(res.clearCookie.mock.calls).toEqual(
+        ["/passport/user/session", "/api/passport/user/session"].map(path => [
+          "refreshToken",
+          {httpOnly: true, secure: true, sameSite: "None", path}
+        ])
+      );
       expect(res.status).toHaveBeenCalledWith(204);
     });
 

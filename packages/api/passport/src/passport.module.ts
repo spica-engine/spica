@@ -56,7 +56,7 @@ export class PassportModule {
           schemas: [LoginSchema, StrategySchema]
         }),
         PassportCoreModule.initialize(options),
-        IdentityModule.forRoot(options.identityOptions),
+        IdentityModule.forRoot({...options.identityOptions, publicUrl: options.publicUrl}),
         UserModule.forRoot({...options.userOptions, publicUrl: options.publicUrl}),
         PolicyModule.forRoot({realtime: options.policyRealtime}),
         ApiKeyModule.forRoot({realtime: options.apikeyRealtime}),

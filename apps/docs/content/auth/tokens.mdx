@@ -45,8 +45,10 @@ Clients can ask for a shorter or longer token with `expires` (seconds) in the lo
 Login responses also set an HTTP-only cookie with a refresh token:
 
 ```http
-Set-Cookie: refreshToken=eyJ...; Max-Age=259200; Path=passport/identity/session/refresh; HttpOnly; Secure; SameSite=None
+Set-Cookie: refreshToken=eyJ...; Max-Age=259200; Path=/passport/identity/session; HttpOnly; Secure; SameSite=None
 ```
+
+The cookie path is `/passport/identity/session` for identities and `/passport/user/session` for users. When `--public-url` has a path, such as `https://api.example.com/api`, the response sets a second cookie under it, here `/api/passport/identity/session`. Browsers send only the cookie that matches the request URL, so refresh works both under that path and on hosts that serve the API at the root.
 
 When the access token expires, exchange it for a new one. Send the old access token in `Authorization` and the cookie with the request:
 

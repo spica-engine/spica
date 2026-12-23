@@ -51,7 +51,7 @@ contractSuite("passport login", engine => {
         engine.module(),
         ConfigModule.forRoot(),
         PassportModule.forRoot({
-          publicUrl: "http://insteadof",
+          publicUrl: "http://insteadof/api",
           samlCertificateTTL: EXPIRES_IN,
           defaultStrategy: "IDENTITY",
           apikeyRealtime: false,
@@ -106,6 +106,16 @@ contractSuite("passport login", engine => {
     expect(response.statusCode).toBe(200);
     expect(response.body.token).toEqual(expect.any(String));
     expect(cookie).toMatch(/^refreshToken=/);
+  });
+
+  it("sets the refresh cookie for both the root and the public url prefix", async () => {
+    const response = await identify();
+
+    const cookies = response.headers["set-cookie"] as unknown as string[];
+    expect(cookies.map(value => value.match(/Path=([^;]+)/)[1])).toEqual([
+      "/passport/identity/session",
+      "/api/passport/identity/session"
+    ]);
   });
 
   it("rejects wrong credentials", async () => {
