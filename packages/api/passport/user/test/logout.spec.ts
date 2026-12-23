@@ -63,7 +63,7 @@ describe("logout", () => {
           httpOnly: true,
           secure: true,
           sameSite: "None",
-          path: "passport/user/session/refresh",
+          path: "/passport/user/session",
           maxAge: 1000
         })
       };
@@ -89,7 +89,7 @@ describe("logout", () => {
         httpOnly: true,
         secure: true,
         sameSite: "None",
-        path: "passport/user/session/refresh"
+        path: "/passport/user/session"
       });
       expect(res.status).toHaveBeenCalledWith(204);
     });

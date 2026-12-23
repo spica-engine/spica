@@ -555,12 +555,7 @@ export class UserController {
       body.code,
       body.provider
     );
-    const cookiePath = "passport/user/session/refresh";
-    res.cookie(
-      "refreshToken",
-      result.refreshToken.token,
-      this.userService.getCookieOptions(cookiePath)
-    );
+    res.cookie("refreshToken", result.refreshToken.token, this.userService.getCookieOptions());
     return res.status(201).json(result.accessToken);
   }
   @Post("forgot-password/start")

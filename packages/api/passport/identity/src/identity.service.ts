@@ -17,6 +17,7 @@ import {
 import {v4 as uuidv4} from "uuid";
 import {AuthFactor} from "@spica-server/passport-authfactor";
 import {idOf} from "@spica-server/data";
+import {sessionCookiePath} from "@spica-server/core";
 
 @Injectable()
 export class IdentityService {
@@ -174,12 +175,12 @@ export class IdentityService {
     return hashToken(token, this.identityOptions.refreshTokenHashSecret);
   }
 
-  getCookieOptions(path: string) {
+  getCookieOptions() {
     return {
       httpOnly: true,
       secure: true,
       sameSite: "None",
-      path: path,
+      path: sessionCookiePath(this.identityOptions.publicUrl, "identity"),
       overwrite: true,
       // expects milliseconds but will be shown as seconds in the cookie header
       maxAge: this.identityOptions.refreshTokenExpiresIn * 1000

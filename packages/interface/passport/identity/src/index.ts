@@ -59,6 +59,7 @@ export interface IdentityOptions {
   refreshTokenHashSecret: string;
   passwordHistoryLimit: number;
   identityRealtime: boolean;
+  publicUrl?: string;
 }
 
 export interface IdentityConfigSettings {
