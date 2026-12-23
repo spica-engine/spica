@@ -33,7 +33,9 @@ async function plan({args, options}: ActionParameters) {
       ? (Array.isArray(options.module) ? options.module : [options.module]).map(String)
       : undefined;
 
-    const modules = await resolveSyncModules(moduleFilter, rootDir);
+    const modules = await resolveSyncModules(moduleFilter, rootDir, {
+      skipSecretValues: !!options.skipSecretValues
+    });
     const http = await httpService.createFromCurrentCtx();
 
     const p = await buildPlan(modules, http, rootDir, {
@@ -76,6 +78,11 @@ export default function (program: Program): Command {
     .option(
       "--detailed-exitcode",
       "Exit with 0 when there are no changes, 1 on error and 2 when changes are planned.",
+      {default: false}
+    )
+    .option(
+      "--skip-secret-values",
+      "Neither require nor compare secret values, so the plan can run without access to them.",
       {default: false}
     )
     .option("--concurrency <n>", "Maximum parallel API requests.", {

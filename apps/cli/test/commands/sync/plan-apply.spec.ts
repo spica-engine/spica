@@ -1,4 +1,6 @@
 import path from "path";
+import caporalCore from "@caporal/core";
+const {Program} = caporalCore;
 
 const src = (file: string) => path.resolve(process.cwd(), "src", file) + ".ts";
 const sync = {
@@ -45,6 +47,8 @@ const changedPlan = {
   ]
 } as any;
 const emptyPlan = {modules: []} as any;
+
+const silentLogger = {info() {}, warn() {}, error() {}, debug() {}, log() {}} as any;
 
 describe("plan/apply commands", () => {
   let out: string;
@@ -108,6 +112,24 @@ describe("plan/apply commands", () => {
       await runPlan({...base, options: {...base.options, format: "markdown"}});
       expect(out).toMatch(/^### Spica plan\n/);
       expect(out).toContain("```diff\n+ a  A\n```");
+    });
+  });
+
+  describe("--skip-secret-values", () => {
+    it.each([true, false])("passes %s on to value resolution", async skipSecretValues => {
+      await runPlan({...base, options: {...base.options, skipSecretValues}});
+      expect(resolveSyncModules).toHaveBeenLastCalledWith(undefined, expect.any(String), {
+        skipSecretValues
+      });
+    });
+
+    it("is not an apply option", async () => {
+      const program = new Program();
+      program.logger(silentLogger);
+      applyCommand(program);
+      await expect(program.run(["apply", "--skip-secret-values"])).rejects.toThrow(
+        "--skip-secret-values"
+      );
     });
   });
 
