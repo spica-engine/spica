@@ -16,11 +16,8 @@ interface Config {
   options?: ConfigOptions;
 }
 
-const UNORDERED_PATHS = [
-  "resetPasswordProvider",
-  "providerVerificationConfig",
-  "passwordlessLogin.passwordlessLoginProvider"
-];
+// Password reset and passwordless login take the first entry of a provider, so their order matters.
+const UNORDERED_PATHS = ["providerVerificationConfig"];
 
 async function replace(http: SyncHttpClient, local: LocalResource<ConfigOptions>) {
   await http.put(`config/${local.slug}`, local.data);

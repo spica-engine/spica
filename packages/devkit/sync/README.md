@@ -1,7 +1,7 @@
 # @spica-devkit/sync
 
 Plan and apply [Spica](https://spicaengine.com) resource files (the `spica plan` / `spica apply`
-project format: `bucket/`, `function/`, `policy/`, `env-var/`, `secret/`) against a Spica
+project format: `bucket/`, `function/`, `policy/`, `env-var/`, `secret/`, `config/`) against a Spica
 instance from code, without a terminal or a working tree on disk.
 
 Built for servers that sync a project from a git commit: download the repository archive, keep

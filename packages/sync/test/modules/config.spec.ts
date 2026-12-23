@@ -69,14 +69,18 @@ describe("configModule", () => {
     expect(countChanges(result)).toBe(0);
   });
 
-  it("ignores the order of provider lists", async () => {
-    const providers = [{provider: "email"}, {provider: "phone"}];
-    http.get.mockResolvedValue([
-      {module: "user", options: {resetPasswordProvider: [...providers].reverse()}}
-    ]);
-    writeLocal("user", {resetPasswordProvider: providers});
+  it.each([
+    ["providerVerificationConfig", 0],
+    ["resetPasswordProvider", 1]
+  ])("plans a reorder of %s as %i change(s)", async (name, changes) => {
+    const providers = [
+      {provider: "email", strategy: "Otp"},
+      {provider: "email", strategy: "MagicLink"}
+    ];
+    http.get.mockResolvedValue([{module: "user", options: {[name]: [...providers].reverse()}}]);
+    writeLocal("user", {[name]: providers});
 
-    expect(countChanges(await plan())).toBe(0);
+    expect(countChanges(await plan())).toBe(changes);
   });
 
   it("writes remote-only modules on fetch", async () => {
