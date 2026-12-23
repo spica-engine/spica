@@ -14,8 +14,6 @@ spec:
       labels:
         app: database
     spec:
-      nodeSelector:
-        headquarters.spica.io/node-name: message-broker
       terminationGracePeriodSeconds: 10
       containers:
         - name: mongo
@@ -77,8 +75,6 @@ spec:
       labels:
         app: spica
     spec:
-      nodeSelector:
-        headquarters.spica.io/node-name: message-broker
       containers:
         - name: spica
           image: spicaengine/panel:master
