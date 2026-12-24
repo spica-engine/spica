@@ -1,4 +1,4 @@
-import {Controller} from "@nestjs/common";
+import {Controller, Logger} from "@nestjs/common";
 import {Test, TestingModule} from "@nestjs/testing";
 import {contractSuite} from "@spica-server/database-testing";
 import {ClassCommander, ReplicationModule} from "@spica-server/replication";
@@ -33,6 +33,17 @@ export class ShiftController {
   }
   fn1(arg1, arg2) {
     this.calls.fn1.push([arg1, arg2]);
+  }
+}
+@Controller()
+export class RejectingController {
+  constructor(private commander: ClassCommander) {
+    this.commander.register(this, [this.fail], CommandType.SYNC);
+  }
+  fail(replica: string): Promise<void> {
+    return replica == this.commander.replicaId
+      ? Promise.resolve()
+      : Promise.reject(new Error("timed out"));
   }
 }
 contractSuite("Commander", engine => {
@@ -89,6 +100,32 @@ contractSuite("Commander", engine => {
       await wait(5000);
       expect(ctrl1.calls.fn1).toEqual([["call", "me"]]);
       expect(ctrl2.calls.fn1).toEqual([]);
+    });
+  });
+  describe("Rejecting handler", () => {
+    let module1: TestingModule;
+    let module2: TestingModule;
+
+    beforeEach(async () => {
+      module1 = await getModuleBuilder(RejectingController).compile();
+      module2 = await getModuleBuilder(RejectingController, module1).compile();
+      await wait(5000);
+    });
+
+    afterEach(async () => {
+      await module1.close();
+      await module2.close();
+    });
+
+    it("should log the rejection of a replicated command", async () => {
+      const error = jest.spyOn(Logger.prototype, "error").mockImplementation();
+      const ctrl1 = module1.get(RejectingController);
+
+      await ctrl1.fail((ctrl1 as any).commander.replicaId);
+      await wait(5000);
+
+      expect(error).toHaveBeenCalledWith("timed out", expect.any(String));
+      error.mockRestore();
     });
   });
   describe("Shifting", () => {
