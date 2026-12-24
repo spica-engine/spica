@@ -62,17 +62,7 @@ export class PasswordlessLoginService {
         "passwordless_login"
       );
 
-      const [refreshToken] = await Promise.all([
-        this.userService.signRefreshToken(user),
-        this.users.setFields(idOf(user), {lastLogin: new Date()})
-      ]);
-
-      const accessToken = this.userService.sign(user);
-
-      return {
-        accessToken,
-        refreshToken
-      };
+      return user;
     } catch (error) {
       this.logger.error(
         "Error verifying passwordless login",

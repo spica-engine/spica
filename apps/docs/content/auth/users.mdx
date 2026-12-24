@@ -144,7 +144,7 @@ curl -X POST https://api.example.com/api/passport/user/passwordless-login/verify
   -d '{"username": "reader1", "code": "123456", "provider": "email"}'
 ```
 
-The verify call returns a user token like a normal login. Both endpoints are rate limited by the `login` rate limit.
+The verify call returns a user token like a normal login, or a [second factor challenge](/auth/two-factor#log-in-with-a-second-factor) when the user has two-factor authentication. Both endpoints are rate limited by the `login` rate limit.
 
 ## Ban users and revoke sessions
 

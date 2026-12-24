@@ -16,6 +16,10 @@ import {PolicyModule} from "@spica-server/passport-policy";
 import fetch from "node-fetch";
 import {GenericContainer} from "testcontainers";
 import {ConfigModule} from "@spica-server/config";
+import {provideRepository} from "@spica-server/data";
+import {STRATEGIES, STRATEGY_REPOSITORY} from "@spica-server/interface-passport";
+import {PassportUserController} from "../../src/passport.user.controller";
+import PasswordlessLoginVerifySchema from "../../src/schemas/passwordless-login-verify.json" with {type: "json"};
 
 contractSuite("Passwordless Login E2E with MailHog", engine => {
   let module: TestingModule;
@@ -81,6 +85,7 @@ contractSuite("Passwordless Login E2E with MailHog", engine => {
         }),
         PolicyModule.forRoot({realtime: false}),
         ConfigModule.forRoot(),
+        SchemaModule.forChild({schemas: [PasswordlessLoginVerifySchema]}),
         UserModule.forRoot({
           expiresIn: 3600,
           issuer: "test",
@@ -100,7 +105,9 @@ contractSuite("Passwordless Login E2E with MailHog", engine => {
           providerHashSecret: "3fe2e8060da06c70906096b43db6de11",
           verificationCodeExpiresIn: 300
         })
-      ]
+      ],
+      controllers: [PassportUserController],
+      providers: [provideRepository(STRATEGY_REPOSITORY), {provide: STRATEGIES, useValue: {}}]
     }).compile();
 
     passwordlessService = module.get(PasswordlessLoginService);

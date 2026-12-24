@@ -66,6 +66,8 @@ await Auth.passwordlessLogin("ada@example.com", "email");
 const session = await Auth.completePasswordlessLogin("ada@example.com", "123456", "email");
 ```
 
+`completePasswordlessLogin` doesn't handle a [two-factor challenge](/auth/two-factor#log-in-with-a-second-factor).
+
 ## Administration
 
 With an API key or identity:

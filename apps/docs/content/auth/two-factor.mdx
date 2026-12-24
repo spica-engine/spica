@@ -68,7 +68,9 @@ curl -X POST https://api.example.com/api/passport/identify/<identityId>/factor-a
   -d '{"answer": "123456"}'
 ```
 
-For users the endpoints are `POST /passport/login` and `POST /passport/login/<userId>/factor-authentication`.
+For users the endpoints are `POST /passport/login` and `POST /passport/login/<userId>/factor-authentication`. [Passwordless login](/auth/users#passwordless-login) answers with the same challenge.
+
+`lastLogin` is updated once the code is accepted.
 
 With the [identity devkit](/devkit/identity), `login` returns either a token or a challenge, and `isChallenge` tells them apart.
 

@@ -251,7 +251,6 @@ export class UserService {
     let result;
 
     if (matched) {
-      user.lastLogin = new Date();
       user.failedAttempts = [];
       result = user;
     } else {
@@ -275,6 +274,10 @@ export class UserService {
     this.checkUserIsBlocked(user);
 
     return result;
+  }
+
+  async recordLogin(id: Id, lastLogin: Date) {
+    await this.users.setFields(id, {lastLogin});
   }
 
   // @internal

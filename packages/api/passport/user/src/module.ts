@@ -24,7 +24,6 @@ import userUpdateSchema from "./schemas/user-update.json" with {type: "json"};
 import userSelfUpdateSchema from "./schemas/user-self-update.json" with {type: "json"};
 import AuthFactorSchema from "./schemas/authfactor.json" with {type: "json"};
 import passwordlessLoginStartSchema from "./schemas/passwordless-login-start.json" with {type: "json"};
-import passwordlessLoginVerifySchema from "./schemas/passwordless-login-verify.json" with {type: "json"};
 import forgotPasswordStartSchema from "./schemas/forgot-password-start.json" with {type: "json"};
 import forgotPasswordVerifySchema from "./schemas/forgot-password-verify.json" with {type: "json"};
 import {RefreshTokenServicesModule} from "@spica-server/passport-refresh_token-services";
@@ -270,7 +269,8 @@ export class UserModule {
         UserStrategy,
         USER_POLICY_FINALIZER,
         USER_OPTIONS,
-        RateLimitService
+        RateLimitService,
+        PasswordlessLoginService
       ],
       imports: [
         RefreshTokenServicesModule,
@@ -289,7 +289,6 @@ export class UserModule {
             userSelfUpdateSchema,
             AuthFactorSchema,
             passwordlessLoginStartSchema,
-            passwordlessLoginVerifySchema,
             forgotPasswordStartSchema,
             forgotPasswordVerifySchema
           ],

@@ -33,7 +33,7 @@ import {catchError, take, timeout} from "rxjs/operators";
 import {UrlEncodedBodyParser} from "./body.js";
 import {NUMBER, serializeError} from "@spica-server/core";
 import {Schema} from "@spica-server/core-schema";
-import {ID, idOf} from "@spica-server/data";
+import {ID, ids, idOf} from "@spica-server/data";
 import {COLLECTION_QUERY, CollectionQueryFacade, Id} from "@spica-server/interface-data";
 import {
   STRATEGIES,
@@ -174,7 +174,7 @@ export class PassportIdentityController {
       });
     }
 
-    this.completeIdentifyWithState(state, identity, expires);
+    await this.completeIdentifyWithState(state, identity, expires);
   }
 
   async completeIdentifyWithState(state: string, identity: Identity, expires: number) {
@@ -195,7 +195,8 @@ export class PassportIdentityController {
   }
 
   async signIdentity(identity: Identity, expiresIn: number) {
-    const tokenSchema = this.identityService.sign(identity, expiresIn);
+    const lastLogin = new Date();
+    const tokenSchema = this.identityService.sign({...identity, lastLogin}, expiresIn);
     const refreshTokenSchema = await this.identityService.signRefreshToken(identity);
 
     const id = idOf(identity).toString();
@@ -222,6 +223,7 @@ export class PassportIdentityController {
       };
       return {factorRes};
     } else {
+      await this.identityService.recordLogin(idOf(identity), lastLogin);
       return {tokenSchema, refreshTokenSchema};
     }
   }
@@ -314,6 +316,7 @@ export class PassportIdentityController {
     }
 
     const refreshTokenSchema = this.refreshTokenMap.get(id);
+    await this.identityService.recordLogin(ids().forCollection("identity").parse(id), new Date());
     this.setRefreshTokenCookie(res, refreshTokenSchema.token);
     return res.status(200).json(this.identityToken.get(id));
   }
