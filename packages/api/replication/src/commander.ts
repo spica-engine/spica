@@ -26,7 +26,7 @@ abstract class Commander implements ICommander {
       }
 
       for (const cmd of msg.target.commands) {
-        this.executeCommand(ctx, cmd);
+        void this.executeCommand(ctx, cmd);
       }
     };
 

@@ -3,7 +3,7 @@ import {Test, TestingModule} from "@nestjs/testing";
 import {ConfigModule} from "@spica-server/config";
 import {DATE_TIME, OBJECT_ID, SchemaModule} from "@spica-server/core-schema";
 import {CoreTestingModule, Request} from "@spica-server/core-testing";
-import {idOf} from "@spica-server/data";
+import {idOf, withId} from "@spica-server/data";
 import {contractSuite} from "@spica-server/database-testing";
 import {MailerModule, MailerService} from "@spica-server/mailer";
 import {IDENTITY_REPOSITORY, IdentityRepository} from "@spica-server/interface-passport-identity";
@@ -186,7 +186,7 @@ contractSuite("passport last login", engine => {
     const login = controller.startLoginWithState("state", undefined);
     controller.assertObservers.get("state").next({
       user: {id: "reader"},
-      strategy: {_id: "strategy", title: "oauth", type: "oauth"}
+      strategy: withId({title: "oauth", type: "oauth"}, "strategy")
     });
 
     await expect(login).rejects.toThrow("write failed");

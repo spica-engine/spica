@@ -575,7 +575,7 @@ export function isChallenge(sessionOrChallenge: any): sessionOrChallenge is Chal
 
 async function createSession(token: string, headers?: object): Promise<UserSession> {
   const verified = await service.get<VerifiedToken>(`${userSegment}/verify`, {
-    headers: {...(headers || {}), Authorization: token}
+    headers: {...headers, Authorization: token}
   });
 
   return new UserSession({
