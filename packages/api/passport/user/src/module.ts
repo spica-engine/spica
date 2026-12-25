@@ -25,6 +25,7 @@ import userSelfUpdateSchema from "./schemas/user-self-update.json" with {type: "
 import AuthFactorSchema from "./schemas/authfactor.json" with {type: "json"};
 import passwordlessLoginStartSchema from "./schemas/passwordless-login-start.json" with {type: "json"};
 import forgotPasswordStartSchema from "./schemas/forgot-password-start.json" with {type: "json"};
+import verifyMagicLinkSchema from "./schemas/verify-magic-link.json" with {type: "json"};
 import forgotPasswordVerifySchema from "./schemas/forgot-password-verify.json" with {type: "json"};
 import {RefreshTokenServicesModule} from "@spica-server/passport-refresh_token-services";
 import {UserRealtimeModule} from "@spica-server/passport-user-realtime";
@@ -110,6 +111,11 @@ export class UserModule {
                       description: "The strategy used for passwordless login.",
                       type: "string",
                       enum: ["Otp", "MagicLink"]
+                    },
+                    url: {
+                      description:
+                        "Page of your app that MagicLink links open. Required to send a link for passwordless login.",
+                      type: "string"
                     }
                   }
                 }
@@ -131,6 +137,11 @@ export class UserModule {
                   description: "The strategy used for password reset.",
                   type: "string",
                   enum: ["Otp", "MagicLink"]
+                },
+                url: {
+                  description:
+                    "Page of your app that MagicLink links open. Required to send a link for password reset.",
+                  type: "string"
                 }
               }
             }
@@ -150,6 +161,11 @@ export class UserModule {
                   description: "The strategy used for verification.",
                   type: "string",
                   enum: ["Otp", "MagicLink"]
+                },
+                url: {
+                  description:
+                    "Page of your app that MagicLink links open. Without it, verification links open the API.",
+                  type: "string"
                 }
               }
             }
@@ -290,7 +306,8 @@ export class UserModule {
             AuthFactorSchema,
             passwordlessLoginStartSchema,
             forgotPasswordStartSchema,
-            forgotPasswordVerifySchema
+            forgotPasswordVerifySchema,
+            verifyMagicLinkSchema
           ],
           customFields: [
             "options",

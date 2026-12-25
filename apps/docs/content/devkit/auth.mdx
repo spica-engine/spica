@@ -71,6 +71,9 @@ These flows need the matching settings in the `user` [configuration](/platform/c
 | `completePasswordReset(username, code, newPassword, provider)` | Set the new password.                                         |
 | `passwordlessLogin(username, provider)`                        | Send a login code.                                            |
 | `completePasswordlessLogin(username, code, provider)`          | Log in with the code. Returns a `UserSession` or a challenge. |
+| `completeMagicLinkLogin(token)`                                | Log in with a [magic link](/auth/users#magic-links).          |
+| `completeMagicLinkPasswordReset(token, newPassword)`           | Reset the password with a magic link.                         |
+| `completeMagicLinkVerification(token)`                         | Verify an address with a magic link.                          |
 
 ```typescript
 await Auth.passwordlessLogin("ada@example.com", "email");

@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "http://spica.internal/passport/verify-magic-link",
+  "type": "object",
+  "title": "Magic link verification schema",
+  "required": ["token"],
+  "properties": {
+    "token": {
+      "type": "string",
+      "title": "Magic link token"
+    }
+  },
+  "additionalProperties": false
+}

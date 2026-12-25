@@ -194,10 +194,20 @@ export class UserController {
   }
 
   @Get("verify-magic-link")
-  async verifyMagicLink(@Query("token") token: string) {
+  async openMagicLink(@Query("token") token: string) {
     if (!token) {
       throw new BadRequestException("Token query parameter is required.");
     }
+    return this.providerVerificationService.verifyOpenedMagicLink(token);
+  }
+
+  @Post("verify-magic-link")
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(RateLimitGuard("providerVerification"))
+  async verifyMagicLink(
+    @Body(Schema.validate("http://spica.internal/passport/verify-magic-link"))
+    {token}: {token: string}
+  ) {
     return this.providerVerificationService.validateCredentialsVerification(token, "MagicLink");
   }
 
@@ -555,12 +565,17 @@ export class UserController {
   async verifyForgotPassword(
     @Body(Schema.validate("http://spica.internal/passport/forgot-password-verify"))
     body: {
-      username: string;
-      code: string;
+      token?: string;
+      username?: string;
+      code?: string;
       newPassword: string;
-      provider: "email" | "phone";
+      provider?: "email" | "phone";
     }
   ) {
+    if (body.token) {
+      return this.passwordResetService.resetPasswordWithMagicLink(body.token, body.newPassword);
+    }
+
     return this.passwordResetService.verifyAndResetPassword(
       body.username,
       body.code,

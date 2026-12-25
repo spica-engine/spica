@@ -550,4 +550,37 @@ describe.each(KEY_FIELDS)("UserSession (%s records)", key => {
       expect(session.userId).toBe("user_id_123");
     });
   });
+
+  describe("magic link", () => {
+    it("should create a session from the token", async () => {
+      const session = await Auth.completeMagicLinkLogin("link_token");
+
+      expect(postSpy).toHaveBeenCalledWith(
+        "passport/user/passwordless-login/verify",
+        {token: "link_token"},
+        {headers: undefined, skipAuthCheck: true}
+      );
+      expect(session.token).toBe("passwordless_token_xyz");
+    });
+
+    it("should reset the password with the token", async () => {
+      await Auth.completeMagicLinkPasswordReset("link_token", "newPassword1");
+
+      expect(postSpy).toHaveBeenCalledWith(
+        "passport/user/forgot-password/verify",
+        {token: "link_token", newPassword: "newPassword1"},
+        {headers: undefined, skipAuthCheck: true}
+      );
+    });
+
+    it("should verify an address with the token", async () => {
+      await Auth.completeMagicLinkVerification("link_token");
+
+      expect(postSpy).toHaveBeenCalledWith(
+        "passport/user/verify-magic-link",
+        {token: "link_token"},
+        {headers: undefined, skipAuthCheck: true}
+      );
+    });
+  });
 });

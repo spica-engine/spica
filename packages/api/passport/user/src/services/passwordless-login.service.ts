@@ -1,7 +1,11 @@
 import {Inject, Injectable, NotFoundException, BadRequestException, Logger} from "@nestjs/common";
 import {USER_REPOSITORY, UserRepository} from "@spica-server/interface-passport-user";
 import {UserService} from "../user.service.js";
-import {VerificationService} from "../verification.service.js";
+import {
+  InvalidMagicLinkUrlException,
+  PASSWORDLESS_LOGIN_PURPOSE,
+  VerificationService
+} from "../verification.service.js";
 import {UserConfigService} from "../config.service.js";
 import {idOf} from "@spica-server/data";
 
@@ -31,7 +35,8 @@ export class PasswordlessLoginService {
         value,
         providerConfig.strategy,
         provider,
-        "passwordless_login"
+        PASSWORDLESS_LOGIN_PURPOSE,
+        providerConfig.url
       );
 
       return {
@@ -39,6 +44,9 @@ export class PasswordlessLoginService {
         metadata: sendResult.metadata
       };
     } catch (error) {
+      if (error instanceof InvalidMagicLinkUrlException) {
+        throw error;
+      }
       this.logger.error(
         `Error starting passwordless verification via ${providerConfig.provider}:`,
         error instanceof Error ? error.stack : String(error)
@@ -59,7 +67,7 @@ export class PasswordlessLoginService {
         code,
         providerConfig.strategy,
         provider,
-        "passwordless_login"
+        PASSWORDLESS_LOGIN_PURPOSE
       );
 
       return user;
@@ -70,6 +78,45 @@ export class PasswordlessLoginService {
       );
       throw new BadRequestException("Failed to complete passwordless login. Please try again.");
     }
+  }
+
+  async verifyMagicLink(token: string) {
+    const {userId, provider} = this.verificationService.readMagicLinkToken(
+      token,
+      PASSWORDLESS_LOGIN_PURPOSE
+    );
+    const config = await this.userConfigService.getPasswordlessLoginConfig();
+    const isEnabled = config?.passwordlessLoginProvider?.some(
+      p => p.provider == provider && p.strategy == "MagicLink"
+    );
+
+    if (!isEnabled) {
+      throw new BadRequestException("Passwordless login is not configured properly.");
+    }
+
+    const user = await this.users.findById(userId);
+
+    if (!user) {
+      throw new NotFoundException(`No user found`);
+    }
+
+    this.userService.checkUserIsBlocked(user);
+    this.userService.checkUserBan(user);
+
+    try {
+      await this.verificationService.confirmMagicLinkVerification(
+        token,
+        PASSWORDLESS_LOGIN_PURPOSE
+      );
+    } catch (error) {
+      this.logger.error(
+        "Error verifying passwordless login",
+        error instanceof Error ? error.stack : String(error)
+      );
+      throw new BadRequestException("Failed to complete passwordless login. Please try again.");
+    }
+
+    return user;
   }
 
   private async validateAndGetUser(username: string, provider: "email" | "phone") {
