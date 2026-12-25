@@ -28,6 +28,7 @@ export interface SchedulingOptions {
   invocationLogs: boolean;
   workerLogOutput?: ("database" | "stdout")[];
   spawnEntrypointPath?: string;
+  workerNodeOptions?: string[];
   builder?: BuilderType;
   builderMaxMemoryMb?: number;
   tsCompilerPath?: string;

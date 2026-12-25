@@ -18,7 +18,7 @@ export class NodeWorker extends Worker {
   constructor(options: SpawnOptions) {
     super();
     const entrypointPath = options.entrypointPath || this.getEntrypointPath();
-    this._process = child_process.spawn(`node`, [entrypointPath], {
+    this._process = child_process.spawn(`node`, [...(options.nodeOptions || []), entrypointPath], {
       env: {
         PATH: process.env.PATH,
         HOME: process.env.HOME,

@@ -90,6 +90,7 @@ export class FunctionModule {
           invocationLogs: options.invocationLogs,
           workerLogOutput: options.workerLogOutput,
           spawnEntrypointPath: options.spawnEntrypointPath,
+          workerNodeOptions: options.workerNodeOptions,
           builder: options.builder,
           builderMaxMemoryMb: options.builderMaxMemoryMb,
           tsCompilerPath: options.tsCompilerPath,

@@ -367,6 +367,12 @@ const args = yargsInstance
         "When a function is updated under traffic, its live workers keep serving the old code while fresh replacements are pre-warmed. If the replacements never become ready within this many milliseconds (e.g. the new version crashes on load), the old workers are force-retired so the new code runs and its failure surfaces. Default is 30000.",
       default: 30000
     },
+    "function-worker-node-options": {
+      string: true,
+      description:
+        "Node.js options passed to every function worker process, separated by spaces (for example --function-worker-node-options='--max-semi-space-size=8 --max-old-space-size=256'). The default caps V8's young generation so warm workers don't keep tens of megabytes of reclaimed memory. Pass an empty value to start workers with Node's defaults.",
+      default: "--max-semi-space-size=4"
+    },
     "function-builder": {
       string: true,
       choices: ["legacy", "rollup"],
@@ -797,6 +803,15 @@ Example: http(s)://doomed-d45f1.spica.io/api`
       throw new TypeError("--function-worker-event-concurrency must be a positive number");
     }
 
+    const invalidNodeOption = splitNodeOptions(args["function-worker-node-options"]).find(
+      option => !option.startsWith("-")
+    );
+    if (invalidNodeOption) {
+      throw new TypeError(
+        `Invalid --function-worker-node-options value: '${invalidNodeOption}'. Each value must be a Node.js option starting with '-'.`
+      );
+    }
+
     if (args["function-warm-workers-max"] < 0) {
       throw new TypeError("--function-warm-workers-max must not be a negative number");
     }
@@ -1041,6 +1056,7 @@ const modules = [
     eventConcurrency: args["function-worker-event-concurrency"],
     maxWarmWorkers: args["function-warm-workers-max"],
     functionWorkerCutoverGraceMs: args["function-worker-cutover-grace-ms"],
+    workerNodeOptions: splitNodeOptions(args["function-worker-node-options"]),
     realtimeLogs: true,
     logger: args["function-logger"],
     invocationLogs: args["function-invocation-logs"],
@@ -1139,3 +1155,9 @@ NestFactory.create(RootModule, {
   await app.listen(port);
   new Logger("Bootstrap").log(`: APIs are ready on port ${port}`);
 });
+
+function splitNodeOptions(value: string | undefined): string[] {
+  return String(value ?? "")
+    .split(/\s+/)
+    .filter(Boolean);
+}
