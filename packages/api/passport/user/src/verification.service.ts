@@ -14,6 +14,19 @@ import {randomInt} from "crypto";
 import {VerificationProviderRegistry} from "./providers/index.js";
 import {UserConfigService} from "./config.service.js";
 
+export const PASSWORDLESS_LOGIN_PURPOSE = "passwordless_login";
+export const PASSWORD_RESET_PURPOSE = "password_reset";
+
+const SESSION_PURPOSES = new Set([PASSWORDLESS_LOGIN_PURPOSE, PASSWORD_RESET_PURPOSE]);
+
+export class InvalidMagicLinkUrlException extends BadRequestException {
+  constructor(provider: string) {
+    super(
+      `Magic link needs the page of your app to open. Set a valid \`url\` for the '${provider}' provider in the user configuration.`
+    );
+  }
+}
+
 interface MagicLinkPayload {
   userId: string;
   value: string;
@@ -25,7 +38,7 @@ interface MagicLinkPayload {
 interface VerificationStrategyHandler {
   validatePreConditions(provider: string): Promise<void>;
   generateCode(id: Id, value: string, provider: string, purpose: string): string;
-  buildSendPayload(rawCode: string, value: string, provider: string): Partial<VerificationMessage>;
+  buildSendPayload(rawCode: string, provider: string): Partial<VerificationMessage>;
 }
 
 @Injectable()
@@ -44,7 +57,8 @@ export class VerificationService {
     value: string,
     strategy: string,
     provider: string,
-    purpose: string
+    purpose: string,
+    linkUrl?: string
   ) {
     const verificationProvider = this.providerRegistry.getProvider(provider);
     if (!verificationProvider.validateDestination(value)) {
@@ -53,10 +67,14 @@ export class VerificationService {
       );
     }
 
-    const handler = this.getStrategyHandler(strategy);
+    const handler = this.getStrategyHandler(strategy, purpose, linkUrl);
 
     if (handler.validatePreConditions) {
       await handler.validatePreConditions(provider);
+    }
+
+    if (strategy == "MagicLink") {
+      this.assertMagicLinkTarget(provider, purpose, linkUrl);
     }
 
     const rawCode = handler.generateCode(id, value, provider, purpose);
@@ -73,7 +91,7 @@ export class VerificationService {
 
     await this.enforceAttemptLimit(record);
 
-    const sendPayload = handler.buildSendPayload(rawCode, value, provider);
+    const sendPayload = handler.buildSendPayload(rawCode, provider);
     return this.sendVerification(verificationProvider, value, provider, sendPayload, idOf(record));
   }
 
@@ -125,30 +143,77 @@ export class VerificationService {
     }
   }
 
-  async confirmMagicLinkVerification(token: string): Promise<{
+  readMagicLinkToken(token: string, expectedPurpose?: string) {
+    const payload = this.decryptMagicLinkToken(token);
+    const isExpected = expectedPurpose
+      ? payload.purpose == expectedPurpose
+      : !SESSION_PURPOSES.has(payload.purpose);
+
+    if (!isExpected) {
+      throw new BadRequestException("This magic link can't be used here.");
+    }
+
+    return {
+      userId: ids().forCollection("user").parse(payload.userId),
+      provider: payload.provider,
+      purpose: payload.purpose
+    };
+  }
+
+  async confirmMagicLinkVerification(
+    token: string,
+    expectedPurpose?: string
+  ): Promise<{
     userId: Id;
     destination: string;
     verifiedField: string;
     strategy: string;
     provider: string;
   }> {
-    const payload = this.decryptMagicLinkToken(token);
-    return this.confirmVerificationProcess(
-      ids().forCollection("user").parse(payload.userId),
-      token,
-      "MagicLink",
-      payload.provider,
-      payload.purpose
-    );
+    const {userId, provider, purpose} = this.readMagicLinkToken(token, expectedPurpose);
+    return this.confirmVerificationProcess(userId, token, "MagicLink", provider, purpose);
   }
 
-  private getStrategyHandler(strategy: string): VerificationStrategyHandler {
+  private assertMagicLinkTarget(provider: string, purpose: string, url?: string) {
+    if (url ? !URL.canParse(url) : SESSION_PURPOSES.has(purpose)) {
+      throw new InvalidMagicLinkUrlException(provider);
+    }
+
+    if (!url && !this.userOptions.publicUrl) {
+      throw new BadRequestException(
+        "Public URL is not configured. Magic link verification requires a public URL."
+      );
+    }
+  }
+
+  private buildMagicLink(token: string, url?: string) {
+    const link = new URL(url ?? `${this.userOptions.publicUrl}/passport/user/verify-magic-link`);
+    link.searchParams.set("token", token);
+    return link.toString();
+  }
+
+  private getMagicLinkMessage(provider: string, purpose: string) {
+    switch (purpose) {
+      case PASSWORDLESS_LOGIN_PURPOSE:
+        return {subject: "Spica sign in", action: "Sign in"};
+      case PASSWORD_RESET_PURPOSE:
+        return {subject: "Spica password reset", action: "Reset your password"};
+      default:
+        return {subject: `Spica ${provider} verification`, action: `Verify your ${provider}`};
+    }
+  }
+
+  private getStrategyHandler(
+    strategy: string,
+    purpose: string,
+    linkUrl?: string
+  ): VerificationStrategyHandler {
     switch (strategy) {
       case "Otp":
         return {
           validatePreConditions: provider => this.checkStrategyEnabled(provider, "Otp"),
           generateCode: () => this.random6Digit(),
-          buildSendPayload: (code, _value, provider) => ({
+          buildSendPayload: (code, provider) => ({
             code,
             metadata: {
               subject: "Spica verification code",
@@ -159,22 +224,14 @@ export class VerificationService {
       case "MagicLink":
         return {
           validatePreConditions: provider => this.checkStrategyEnabled(provider, "MagicLink"),
-          generateCode: (id, value, provider, purpose) => {
-            if (!this.userOptions.publicUrl) {
-              throw new BadRequestException(
-                "Public URL is not configured. Magic link verification requires a public URL."
-              );
-            }
-            return this.generateMagicLinkToken(id, value, provider, purpose);
-          },
-          buildSendPayload: (token, _value, provider) => {
-            const magicLinkUrl = `${this.userOptions.publicUrl}/passport/user/verify-magic-link?token=${token}`;
+          generateCode: (id, value, provider, purpose) =>
+            this.generateMagicLinkToken(id, value, provider, purpose),
+          buildSendPayload: (token, provider) => {
+            const magicLinkUrl = this.buildMagicLink(token, linkUrl);
+            const {subject, action} = this.getMagicLinkMessage(provider, purpose);
             return {
               magicLinkUrl,
-              metadata: {
-                subject: `Spica ${provider} verification`,
-                text: `Verify your ${provider} by clicking this link: ${magicLinkUrl}`
-              }
+              metadata: {subject, text: `${action} by clicking this link: ${magicLinkUrl}`}
             };
           }
         };

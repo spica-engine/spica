@@ -19,12 +19,12 @@ Run `node src/main.js --help` in the API container to print every option of your
 
 ## Required
 
-| Option            | Description                                                                                                                                                                 |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--database-uri`  | Database connection URL.                                                                                                                                                    |
-| `--database-name` | Database name. Required for MongoDB, ignored for PostgreSQL.                                                                                                                |
-| `--public-url`    | The URL clients use to reach the API, for example `https://example.com/api`. Used for storage URLs, OAuth redirects, magic links and token issuers. Alias: `--public-host`. |
-| `--master-key`    | Secret from which every other secret is derived. Required unless you provide all [secrets](#secrets) one by one.                                                            |
+| Option            | Description                                                                                                                                                    |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--database-uri`  | Database connection URL.                                                                                                                                       |
+| `--database-name` | Database name. Required for MongoDB, ignored for PostgreSQL.                                                                                                   |
+| `--public-url`    | The URL clients use to reach the API, for example `https://example.com/api`. Used for storage URLs, OAuth redirects and token issuers. Alias: `--public-host`. |
+| `--master-key`    | Secret from which every other secret is derived. Required unless you provide all [secrets](#secrets) one by one.                                               |
 
 ## Server
 

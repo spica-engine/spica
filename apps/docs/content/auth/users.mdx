@@ -81,10 +81,10 @@ Emails are sent through the [mailer](/platform/mailer-and-sms) and SMS through T
 }
 ```
 
-| Strategy    | What the user receives                                              |
-| ----------- | ------------------------------------------------------------------- |
-| `Otp`       | A 6-digit code, by default `Your verification code is: 123456`.     |
-| `MagicLink` | A link to `<public-url>/passport/user/verify-magic-link?token=...`. |
+| Strategy    | What the user receives                                          |
+| ----------- | --------------------------------------------------------------- |
+| `Otp`       | A 6-digit code, by default `Your verification code is: 123456`. |
+| `MagicLink` | A link, see [Magic links](#magic-links).                        |
 
 Start and complete the verification:
 
@@ -145,6 +145,50 @@ curl -X POST https://api.example.com/api/passport/user/passwordless-login/verify
 ```
 
 The verify call returns a user token like a normal login, or a [second factor challenge](/auth/two-factor#log-in-with-a-second-factor) when the user has two-factor authentication. Both endpoints are rate limited by the `login` rate limit.
+
+## Magic links
+
+Verification, password reset and passwordless login can send a link instead of a code. Set the strategy to `MagicLink` and, as recommended, give each entry the `url` of a page of your app that confirms with a button:
+
+```json
+{
+  "providerVerificationConfig": [
+    {"provider": "email", "strategy": "MagicLink", "url": "https://myapp.com/verify"}
+  ],
+  "resetPasswordProvider": [
+    {"provider": "email", "strategy": "MagicLink", "url": "https://myapp.com/reset-password"}
+  ],
+  "passwordlessLogin": {
+    "passwordlessLoginProvider": [
+      {"provider": "email", "strategy": "MagicLink", "url": "https://myapp.com/magic-login"}
+    ]
+  }
+}
+```
+
+Password reset and passwordless login also need the same channel enabled for `MagicLink` in `providerVerificationConfig`. Password reset and passwordless login require a `url`.
+
+A verification entry can leave it out. The link is then `<public-url>/passport/user/verify-magic-link?token=...` and opening it verifies the address, so an email security tool that opens links verifies it too.
+
+With a `url`, the link is `<url>?token=...`. Your page sends the token to Spica:
+
+| Page           | Request                                                             | Devkit                                               |
+| -------------- | ------------------------------------------------------------------- | ---------------------------------------------------- |
+| Sign in        | `POST /passport/user/passwordless-login/verify` `{token}`           | `completeMagicLinkLogin(token)`                      |
+| Reset password | `POST /passport/user/forgot-password/verify` `{token, newPassword}` | `completeMagicLinkPasswordReset(token, newPassword)` |
+| Verify         | `POST /passport/user/verify-magic-link` `{token}`                   | `completeMagicLinkVerification(token)`               |
+
+A token works once, only for what it was sent for, and expires like a code. Sign in answers like a [login](#passwordless-login), including the two-factor challenge.
+
+Send the token only after the user presses a button. Email security tools open links, and some run the page, so a page that sends the token on load lets them use it up:
+
+```typescript
+const token = new URLSearchParams(location.search).get("token");
+
+signInButton.onclick = async () => {
+  const result = await Auth.completeMagicLinkLogin(token);
+};
+```
 
 ## Ban users and revoke sessions
 

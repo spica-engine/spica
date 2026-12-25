@@ -567,6 +567,77 @@ export async function completePasswordlessLogin(
   return toSessionOrChallenge(response, headers);
 }
 
+/**
+ * Complete passwordless login with the token of a magic link.
+ * Call it after a user action such as a button click, so that link scanners can't use the link.
+ *
+ * @param token - The \`token\` query parameter of the magic link
+ * @param headers - Optional headers to include in the request
+ * @returns Promise resolving to a UserSession, or a Challenge when the user has two-factor authentication
+ */
+export async function completeMagicLinkLogin<TFA extends false>(
+  token: string,
+  headers?: object
+): Promise<UserSession>;
+export async function completeMagicLinkLogin<TFA extends true>(
+  token: string,
+  headers?: object
+): Promise<Challenge>;
+export async function completeMagicLinkLogin(
+  token: string,
+  headers?: object
+): Promise<UserSession | Challenge> {
+  checkInitialized(authorization, service, {skipAuthCheck: true});
+
+  const response = await service.post<PasswordlessLoginCompleteResponse | ChallengeRes>(
+    `${userSegment}/passwordless-login/verify`,
+    {token},
+    {headers, skipAuthCheck: true}
+  );
+
+  return toSessionOrChallenge(response, headers);
+}
+
+/**
+ * Set a new password with the token of a password reset magic link.
+ *
+ * @param token - The \`token\` query parameter of the magic link
+ * @param newPassword - The new password
+ * @param headers - Optional headers to include in the request
+ */
+export function completeMagicLinkPasswordReset(
+  token: string,
+  newPassword: string,
+  headers?: object
+): Promise<PasswordResetCompleteResponse> {
+  checkInitialized(authorization, service, {skipAuthCheck: true});
+
+  return service.post<PasswordResetCompleteResponse>(
+    `${userSegment}/forgot-password/verify`,
+    {token, newPassword},
+    {headers, skipAuthCheck: true}
+  );
+}
+
+/**
+ * Verify an email address or phone number with the token of a magic link.
+ *
+ * @param token - The \`token\` query parameter of the magic link
+ * @param headers - Optional headers to include in the request
+ */
+export function completeMagicLinkVerification(
+  token: string,
+  headers?: object
+): Promise<VerificationCompleteResponse> {
+  checkInitialized(authorization, service, {skipAuthCheck: true});
+
+  return service.post<VerificationCompleteResponse>(
+    `${userSegment}/verify-magic-link`,
+    {token},
+    {headers, skipAuthCheck: true}
+  );
+}
+
 export function isChallenge(sessionOrChallenge: any): sessionOrChallenge is Challenge {
   return (
     typeof sessionOrChallenge.show == "function" && typeof sessionOrChallenge.answer == "function"

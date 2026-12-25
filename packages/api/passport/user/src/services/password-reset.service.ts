@@ -1,9 +1,10 @@
 import {Inject, Injectable, BadRequestException, Logger, NotFoundException} from "@nestjs/common";
 import {USER_REPOSITORY, UserRepository} from "@spica-server/interface-passport-user";
 import {UserService} from "../user.service.js";
-import {VerificationService} from "../verification.service.js";
+import {PASSWORD_RESET_PURPOSE, VerificationService} from "../verification.service.js";
 import {UserConfigService} from "../config.service.js";
 import {idOf} from "@spica-server/data";
+import {Id} from "@spica-server/interface-data";
 
 @Injectable()
 export class PasswordResetService {
@@ -20,7 +21,7 @@ export class PasswordResetService {
     username: string,
     provider: "email" | "phone"
   ): Promise<{message: string}> {
-    const {user, strategy} = await this.validateUserAndProvider(username, provider);
+    const {user, strategy, url} = await this.validateUserAndProvider(username, provider);
 
     await this.userService.isUserVerifiedProvider(user, provider);
 
@@ -36,7 +37,8 @@ export class PasswordResetService {
       decryptedValue,
       strategy,
       provider,
-      "password_reset"
+      PASSWORD_RESET_PURPOSE,
+      url
     );
 
     return {
@@ -60,23 +62,50 @@ export class PasswordResetService {
         code,
         strategy,
         provider,
-        "password_reset"
+        PASSWORD_RESET_PURPOSE
       );
 
-      const passwordUpdates = await this.userService.handlePasswordUpdate(
-        response.userId,
-        newPassword,
-        true
-      );
-      await this.users.setFields(response.userId, passwordUpdates);
+      await this.updatePassword(response.userId, newPassword);
     } catch (error) {
-      this.logger.error(
-        "Error during password reset:",
-        error instanceof Error ? error.stack : String(error)
-      );
-      throw new BadRequestException("Failed to reset password.");
+      this.handleResetError(error);
     }
 
+    return this.resetSuccess();
+  }
+
+  async resetPasswordWithMagicLink(token: string, newPassword: string) {
+    try {
+      const {provider} = this.verificationService.readMagicLinkToken(token, PASSWORD_RESET_PURPOSE);
+      const config = await this.userConfigService.getResetPasswordConfig();
+
+      if (!config?.some(p => p.provider == provider && p.strategy == "MagicLink")) {
+        throw new BadRequestException("Provider or Reset password is not configured properly.");
+      }
+
+      const response = await this.verificationService.confirmMagicLinkVerification(
+        token,
+        PASSWORD_RESET_PURPOSE
+      );
+
+      await this.updatePassword(response.userId, newPassword);
+    } catch (error) {
+      this.handleResetError(error);
+    }
+
+    return this.resetSuccess();
+  }
+
+  private async updatePassword(userId: Id, newPassword: string) {
+    const passwordUpdates = await this.userService.handlePasswordUpdate(userId, newPassword, true);
+    await this.users.setFields(userId, passwordUpdates);
+  }
+
+  private handleResetError(error: Error): never {
+    this.logger.error("Error during password reset:", error.stack);
+    throw new BadRequestException("Failed to reset password.");
+  }
+
+  private resetSuccess() {
     return {
       message: "Password has been reset successfully. You can now log in with your new password."
     };
@@ -85,7 +114,7 @@ export class PasswordResetService {
   private async validateUserAndProvider(
     username: string,
     provider: "email" | "phone"
-  ): Promise<{user: any; strategy: string}> {
+  ): Promise<{user: any; strategy: string; url?: string}> {
     const errorMessage = "Provider or Reset password is not configured properly.";
     const user = await this.users.findByUsername(username);
     if (!user) {
@@ -102,6 +131,6 @@ export class PasswordResetService {
       throw new BadRequestException(errorMessage);
     }
 
-    return {user, strategy: providerConfig.strategy};
+    return {user, strategy: providerConfig.strategy, url: providerConfig.url};
   }
 }

@@ -332,10 +332,12 @@ export class PassportUserController {
   @UseGuards(RateLimitGuard("login"))
   async verifyPasswordlessLogin(
     @Body(Schema.validate("http://spica.internal/passport/passwordless-login-verify"))
-    {username, code, provider}: {username: string; code: string; provider: "email" | "phone"},
+    body: {token?: string; username?: string; code?: string; provider?: "email" | "phone"},
     @Res() res: any
   ) {
-    const user = await this.passwordlessLoginService.verify(username, code, provider);
+    const user = body.token
+      ? await this.passwordlessLoginService.verifyMagicLink(body.token)
+      : await this.passwordlessLoginService.verify(body.username, body.code, body.provider);
     const {tokenSchema, refreshTokenSchema, factorRes} = await this.signUser(user, undefined);
 
     if (factorRes) {

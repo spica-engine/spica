@@ -97,10 +97,12 @@ export interface UserConfigSettings {
   resetPasswordProvider?: Array<{
     provider: "email" | "phone";
     strategy: string;
+    url?: string;
   }>;
   providerVerificationConfig?: Array<{
     provider: "email" | "phone";
     strategy: "Otp" | "MagicLink";
+    url?: string;
   }>;
   rateLimits?: RateLimitConfig;
 }
@@ -108,6 +110,7 @@ export interface PasswordlessLoginConfig {
   passwordlessLoginProvider: Array<{
     provider: "email" | "phone";
     strategy: string;
+    url?: string;
   }>;
 }
 export const USER_OPTIONS = Symbol.for("USER_OPTIONS");

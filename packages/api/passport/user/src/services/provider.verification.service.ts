@@ -1,16 +1,18 @@
 import {Id} from "@spica-server/interface-data";
 import {VerificationService} from "../verification.service.js";
-import {ConflictException, Inject, Injectable} from "@nestjs/common";
+import {BadRequestException, ConflictException, Inject, Injectable} from "@nestjs/common";
 import {DuplicateKeyError} from "@spica-server/data";
 import {USER_REPOSITORY, UserRepository} from "@spica-server/interface-passport-user";
 import {UserService} from "../user.service.js";
+import {UserConfigService} from "../config.service.js";
 
 @Injectable()
 export class ProviderVerificationService {
   constructor(
     private readonly verificationService: VerificationService,
     private readonly userService: UserService,
-    @Inject(USER_REPOSITORY) private readonly users: UserRepository
+    @Inject(USER_REPOSITORY) private readonly users: UserRepository,
+    private readonly userConfigService: UserConfigService
   ) {}
 
   async startCredentialsVerification(
@@ -20,13 +22,32 @@ export class ProviderVerificationService {
     provider: string,
     purpose: string
   ): Promise<{message: string; value: string; metadata: Record<string, any>}> {
+    const linkUrl = await this.findLinkUrl(provider, strategy);
+
     return this.verificationService.startVerificationProcess(
       id,
       value,
       strategy,
       provider,
-      purpose
+      purpose,
+      linkUrl
     );
+  }
+
+  // Accepting these on a GET would let a link scanner skip the button of the app page.
+  async verifyOpenedMagicLink(token: string) {
+    const {provider} = this.verificationService.readMagicLinkToken(token);
+
+    if (await this.findLinkUrl(provider, "MagicLink")) {
+      throw new BadRequestException("This magic link has to be confirmed on the page of the app.");
+    }
+
+    return this.validateCredentialsVerification(token, "MagicLink");
+  }
+
+  private async findLinkUrl(provider: string, strategy: string) {
+    const config = await this.userConfigService.getProviderVerificationConfig();
+    return config?.find(c => c.provider == provider && c.strategy == strategy)?.url;
   }
 
   async validateCredentialsVerification(
