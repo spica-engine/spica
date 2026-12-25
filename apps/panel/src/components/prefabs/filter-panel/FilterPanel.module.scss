@@ -262,6 +262,21 @@
   gap: 0 !important;
 }
 
+/* Workaround for the ui-kit date trigger being only as tall as its text (0px when empty):
+   stretch its hit area over the whole field and keep the clear button above it. */
+.dateInput {
+  :global([class*="DatePicker-module_trigger__"])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  :global([class*="DatePicker-module_clear__"]) {
+    position: relative;
+    z-index: 1;
+  }
+}
+
 /* Relation value input */
 .relValueWrap {
   display: flex;
