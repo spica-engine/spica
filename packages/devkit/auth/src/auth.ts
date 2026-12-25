@@ -10,7 +10,9 @@ import {
   PasswordResetStartResponse,
   PasswordResetCompleteResponse,
   PasswordlessLoginStartResponse,
-  PasswordlessLoginCompleteResponse
+  PasswordlessLoginCompleteResponse,
+  Challenge,
+  ChallengeRes
 } from "./interface";
 import {UserSession} from "./user-session";
 import {initialize as _initialize, checkInitialized, idOf} from "@spica-devkit/internal_common";
@@ -74,16 +76,29 @@ export function verifyToken(token: string, headers: object = {}) {
  * @param password - User's password
  * @param tokenLifeSpan - Optional token lifetime in seconds
  * @param headers - Optional headers to include in the request
- * @returns Promise resolving to a UserSession with the authenticated user's context
+ * @returns Promise resolving to a UserSession with the authenticated user's context,
+ * or a Challenge when the user has two-factor authentication
  */
+export async function signIn<TFA extends false>(
+  username: string,
+  password: string,
+  tokenLifeSpan?: number,
+  headers?: object
+): Promise<UserSession>;
+export async function signIn<TFA extends true>(
+  username: string,
+  password: string,
+  tokenLifeSpan?: number,
+  headers?: object
+): Promise<Challenge>;
 export async function signIn(
   username: string,
   password: string,
   tokenLifeSpan?: number,
   headers?: object
-): Promise<UserSession> {
+): Promise<UserSession | Challenge> {
   checkInitialized(authorization, service, {skipAuthCheck: true});
-  const response = await service.post<TokenScheme>(
+  const response = await service.post<TokenScheme | ChallengeRes>(
     "/passport/login",
     {
       username,
@@ -93,16 +108,7 @@ export async function signIn(
     {headers, skipAuthCheck: true}
   );
 
-  const verified = await service.get<VerifiedToken>(`${userSegment}/verify`, {
-    headers: {Authorization: response.token, ...(headers || {})}
-  });
-
-  return new UserSession({
-    token: response.token,
-    userId: idOf(verified),
-    username: verified.username,
-    service
-  });
+  return toSessionOrChallenge(response, headers);
 }
 
 /**
@@ -529,35 +535,76 @@ export function passwordlessLogin(
  * @param code - Verification code received via email or phone
  * @param provider - Provider used for verification ("email" or "phone")
  * @param headers - Optional headers to include in the request
- * @returns Promise resolving to a UserSession with the authenticated user's context
+ * @returns Promise resolving to a UserSession with the authenticated user's context,
+ * or a Challenge when the user has two-factor authentication
  */
+export async function completePasswordlessLogin<TFA extends false>(
+  username: string,
+  code: string,
+  provider: Provider,
+  headers?: object
+): Promise<UserSession>;
+export async function completePasswordlessLogin<TFA extends true>(
+  username: string,
+  code: string,
+  provider: Provider,
+  headers?: object
+): Promise<Challenge>;
 export async function completePasswordlessLogin(
   username: string,
   code: string,
   provider: Provider,
   headers?: object
-): Promise<UserSession> {
+): Promise<UserSession | Challenge> {
   checkInitialized(authorization, service, {skipAuthCheck: true});
 
-  const response = await service.post<PasswordlessLoginCompleteResponse>(
+  const response = await service.post<PasswordlessLoginCompleteResponse | ChallengeRes>(
     `${userSegment}/passwordless-login/verify`,
     {username, code, provider},
     {headers, skipAuthCheck: true}
   );
 
+  return toSessionOrChallenge(response, headers);
+}
+
+export function isChallenge(sessionOrChallenge: any): sessionOrChallenge is Challenge {
+  return (
+    typeof sessionOrChallenge.show == "function" && typeof sessionOrChallenge.answer == "function"
+  );
+}
+
+async function createSession(token: string, headers?: object): Promise<UserSession> {
   const verified = await service.get<VerifiedToken>(`${userSegment}/verify`, {
-    headers: {
-      ...(headers || {}),
-      Authorization: response.token
-    }
+    headers: {...(headers || {}), Authorization: token}
   });
 
   return new UserSession({
-    token: response.token,
+    token,
     userId: idOf(verified),
     username: verified.username,
     service
   });
+}
+
+async function toSessionOrChallenge(
+  response: TokenScheme | ChallengeRes,
+  headers?: object
+): Promise<UserSession | Challenge> {
+  if (!("answerUrl" in response)) {
+    return createSession(response.token, headers);
+  }
+
+  return {
+    show: () => response.challenge,
+    answer: async answer => {
+      const {token} = await service.post<TokenScheme>(
+        response.answerUrl,
+        {answer},
+        {headers, skipAuthCheck: true}
+      );
+      return createSession(token, headers);
+    }
+  };
 }
 
 export namespace policy {

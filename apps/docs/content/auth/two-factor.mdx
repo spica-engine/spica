@@ -72,7 +72,7 @@ For users the endpoints are `POST /passport/login` and `POST /passport/login/<us
 
 `lastLogin` is updated once the code is accepted.
 
-With the [identity devkit](/devkit/identity), `login` returns either a token or a challenge, and `isChallenge` tells them apart.
+With the [identity devkit](/devkit/identity), `login` returns either a token or a challenge, and `isChallenge` tells them apart. For users, `signIn` and `completePasswordlessLogin` in the [auth devkit](/devkit/auth) return a challenge the same way.
 
 ## Disable it
 
