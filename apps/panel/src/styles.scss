@@ -190,6 +190,19 @@ code {
   z-index: calc(var(--z-index-portal) + 100);
 }
 
+// Workaround for the ui-kit coloring notifications by the OS theme (prefers-color-scheme)
+// instead of data-theme, with the description in the same color as the background.
+html [class*="Notification-module_notificationItem__"] {
+  --notif-bg: var(--color-surface);
+  --notif-fg: var(--color-text-primary);
+  --notif-message-color: var(--color-text-primary);
+  --notif-description-color: var(--color-text-muted);
+  --notif-close-color: var(--color-text-muted);
+  --notif-close-color-hover: var(--color-text-primary);
+  --notif-close-bg-hover: var(--color-surface-2);
+  --notif-close-bg-active: var(--color-surface-3);
+}
+
 *,
 *::before,
 *::after {

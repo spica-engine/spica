@@ -444,8 +444,9 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
                     className={styles.compactInput}
                   />
                 ) : valueType === 'date' ? (
-                  <div className={styles.compactInput}>
+                  <div className={`${styles.compactInput} ${styles.dateInput}`}>
                     <DateInput
+                      placeholder="Select date"
                       value={condition.value || null}
                       onChange={d => handleValueChange(condition.id, d ? d.toISOString() : '')}
                       datePickerProps={{showTime: true, format: "YYYY-MM-DD HH:mm:ss"}}

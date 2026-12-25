@@ -389,6 +389,8 @@ export const functionApi = baseApi.injectEndpoints({
         return {
           url: `/function-logs/${functionId}?${searchParams.toString()}`,
           method: 'DELETE',
+          // The API answers 404 when the function has no logs in the range.
+          validateStatus: response => response.ok || response.status === 404,
         };
       },
     }),
