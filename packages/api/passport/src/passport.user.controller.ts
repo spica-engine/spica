@@ -23,7 +23,7 @@ import {
   Headers,
   Logger
 } from "@nestjs/common";
-import {UserService, RateLimitGuard} from "@spica-server/passport-user";
+import {UserService, RateLimitGuard, PasswordlessLoginService} from "@spica-server/passport-user";
 import {
   User,
   LoginCredentials,
@@ -35,7 +35,7 @@ import {catchError, take, timeout} from "rxjs/operators";
 import {UrlEncodedBodyParser} from "./body.js";
 import {NUMBER, serializeError} from "@spica-server/core";
 import {Schema} from "@spica-server/core-schema";
-import {ID, idOf, withId} from "@spica-server/data";
+import {ID, ids, idOf, withId} from "@spica-server/data";
 import {COLLECTION_QUERY, CollectionQueryFacade, Id} from "@spica-server/interface-data";
 import {
   STRATEGIES,
@@ -102,7 +102,8 @@ export class PassportUserController {
     private authFactor: AuthFactor,
     @Inject(STRATEGIES) private strategyTypes: StrategyTypeServices,
     @Inject(COLLECTION_QUERY) private queries: CollectionQueryFacade,
-    @Optional() private commander: ClassCommander
+    @Optional() private commander: ClassCommander,
+    private passwordlessLoginService: PasswordlessLoginService
   ) {
     if (this.commander) {
       this.commander.register(
@@ -198,7 +199,7 @@ export class PassportUserController {
       user = await this.attachVerifiedEmail(user, email);
     }
 
-    this.completeLoginWithState(state, user, expires);
+    await this.completeLoginWithState(state, user, expires);
   }
 
   private async attachVerifiedEmail(user: User, email: string) {
@@ -231,7 +232,8 @@ export class PassportUserController {
   }
 
   async signUser(user: User, expiresIn: number) {
-    const tokenSchema = this.userService.sign(user, expiresIn);
+    const lastLogin = new Date();
+    const tokenSchema = this.userService.sign({...user, lastLogin}, expiresIn);
     const refreshTokenSchema = await this.userService.signRefreshToken(user);
 
     const id = idOf(user).toString();
@@ -258,6 +260,7 @@ export class PassportUserController {
       };
       return {factorRes};
     } else {
+      await this.userService.recordLogin(idOf(user), lastLogin);
       return {tokenSchema, refreshTokenSchema};
     }
   }
@@ -325,6 +328,24 @@ export class PassportUserController {
     this._login(username, password, state, expires, res);
   }
 
+  @Post("user/passwordless-login/verify")
+  @UseGuards(RateLimitGuard("login"))
+  async verifyPasswordlessLogin(
+    @Body(Schema.validate("http://spica.internal/passport/passwordless-login-verify"))
+    {username, code, provider}: {username: string; code: string; provider: "email" | "phone"},
+    @Res() res: any
+  ) {
+    const user = await this.passwordlessLoginService.verify(username, code, provider);
+    const {tokenSchema, refreshTokenSchema, factorRes} = await this.signUser(user, undefined);
+
+    if (factorRes) {
+      return res.status(200).json(factorRes);
+    }
+
+    this.setRefreshTokenCookie(res, refreshTokenSchema.token);
+    return res.status(201).json(tokenSchema);
+  }
+
   @Post("login/:id/factor-authentication")
   async authenticateWithFactor(@Param("id") id: string, @Body() body, @Res() res) {
     const hasFactor = this.authFactor.hasFactor(id);
@@ -354,6 +375,7 @@ export class PassportUserController {
     }
 
     const refreshTokenSchema = this.refreshTokenMap.get(id);
+    await this.userService.recordLogin(ids().forCollection("user").parse(id), new Date());
     this.setRefreshTokenCookie(res, refreshTokenSchema.token);
     return res.status(200).json(this.userToken.get(id));
   }

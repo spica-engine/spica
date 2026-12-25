@@ -22,6 +22,7 @@ import {SchemaModule} from "@spica-server/core-schema";
 import {initializeOAuthServices} from "./strategy/services/oauth/oauth.service.js";
 import {AuthFactorModule} from "@spica-server/passport-authfactor";
 import LoginSchema from "./schemas/login.json" with {type: "json"};
+import PasswordlessLoginVerifySchema from "./schemas/passwordless-login-verify.json" with {type: "json"};
 import StrategySchema from "./schemas/strategy.json" with {type: "json"};
 import {RefreshTokenModule} from "@spica-server/passport-refresh_token";
 
@@ -53,7 +54,7 @@ export class PassportModule {
       controllers: [PassportIdentityController, PassportUserController, StrategyController],
       imports: [
         SchemaModule.forChild({
-          schemas: [LoginSchema, StrategySchema]
+          schemas: [LoginSchema, StrategySchema, PasswordlessLoginVerifySchema]
         }),
         PassportCoreModule.initialize(options),
         IdentityModule.forRoot({...options.identityOptions, publicUrl: options.publicUrl}),

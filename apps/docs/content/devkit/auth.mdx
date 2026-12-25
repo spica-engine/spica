@@ -36,12 +36,23 @@ const freshToken = await session.refreshAccessToken();
 await session.logout();
 ```
 
+When the user has [two-factor authentication](/auth/two-factor), `signIn` and `completePasswordlessLogin` return a challenge instead of a session. Answer it with the code to get the session:
+
+```typescript
+const result = await Auth.signIn("ada@example.com", "aStrongPassword1");
+
+if (Auth.isChallenge(result)) {
+  const session = await result.answer("123456");
+}
+```
+
 `signUp` calls `POST /passport/user`, which needs an API key or an identity with `passport:user:create`. Run it on your server or in a [function](/recipes/user-signup-verification), not in the browser.
 
 | Function                                               | Description                                                                                                           |
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
 | `signUp({username, password}, headers?)`               | Create a user.                                                                                                        |
-| `signIn(username, password, tokenLifeSpan?, headers?)` | Log in. Returns a `UserSession`.                                                                                      |
+| `signIn(username, password, tokenLifeSpan?, headers?)` | Log in. Returns a `UserSession` or a challenge.                                                                       |
+| `isChallenge(result)`                                  | Tell whether a login returned a challenge.                                                                            |
 | `verifyToken(token, headers?)`                         | Verify a user token and return its payload.                                                                           |
 | `refreshAccessToken(accessToken, headers?)`            | Exchange an expired token for a new one (needs the refresh cookie).                                                   |
 | `logout({all}?, headers?)`                             | End this session, or every session with `{all: true}`. Needs the refresh cookie, see [Log out](/auth/tokens#log-out). |
@@ -50,16 +61,16 @@ await session.logout();
 
 These flows need the matching settings in the `user` [configuration](/platform/config), and a configured [mailer or SMS sender](/platform/mailer-and-sms).
 
-| Function                                                       | Description                                           |
-| -------------------------------------------------------------- | ----------------------------------------------------- |
-| `addEmail(userId, email, "Otp" \| "MagicLink")`                | Send a verification code or link to an email address. |
-| `verifyEmail(userId, code, "Otp" \| "MagicLink")`              | Confirm it.                                           |
-| `addPhoneNumber(userId, phone, strategy)`                      | Send a code or link by SMS.                           |
-| `verifyPhoneNumber(userId, code, strategy)`                    | Confirm it.                                           |
-| `requestPasswordReset(username, "email" \| "phone")`           | Send a reset code.                                    |
-| `completePasswordReset(username, code, newPassword, provider)` | Set the new password.                                 |
-| `passwordlessLogin(username, provider)`                        | Send a login code.                                    |
-| `completePasswordlessLogin(username, code, provider)`          | Log in with the code. Returns a `UserSession`.        |
+| Function                                                       | Description                                                   |
+| -------------------------------------------------------------- | ------------------------------------------------------------- |
+| `addEmail(userId, email, "Otp" \| "MagicLink")`                | Send a verification code or link to an email address.         |
+| `verifyEmail(userId, code, "Otp" \| "MagicLink")`              | Confirm it.                                                   |
+| `addPhoneNumber(userId, phone, strategy)`                      | Send a code or link by SMS.                                   |
+| `verifyPhoneNumber(userId, code, strategy)`                    | Confirm it.                                                   |
+| `requestPasswordReset(username, "email" \| "phone")`           | Send a reset code.                                            |
+| `completePasswordReset(username, code, newPassword, provider)` | Set the new password.                                         |
+| `passwordlessLogin(username, provider)`                        | Send a login code.                                            |
+| `completePasswordlessLogin(username, code, provider)`          | Log in with the code. Returns a `UserSession` or a challenge. |
 
 ```typescript
 await Auth.passwordlessLogin("ada@example.com", "email");

@@ -508,4 +508,46 @@ describe.each(KEY_FIELDS)("UserSession (%s records)", key => {
       );
     });
   });
+
+  describe.each([
+    ["signIn", () => Auth.signIn<true>("testuser", "password123")],
+    [
+      "completePasswordlessLogin",
+      () => Auth.completePasswordlessLogin<true>("testuser", "123456", "email")
+    ]
+  ])("%s with two-factor authentication", (_, login) => {
+    const answerUrl = "passport/login/user_id_123/factor-authentication";
+
+    beforeEach(() => {
+      postSpy.mockImplementation((url: string) =>
+        Promise.resolve(
+          url == answerUrl
+            ? {token: "factor_token"}
+            : {challenge: "Please enter the 6 digit code", answerUrl}
+        )
+      );
+    });
+
+    it("should return the challenge without verifying a token", async () => {
+      const challenge = await login();
+
+      expect(Auth.isChallenge(challenge)).toBe(true);
+      expect(challenge.show()).toBe("Please enter the 6 digit code");
+      expect(getSpy).not.toHaveBeenCalled();
+    });
+
+    it("should create a session once the challenge is answered", async () => {
+      const challenge = await login();
+
+      const session = await challenge.answer("654321");
+
+      expect(postSpy).toHaveBeenLastCalledWith(
+        answerUrl,
+        {answer: "654321"},
+        {headers: undefined, skipAuthCheck: true}
+      );
+      expect(session.token).toBe("factor_token");
+      expect(session.userId).toBe("user_id_123");
+    });
+  });
 });

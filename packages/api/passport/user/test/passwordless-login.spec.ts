@@ -287,19 +287,7 @@ contractSuite("Passwordless Login", engine => {
 
       const result = await passwordlessService.verify(username, verificationCode, "email");
 
-      expect(result).toMatchObject({
-        accessToken: {
-          token: expect.any(String),
-          scheme: "USER",
-          issuer: "passport/user"
-        },
-        refreshToken: {
-          token: expect.any(String)
-        }
-      });
-
-      expect(result.accessToken.token).toBeTruthy();
-      expect(result.refreshToken.token).toBeTruthy();
+      expect(result).toMatchObject({username});
     });
 
     it("should throw error for invalid verification code", async () => {
@@ -332,17 +320,6 @@ contractSuite("Passwordless Login", engine => {
         expect(error.message).toContain("No user found");
         expect(error.status).toBe(404);
       }
-    });
-
-    it("should update last login after successful verification", async () => {
-      const beforeLogin = new Date();
-      await passwordlessService.start(username, "email");
-
-      await passwordlessService.verify(username, verificationCode, "email");
-
-      const updatedUser = await users.findById(idOf(user));
-      expect(updatedUser.lastLogin).toBeDefined();
-      expect(updatedUser.lastLogin.getTime()).toBeGreaterThanOrEqual(beforeLogin.getTime());
     });
 
     it("should mark verification as used after successful login", async () => {
@@ -382,16 +359,7 @@ contractSuite("Passwordless Login", engine => {
 
       const result = await passwordlessService.verify(username, verificationCode, "phone");
 
-      expect(result).toMatchObject({
-        accessToken: {
-          token: expect.any(String),
-          scheme: "USER",
-          issuer: "passport/user"
-        },
-        refreshToken: {
-          token: expect.any(String)
-        }
-      });
+      expect(result).toMatchObject({username});
     });
   });
 });

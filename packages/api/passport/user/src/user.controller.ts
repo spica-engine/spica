@@ -8,7 +8,6 @@ import {
   Post,
   Put,
   Query,
-  Res,
   UseGuards,
   UseInterceptors,
   HttpStatus,
@@ -539,27 +538,6 @@ export class UserController {
     return this.passwordlessLoginService.start(body.username, body.provider);
   }
 
-  @Post("passwordless-login/verify")
-  @UseGuards(RateLimitGuard("login"))
-  async verifyPasswordlessLogin(
-    @Body(Schema.validate("http://spica.internal/passport/passwordless-login-verify"))
-    body: {
-      username: string;
-      code: string;
-      provider: "email" | "phone";
-    },
-    @Res() res: any
-  ) {
-    const result = await this.passwordlessLoginService.verify(
-      body.username,
-      body.code,
-      body.provider
-    );
-    for (const options of this.userService.getCookieOptions()) {
-      res.cookie("refreshToken", result.refreshToken.token, options);
-    }
-    return res.status(201).json(result.accessToken);
-  }
   @Post("forgot-password/start")
   @UseGuards(RateLimitGuard("forgotPassword"))
   async startForgotPassword(

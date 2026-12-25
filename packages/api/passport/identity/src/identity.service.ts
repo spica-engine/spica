@@ -17,6 +17,7 @@ import {
 import {v4 as uuidv4} from "uuid";
 import {AuthFactor} from "@spica-server/passport-authfactor";
 import {idOf} from "@spica-server/data";
+import {Id} from "@spica-server/interface-data";
 import {sessionCookiePaths} from "@spica-server/core";
 
 @Injectable()
@@ -214,7 +215,6 @@ export class IdentityService {
     let result;
 
     if (matched) {
-      identity.lastLogin = new Date();
       identity.failedAttempts = [];
       result = identity;
     } else {
@@ -238,6 +238,10 @@ export class IdentityService {
     this.checkIdentityIsBlocked(identity);
 
     return result;
+  }
+
+  async recordLogin(id: Id, lastLogin: Date) {
+    await this.identities.updateById(id, {lastLogin});
   }
 
   // @internal

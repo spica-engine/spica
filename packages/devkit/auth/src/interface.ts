@@ -1,3 +1,4 @@
+import type {UserSession} from "./user-session";
 export interface SignUpStrategy {
   /** @deprecated Read the key with idOf; it is named id on PostgreSQL. */
   _id?: string;
@@ -24,6 +25,16 @@ export type UserGet = Omit<User, "password">;
 export type UserUpdate = Pick<User, "password">;
 
 export type TokenScheme = {token: string};
+
+export type ChallengeRes = {
+  challenge: string;
+  answerUrl: string;
+};
+
+export interface Challenge {
+  show(): string;
+  answer(answer: string): Promise<UserSession>;
+}
 
 export type VerificationStrategy = "Otp" | "MagicLink";
 

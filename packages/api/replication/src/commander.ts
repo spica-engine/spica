@@ -26,7 +26,7 @@ abstract class Commander implements ICommander {
       }
 
       for (const cmd of msg.target.commands) {
-        this.executeCommand(ctx, cmd);
+        void this.executeCommand(ctx, cmd);
       }
     };
 
@@ -42,7 +42,7 @@ abstract class Commander implements ICommander {
     });
   }
 
-  private executeCommand(ctx: Object, cmd: Command) {
+  private async executeCommand(ctx: Object, cmd: Command) {
     if (!ctx[cmd.handler]) {
       return this.logger.error(
         `Replica ${this.cmdMessenger.replicaId} has no method named ${cmd.handler} on ${cmd.class}`
@@ -50,7 +50,7 @@ abstract class Commander implements ICommander {
     }
 
     try {
-      ctx[cmd.handler](...cmd.args);
+      await ctx[cmd.handler](...cmd.args);
     } catch (error) {
       this.logger.error(
         `Replica ${this.cmdMessenger.replicaId} has failed to execute command ${cmd.class}.${cmd.handler}(${cmd.args})`
