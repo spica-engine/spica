@@ -51,6 +51,8 @@ export function getBook(req, res) {
 }
 ```
 
+An empty `application/json` body reaches the function as `{}`. A malformed one is answered with `400 Bad Request`, and the function doesn't run.
+
 ## The response
 
 Return a value to send it. Objects and arrays become JSON, strings become `text/html`, and `Buffer`s are sent as `application/octet-stream`:

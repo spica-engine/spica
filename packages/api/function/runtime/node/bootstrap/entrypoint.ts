@@ -156,6 +156,8 @@ async function _process(ev: event.Event, queue: EventQueue) {
 
   const callArguments: any[] = [];
 
+  let httpResponse: Response | undefined;
+
   let invoke = <T>(call: () => T): T => call();
 
   let callback: (arg: any) => Promise<void> = async (result: any) => {
@@ -201,21 +203,23 @@ async function _process(ev: event.Event, queue: EventQueue) {
         }
       );
 
-      callArguments[0] = new Request(request);
+      httpResponse = response;
+
+      try {
+        callArguments[0] = new Request(request);
+      } catch (e) {
+        console.error(e);
+        await respondWithError(response, 400, "Bad Request", e);
+        queue.complete(new event.Complete({id: ev.id, succedded: false}));
+        return;
+      }
       callArguments[1] = response;
 
       callback = async (result: any) => {
         if (!response.headersSent && result != undefined) {
           if (result instanceof Promise) {
-            result = await result.catch((e: any) => {
-              if (!response.headersSent) {
-                const responseObj: any = {statusCode: 500, error: "Internal Server Error"};
-
-                if (e) {
-                  responseObj.message = e.toString();
-                }
-                response.status(500).send(responseObj);
-              }
+            result = await result.catch(async (e: any) => {
+              await respondWithError(response, 500, "Internal Server Error", e);
               return Promise.reject(e);
             });
           }
@@ -359,8 +363,27 @@ async function _process(ev: event.Event, queue: EventQueue) {
     queue.complete(new event.Complete({id: ev.id, succedded: true}));
   } catch (e) {
     console.error(e);
+    if (httpResponse) {
+      await respondWithError(httpResponse, 500, "Internal Server Error", e);
+    }
     queue.complete(new event.Complete({id: ev.id, succedded: false}));
   }
+}
+
+async function respondWithError(
+  response: Response,
+  statusCode: number,
+  error: string,
+  cause: unknown
+) {
+  if (response.headersSent) {
+    return;
+  }
+  const body = {statusCode, error, message: cause ? cause.toString() : undefined};
+  await response
+    .status(statusCode, error)
+    .send(body)
+    .catch(e => console.error(e));
 }
 
 function exitAbnormally(reason?: string): never {
