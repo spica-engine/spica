@@ -1,6 +1,5 @@
 import {EventQueue, FirehoseQueue} from "@spica-server/function-queue";
 import {event, Firehose} from "@spica-server/function-queue-proto";
-import url from "url";
 import ws, {WebSocketServer} from "ws";
 import {Enqueuer} from "./enqueuer.js";
 import express from "express";
@@ -35,7 +34,7 @@ export class FirehoseEnqueuer extends Enqueuer<FirehoseOptions> {
     const [socketIoUpgrade] = server.listeners("upgrade");
     server.removeAllListeners("upgrade");
     server.addListener("upgrade", (request, socket, head) => {
-      const pathname = url.parse(request.url).pathname;
+      const [pathname] = request.url.split("?");
 
       if (pathname == "/firehose") {
         this.wss.handleUpgrade(request, socket, head, ws =>
@@ -50,6 +49,7 @@ export class FirehoseEnqueuer extends Enqueuer<FirehoseOptions> {
 
     this.wss.on("connection", (ws, req) => {
       ws["alive"] = true;
+      ws.on("error", () => ws.terminate());
 
       const clDescription = new Firehose.ClientDescription({
         id: String(ws["_socket"]["_handle"]["fd"]),

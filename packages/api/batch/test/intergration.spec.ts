@@ -11,9 +11,13 @@ import {
   Put,
   UnauthorizedException,
   Headers,
-  Query
+  Query,
+  Redirect
 } from "@nestjs/common";
 import {Test} from "@nestjs/testing";
+import {once} from "events";
+import {createServer} from "http";
+import {AddressInfo} from "net";
 import {CoreTestingModule} from "@spica-server/core-testing";
 import {BatchModule} from "@spica-server/batch";
 import {PassportTestingModule} from "@spica-server/passport-testing";
@@ -55,6 +59,18 @@ export class Controller1 {
   @HttpCode(HttpStatus.NO_CONTENT)
   delete() {}
 
+  @Get("redirect")
+  @Redirect("/ctrl1")
+  redirect() {}
+
+  @Get("forwarded")
+  forwarded(
+    @Headers("x-forwarded-for") forwardedFor: string,
+    @Headers("x-real-ip") realIp: string
+  ) {
+    return {forwardedFor, realIp};
+  }
+
   @Get("auth")
   auth(@Headers("Authorization") auth: string) {
     if (!auth) {
@@ -80,6 +96,7 @@ describe("Integration tests", () => {
     }).compile();
 
     app = module.createNestApplication();
+    app.getHttpAdapter().getInstance().set("trust proxy", true);
     await app.listen(PORT);
 
     httpService = axios.create({
@@ -253,7 +270,81 @@ describe("Integration tests", () => {
     });
   });
 
+  describe("sub-requests", () => {
+    async function send(request: object) {
+      const r = await httpService.post("/batch", {requests: [{id: "1", ...request}]});
+      return r.data.responses[0];
+    }
+
+    it("should not allow nested batch requests", async () => {
+      const response = await send({
+        method: "POST",
+        url: "batch",
+        body: {requests: [{id: "1", method: "GET", url: "ctrl1"}]}
+      });
+
+      expect(response.status).toEqual(400);
+      expect(response.body.message).toEqual("Batch requests can't be nested.");
+    });
+
+    it("should not let the forwarded protocol change the target host", async () => {
+      const hit = jest.fn();
+      const other = createServer((req, res) => {
+        hit(req.url);
+        res.end();
+      });
+      await once(other.listen(0), "listening");
+      const {port} = other.address() as AddressInfo;
+
+      const r = await httpService.post(
+        "/batch",
+        {requests: [{id: "1", method: "GET", url: "ctrl1"}]},
+        {headers: {"X-Forwarded-Proto": `http://localhost:${port}/?target=`}}
+      );
+      other.close();
+
+      expect(hit).not.toHaveBeenCalled();
+      expect(r.data.responses[0].body).toEqual(["doc1", "doc2"]);
+    });
+
+    it("should not follow redirects", async () => {
+      const response = await send({method: "GET", url: "ctrl1/redirect"});
+
+      expect(response.status).toEqual(302);
+      expect(response.headers.location).toEqual("/ctrl1");
+    });
+
+    it("should send the address of the caller instead of the given one", async () => {
+      const response = await send({
+        method: "GET",
+        url: "ctrl1/forwarded",
+        headers: {"X-Forwarded-For": "10.0.0.1", "X-Real-IP": "10.0.0.1"}
+      });
+
+      expect(response.body.forwardedFor).not.toContain("10.0.0.1");
+      expect(response.body.realIp).toBeUndefined();
+    });
+  });
+
   describe("errors", () => {
+    ["http://localhost:1/ctrl1", "//localhost:1/ctrl1", "\\\\localhost:1\\ctrl1"].forEach(url => {
+      it(`should throw validation error if url is absolute: ${url}`, async () => {
+        const r = await httpService
+          .post("/batch", {requests: [{id: "1", method: "GET", url}]})
+          .catch(e => e.response);
+        expect(r.status).toEqual(400);
+        expect(r.data.message).toContain(".requests.0.url must NOT be valid");
+      });
+    });
+
+    it("should throw validation error if concurrency is not an integer", async () => {
+      const r = await httpService
+        .post("/batch", {requests: [{id: "1", method: "GET", url: "test"}], concurrency: 0.5})
+        .catch(e => e.response);
+      expect(r.status).toEqual(400);
+      expect(r.data.message).toContain(".concurrency must be integer");
+    });
+
     it("should throw validation error if no request provided", async () => {
       const r = await httpService.post("/batch").catch(e => e.response);
       expect(r.status).toEqual(400);

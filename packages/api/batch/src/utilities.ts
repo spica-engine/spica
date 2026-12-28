@@ -23,5 +23,24 @@ export function splitIntoChunks<T>(items: T[], limit: number) {
 }
 
 export function getBaseUrl(req, options: BatchOptions) {
-  return `${req.protocol}://localhost:${options.port}`;
+  // `req.protocol` follows X-Forwarded-Proto, which would let a caller choose the target host.
+  const protocol = req.socket.encrypted ? "https" : "http";
+  return `${protocol}://localhost:${options.port}`;
+}
+
+export const BATCH_HEADER = "x-spica-batch";
+
+const CLIENT_ORIGIN_HEADERS = /^(x-forwarded-.*|x-real-ip|forwarded)$/i;
+
+// Sub-requests skip the reverse proxy, so the headers it would have overwritten can't come from the caller.
+export function getSubRequestHeaders(req, headers: object = {}): Record<string, string> {
+  const allowed = Object.entries(headers).filter(
+    ([name]) => !CLIENT_ORIGIN_HEADERS.test(name) && name.toLowerCase() != BATCH_HEADER
+  );
+
+  return {
+    ...Object.fromEntries(allowed),
+    "x-forwarded-for": req.ip,
+    [BATCH_HEADER]: "1"
+  };
 }

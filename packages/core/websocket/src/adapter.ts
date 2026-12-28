@@ -33,6 +33,7 @@ export class WsAdapter extends BaseAdapter {
       // }
     });
     this.paths.set(options.path, server);
+    server.on("connection", ws => ws.on("error", () => ws.terminate()));
     server.shouldHandle = (req: any) => {
       const url = new URL(req.url, "http://insteadof");
       req.params = {};
@@ -50,11 +51,18 @@ export class WsAdapter extends BaseAdapter {
 
     (this as any).httpServer.removeAllListeners("upgrade");
     (this as any).httpServer.on("upgrade", (request, socket, head) => {
+      let pathname: string;
+      try {
+        pathname = new URL(request.url, "http://insteadof").pathname;
+      } catch {
+        socket.destroy();
+        return;
+      }
+
       let matched = false;
       for (const [path, server] of this.paths.entries()) {
-        const url = new URL(request.url, "http://insteadof");
         const {regexp} = pathToRegexp(path);
-        if (regexp.test(url.pathname)) {
+        if (regexp.test(pathname)) {
           matched = true;
           server.handleUpgrade(request, socket, head, (ws: any) => {
             ws.upgradeReq = request;

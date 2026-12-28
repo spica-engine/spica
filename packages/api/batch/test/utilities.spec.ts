@@ -70,15 +70,18 @@ describe("Utilities", () => {
   });
 
   describe("getBaseUrl", () => {
-    it("should get base url", () => {
-      const req = {
-        protocol: "http"
-      };
-      const options: BatchOptions = {
-        port: "4300"
-      };
-      const baseUrl = getBaseUrl(req, options);
-      expect(baseUrl).toEqual("http://localhost:4300");
+    const options: BatchOptions = {
+      port: "4300"
+    };
+
+    it("should use http for a plain connection, whatever protocol was forwarded", () => {
+      const req = {protocol: "https", socket: {}};
+      expect(getBaseUrl(req, options)).toEqual("http://localhost:4300");
+    });
+
+    it("should use https for a TLS connection", () => {
+      const req = {protocol: "http", socket: {encrypted: true}};
+      expect(getBaseUrl(req, options)).toEqual("https://localhost:4300");
     });
   });
 });

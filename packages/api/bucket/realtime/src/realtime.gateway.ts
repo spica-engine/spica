@@ -87,7 +87,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 
   private handlers: {
     handleConnection: (client: any, req: any) => Promise<void>;
-    handleDisconnect: (client: any, req: any) => Promise<void>;
+    handleDisconnect: (client: any) => Promise<void>;
   };
 
   private async getCollectionName(_client, req): Promise<string> {
@@ -130,7 +130,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
   }
 
   async handleDisconnect(client: any) {
-    return this.handlers.handleDisconnect(client, client.upgradeReq);
+    return this.handlers.handleDisconnect(client);
   }
 
   private async authorizeAction(req: any, client: any, action: string): Promise<void> {

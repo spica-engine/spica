@@ -32,6 +32,6 @@ export class RealtimeDashboardService implements OnGatewayConnection, OnGatewayD
   }
 
   async handleDisconnect(client: any) {
-    return this.handlers.handleDisconnect(client, client.upgradeReq);
+    return this.handlers.handleDisconnect(client);
   }
 }
