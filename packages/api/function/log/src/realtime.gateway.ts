@@ -32,7 +32,7 @@ export class LogGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   async handleDisconnect(client: any) {
-    return this.handlers.handleDisconnect(client, client.upgradeReq);
+    return this.handlers.handleDisconnect(client);
   }
 
   async prepareOptions(_client, req) {

@@ -13,7 +13,6 @@ describe("FirehoseEnqueuer", () => {
   let app: INestApplication;
   let wsc: Websocket;
 
-
   beforeEach(async () => {
     eventQueue = {
       enqueue: jest.fn()
@@ -92,6 +91,19 @@ describe("FirehoseEnqueuer", () => {
     // Since the connection has been established over a unix socket,
     // the ip address does not appear in the client adress property.
     expect(connection.client.remoteAddress).toBe(undefined);
+  });
+
+  it("should drop a client that sends an unmasked frame", async () => {
+    const ws = wsc.get("/firehose");
+    await ws.connect;
+    const socket = Array.from(firehoseEnqueuer["wss"].clients)[0];
+    const closed = new Promise(resolve => socket.once("close", resolve));
+
+    // A text frame without the mask bit, which clients are required to set.
+    ws["_socket"].write(Buffer.from([0x81, 0x02, 0x68, 0x69]));
+    await closed;
+
+    expect(firehoseEnqueuer["wss"].clients.size).toEqual(0);
   });
 
   it("should send pool description", async () => {

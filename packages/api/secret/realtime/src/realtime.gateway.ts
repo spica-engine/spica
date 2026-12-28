@@ -43,7 +43,7 @@ export class SecretRealtimeGateway implements OnGatewayConnection, OnGatewayDisc
   }
 
   async handleDisconnect(client: any) {
-    return this.handlers.handleDisconnect(client, client.upgradeReq);
+    return this.handlers.handleDisconnect(client);
   }
 
   async prepareOptions(_client, req) {
