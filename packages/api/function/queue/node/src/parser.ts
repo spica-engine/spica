@@ -2,7 +2,7 @@ import qs from "qs";
 
 export function parseBody(raw: Uint8Array, contentTypeHeader: string | string[] = "") {
   if (contentTypeHeader == "application/json") {
-    return JSON.parse(Buffer.from(raw).toString());
+    return raw.length ? JSON.parse(Buffer.from(raw).toString()) : {};
   } else if (contentTypeHeader == "application/x-www-form-urlencoded") {
     return qs.parse(Buffer.from(raw).toString());
   } else if ((contentTypeHeader as string).startsWith("multipart/form-data")) {

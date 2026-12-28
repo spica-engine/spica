@@ -999,6 +999,102 @@ describe("Entrypoint", () => {
         httpQueue.enqueue(ev.id, new Http.Request(), serverResponse as any);
       });
     });
+
+    describe("request bodies and handler failures", () => {
+      async function invoke(index: string, contentType: string, body: string) {
+        await initializeFn(index);
+
+        const ev = new event.Event({
+          type: event.Type.HTTP,
+          target: new event.Target({
+            cwd: meta.cwd,
+            handler: "default",
+            context: new event.SchedulingContext({env: [], timeout: 60})
+          })
+        });
+
+        const sent = {status: undefined as number, body: undefined as any};
+        const serverResponse = {
+          writeHead: jest.fn(status => (sent.status = status)),
+          end: jest.fn((chunk, _, callback) => {
+            sent.body = JSON.parse(chunk.toString());
+            callback();
+          })
+        };
+
+        const completion = new Promise<boolean>(resolve => {
+          queue["_complete"] = (_event: string, succedded: boolean) => resolve(succedded);
+        });
+
+        queue.enqueue(ev);
+        httpQueue.enqueue(
+          ev.id,
+          new Http.Request({
+            headers: [new Http.Header({key: "content-type", value: contentType})],
+            body: new Uint8Array(Buffer.from(body))
+          }),
+          serverResponse as any
+        );
+
+        const worker = runtime.spawn({
+          id: String(++id),
+          env: {},
+          entrypointPath: process.env.FUNCTION_SPAWN_ENTRYPOINT_PATH
+        });
+        worker.attach(stream, stream);
+
+        const succedded = await completion;
+        await worker.kill();
+        return {...sent, succedded};
+      }
+
+      const echo = `export default function(req) { return {body: req.body}; }`;
+
+      it("should pass an empty object for an empty json body", async () => {
+        expect(await invoke(echo, "application/json", "")).toEqual({
+          status: 200,
+          body: {body: {}},
+          succedded: true
+        });
+      });
+
+      it("should respond 400 to a malformed json body without calling the handler", async () => {
+        const result = await invoke(echo, "application/json", `{"name":`);
+
+        expect(result.status).toBe(400);
+        expect(result.body).toEqual({
+          statusCode: 400,
+          error: "Bad Request",
+          message: expect.stringContaining("SyntaxError")
+        });
+        expect(result.succedded).toBe(false);
+      });
+
+      it("should respond 400 to a malformed multipart body", async () => {
+        const result = await invoke(
+          echo,
+          "multipart/form-data; boundary=b",
+          "--b\r\nContent-Disposition\r\n\r\nvalue\r\n--b--\r\n"
+        );
+
+        expect(result.status).toBe(400);
+        expect(result.succedded).toBe(false);
+      });
+
+      it("should respond 500 when a handler throws synchronously", async () => {
+        const result = await invoke(
+          `export default function() { throw new Error("boom"); }`,
+          "application/json",
+          "{}"
+        );
+
+        expect(result).toEqual({
+          status: 500,
+          body: {statusCode: 500, error: "Internal Server Error", message: "Error: boom"},
+          succedded: false
+        });
+      });
+    });
   });
 
   describe("database", () => {
