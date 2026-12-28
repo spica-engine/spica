@@ -1,7 +1,13 @@
-import {Controller, Body, Post, Inject, Req, UseGuards} from "@nestjs/common";
+import {BadRequestException, Controller, Body, Post, Inject, Req, UseGuards} from "@nestjs/common";
 import {Schema} from "@spica-server/core-schema";
 import {AuthGuard} from "@spica-server/passport-guard";
-import {getBaseUrl, handleResponse, splitIntoChunks} from "./utilities.js";
+import {
+  BATCH_HEADER,
+  getBaseUrl,
+  getSubRequestHeaders,
+  handleResponse,
+  splitIntoChunks
+} from "./utilities.js";
 import {
   BatchRequest,
   BATCH_OPTIONS,
@@ -24,6 +30,10 @@ export class BatchController {
     @Body(Schema.validate("http://spica.internal/batch")) batch: BatchRequest<any>,
     @Req() req
   ) {
+    if (req.headers[BATCH_HEADER]) {
+      throw new BadRequestException("Batch requests can't be nested.");
+    }
+
     this.httpService.baseURL = getBaseUrl(req, this.options);
     const requestChunks = splitIntoChunks(batch.requests, batch.concurrency);
 
@@ -35,7 +45,7 @@ export class BatchController {
       await Promise.all(
         requestChunk.map(r =>
           this.httpService
-            .request(r.url, r.method, undefined, r.headers, r.body)
+            .request(r.url, r.method, undefined, getSubRequestHeaders(req, r.headers), r.body)
             .then(rr => responseHandler(r, rr))
             .catch(e => responseHandler(r, e))
         )

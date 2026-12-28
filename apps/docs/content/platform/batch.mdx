@@ -20,14 +20,14 @@ curl -X POST https://api.example.com/api/batch \
   }'
 ```
 
-| Field                | Description                                                                    |
-| -------------------- | ------------------------------------------------------------------------------ |
-| `requests[].id`      | **Required.** Your identifier, echoed in the response.                         |
-| `requests[].method`  | **Required.** `GET`, `POST`, `PUT`, `PATCH` or `DELETE`.                       |
-| `requests[].url`     | **Required.** Path relative to the API's public URL, without a leading `/api`. |
-| `requests[].body`    | Optional JSON body.                                                            |
-| `requests[].headers` | Optional headers, including `Authorization`.                                   |
-| `concurrency`        | How many requests run at the same time. `0` (default) means no limit.          |
+| Field                | Description                                                                       |
+| -------------------- | --------------------------------------------------------------------------------- |
+| `requests[].id`      | **Required.** Your identifier, echoed in the response.                            |
+| `requests[].method`  | **Required.** `GET`, `POST`, `PUT`, `PATCH` or `DELETE`.                          |
+| `requests[].url`     | **Required.** Path relative to the API's public URL, without a leading `/api`.    |
+| `requests[].body`    | Optional JSON body.                                                               |
+| `requests[].headers` | Optional headers, including `Authorization`.                                      |
+| `concurrency`        | How many requests run at the same time. An integer; `0` (default) means no limit. |
 
 ## Response
 
@@ -41,6 +41,11 @@ curl -X POST https://api.example.com/api/batch \
 ```
 
 Each request is authenticated and authorized on its own, with the headers you give it. A failing request doesn't stop the others: check the `status` of each response.
+
+- Absolute URLs are rejected.
+- A batch can't contain another batch request.
+- Redirects aren't followed: the response carries the `3xx` status and `Location` header.
+- `X-Forwarded-*`, `X-Real-IP` and `Forwarded` headers you set on a request are ignored. The API passes on your IP address instead, which it uses only if [`trust-proxy`](/self-hosting/configuration) trusts loopback, as the default does.
 
 ## Tips
 

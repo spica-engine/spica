@@ -5,7 +5,7 @@ export class AxiosHttpService implements HTTPService {
   private axiosInstance: AxiosInstance;
 
   constructor() {
-    this.axiosInstance = axios.create();
+    this.axiosInstance = axios.create({allowAbsoluteUrls: false, maxRedirects: 0});
   }
 
   private _baseURL: string;
