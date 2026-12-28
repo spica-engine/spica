@@ -14,7 +14,7 @@
     "@spica-server/core-schema": "workspace:*",
     "@spica-server/interface-batch": "workspace:*",
     "@spica-server/passport-guard": "workspace:*",
-    "axios": "^1.20.0"
+    "axios": "^1.22.0"
   },
   "devDependencies": {
     "@nestjs/testing": "^11.2.12",
