@@ -1,3 +1,4 @@
+import {UserConfigService} from "@spica-server/passport-user";
 import {All, Controller, Get, INestApplication, ModuleMetadata, Req} from "@nestjs/common";
 import {Test} from "@nestjs/testing";
 import {SchemaModule, hash, OBJECT_ID, DATE_TIME} from "@spica-server/core-schema";
@@ -33,6 +34,11 @@ const TOTP_TIMEOUT = 1000 * 30;
 const REFRESH_TOKEN_EXPIRES_IN = 60 * 60 * 24 * 3;
 
 const REFRESH_TOKEN_HASH_SECRET = "test_e2e_refresh_token_hash_secret";
+
+const REDIRECT_URL = "http://app/callback";
+
+const grantOf = (response: {headers: any}) =>
+  Object.fromEntries(new URLSearchParams(new URL(response.headers.location).hash.slice(1)));
 
 const CERTIFICATE = `-----BEGIN CERTIFICATE-----
 MIIDVjCCAj4CCQCIeeA38VX/wjANBgkqhkiG9w0BAQUFADBtMQswCQYDVQQGEwJU
@@ -192,6 +198,7 @@ contractSuite("E2E Tests", engine => {
       ConfigModule.forRoot(),
       PassportModule.forRoot({
         publicUrl: publicUrl,
+        identityLoginRedirectUrls: [REDIRECT_URL],
         samlCertificateTTL: EXPIRES_IN,
         defaultStrategy: "IDENTITY",
         apikeyRealtime: false,
@@ -266,6 +273,9 @@ contractSuite("E2E Tests", engine => {
       app.use(cookieParser());
 
       await app.listen(req.socket);
+      await module
+        .get(UserConfigService, {strict: false})
+        .updateLoginRedirectUrls([{url: REDIRECT_URL}]);
 
       // WAIT UNTIL IDENTITY IS INSERTED
       await new Promise((resolve, _) => setTimeout(resolve, 3000));
@@ -575,6 +585,9 @@ contractSuite("E2E Tests", engine => {
         app = module.createNestApplication();
 
         await app.listen(req.socket);
+        await module
+          .get(UserConfigService, {strict: false})
+          .updateLoginRedirectUrls([{url: REDIRECT_URL}]);
 
         // WAIT UNTIL IDENTITY IS INSERTED
         await new Promise((resolve, _) => setTimeout(resolve, 3000));
@@ -665,48 +678,42 @@ contractSuite("E2E Tests", engine => {
       it("should get strategy login url", async () => {
         const {body: strategies} = await req.get("/passport/identity/strategies");
         const {body: strategy} = await req.get(
-          `/passport/identity/strategy/${idOf(strategies[0])}/url`
+          `/passport/identity/strategy/${idOf(strategies[0])}/url`,
+          {redirect_url: REDIRECT_URL}
         );
 
         expect(strategy.state).toBeDefined();
+        expect(strategy.secret).toBeDefined();
         expect(strategy.url.startsWith("/idp/login?SAMLRequest=")).toBe(true);
       });
 
-      it("should complete SSO with success", done => {
-        req.get("/passport/identity/strategies").then(({body: strategies}) => {
-          req
-            .get(`/passport/identity/strategy/${idOf(strategies[0])}/url`)
-            .then(({body: strategy}) => {
-              req.post("/passport/identify", {state: strategy.state}).then(async res => {
-                expect([res.statusCode, res.statusText]).toEqual([200, "OK"]);
-                expect(res.body.scheme).toEqual("IDENTITY");
-                expect(res.body.issuer).toEqual("passport/identity");
-                expect(res.body.token).toBeDefined();
+      it("should complete SSO with success", async () => {
+        const {body: strategies} = await req.get("/passport/identity/strategies");
+        const {body: strategy} = await req.get(
+          `/passport/identity/strategy/${idOf(strategies[0])}/url`,
+          {redirect_url: REDIRECT_URL}
+        );
 
-                // make sure token is valid
-                const {
-                  body: {identifier}
-                } = await req.get("/passport/identity/verify", {}, {authorization: res.body.token});
-                expect(identifier).toEqual("testuser");
-                done();
-              });
+        const {url: strategyUrl, params: strategyParams} = parseUrl(strategy.url, publicUrl);
+        const {
+          body: {SAMLResponse, url: completeUrl}
+        } = await req.get(strategyUrl, strategyParams, {authorization: "testuser"});
 
-              const {url: strategyUrl, params: strategyParams} = parseUrl(strategy.url, publicUrl);
-              req
-                .get(strategyUrl, strategyParams, {authorization: "testuser"})
-                .then(({body: {SAMLResponse, url: completeUrl}}) => {
-                  // this last request because of we use test environment,
-                  // actual SSO implementation handles this last step automatically on browser environment and redirects user to the panel as logged in
-                  const request = parseUrl(completeUrl, publicUrl);
-                  req
-                    .post(request.url, {SAMLResponse: SAMLResponse}, {}, request.params)
-                    .then(res => {
-                      expect([res.statusCode, res.statusText]).toEqual([204, "No Content"]);
-                      expect(res.body).toBeUndefined();
-                    });
-                });
-            });
-        });
+        const request = parseUrl(completeUrl, publicUrl);
+        const completed = await req.post(request.url, {SAMLResponse}, {}, request.params);
+        expect(completed.statusCode).toEqual(303);
+
+        const {code, state} = grantOf(completed);
+        const res = await req.post("/passport/identify", {state, code, secret: strategy.secret});
+
+        expect([res.statusCode, res.statusText]).toEqual([200, "OK"]);
+        expect(res.body.scheme).toEqual("IDENTITY");
+        expect(res.body.issuer).toEqual("passport/identity");
+
+        const {
+          body: {identifier}
+        } = await req.get("/passport/identity/verify", {}, {authorization: res.body.token});
+        expect(identifier).toEqual("testuser");
       });
 
       it("should return error when sending SAML to user endpoints", async () => {
@@ -773,6 +780,9 @@ contractSuite("E2E Tests", engine => {
         requestService.publicUrl = publicUrl;
 
         await app.listen(req.socket);
+        await module
+          .get(UserConfigService, {strict: false})
+          .updateLoginRedirectUrls([{url: REDIRECT_URL}]);
 
         // WAIT UNTIL IDENTITY IS INSERTED
         await new Promise((resolve, _) => setTimeout(resolve, 3000));
@@ -784,17 +794,23 @@ contractSuite("E2E Tests", engine => {
       });
 
       async function loginWithStrategy(strategyId: string) {
-        const {body: strategy} = await req.get(`/passport/user/strategy/${strategyId}/url`);
-        const loginResponse = req.get("/passport/login", {state: strategy.state});
+        const {body: strategy} = await req.get(`/passport/user/strategy/${strategyId}/url`, {
+          redirect_url: REDIRECT_URL
+        });
 
         const {params} = parseUrl(strategy.url);
         const {url: completeEndpoint, params: completeParams} = parseUrl(
           params.redirect_uri,
           publicUrl
         );
-        await req.get(completeEndpoint, {...completeParams, code: "code", state: params.state});
+        const completed = await req.get(completeEndpoint, {
+          ...completeParams,
+          code: "code",
+          state: params.state
+        });
 
-        const res = await loginResponse;
+        const {code, state} = grantOf(completed);
+        const res = await req.post("/passport/login", {state, code, secret: strategy.secret});
         expect(res.statusCode).toEqual(200);
         return res.body.token as string;
       }
@@ -833,7 +849,8 @@ contractSuite("E2E Tests", engine => {
       it("should get strategy login url", async () => {
         const {body: strategies} = await req.get("/passport/user/strategies");
         const {body: strategy} = await req.get(
-          `/passport/user/strategy/${idOf(strategies[0])}/url`
+          `/passport/user/strategy/${idOf(strategies[0])}/url`,
+          {redirect_url: REDIRECT_URL}
         );
 
         expect(strategy.state).toBeDefined();
@@ -844,51 +861,13 @@ contractSuite("E2E Tests", engine => {
         ).toBe(true);
       });
 
-      it("should complete SSO with success", done => {
-        req.get("/passport/user/strategies").then(({body: strategies}) => {
-          req.get(`/passport/user/strategy/${idOf(strategies[0])}/url`).then(({body: strategy}) => {
-            const _ = req.get("/passport/login", {state: strategy.state}).then(async res => {
-              expect([res.statusCode, res.statusText]).toEqual([200, "OK"]);
-              expect(res.body.scheme).toEqual("USER");
-              expect(res.body.issuer).toEqual("passport/user");
-              expect(res.body.token).toBeDefined();
+      it("should complete SSO with success", async () => {
+        const {body: strategies} = await req.get("/passport/user/strategies");
+        const userToken = await loginWithStrategy(idOf(strategies[0]).toString());
 
-              // make sure token is valid
-              const {body} = await req.get(
-                "/passport/user/verify",
-                {},
-                {authorization: res.body.token}
-              );
-              expect(body.username).toEqual("testuser@testuser.com");
-              expect(body.attributes).toBeUndefined();
-              done();
-            });
-
-            // get code
-            const {url: strategyUrl, params: strategyParams} = parseUrl(strategy.url, publicUrl);
-            req
-              .get(strategyUrl, strategyParams, {
-                authorization: "testuser"
-              })
-              .then(({body: code}) => {
-                // send code to the strategy complete endpoint the strategy itself advertises
-                const {url: completeEndpoint, params: completeParams} = parseUrl(
-                  strategyParams.redirect_uri,
-                  publicUrl
-                );
-                req
-                  .get(completeEndpoint, {
-                    ...completeParams,
-                    code: code,
-                    state: strategyParams.state
-                  })
-                  .then(res => {
-                    expect([res.statusCode, res.statusText]).toEqual([204, "No Content"]);
-                    expect(res.body).toBeUndefined();
-                  });
-              });
-          });
-        });
+        const {body} = await req.get("/passport/user/verify", {}, {authorization: userToken});
+        expect(body.username).toEqual("testuser@testuser.com");
+        expect(body.attributes).toBeUndefined();
       });
 
       it("should return error when sending OAuth to identity endpoints", async () => {
@@ -1074,7 +1053,9 @@ contractSuite("E2E Tests", engine => {
         const loginWithGoogle = () => loginWithStrategy(strategyId);
 
         it("should request profile scope", async () => {
-          const {body: strategy} = await req.get(`/passport/user/strategy/${strategyId}/url`);
+          const {body: strategy} = await req.get(`/passport/user/strategy/${strategyId}/url`, {
+            redirect_url: REDIRECT_URL
+          });
           expect(decodeURIComponent(parseUrl(strategy.url).params.scope)).toEqual("email profile");
         });
 
@@ -1135,6 +1116,9 @@ contractSuite("E2E Tests", engine => {
       app = module.createNestApplication();
 
       await app.listen(req.socket);
+      await module
+        .get(UserConfigService, {strict: false})
+        .updateLoginRedirectUrls([{url: REDIRECT_URL}]);
 
       // WAIT UNTIL IDENTITY IS INSERTED
       await new Promise((resolve, _) => setTimeout(resolve, 3000));
@@ -1416,6 +1400,9 @@ contractSuite("E2E Tests", engine => {
       app = module.createNestApplication();
 
       await app.listen(req.socket);
+      await module
+        .get(UserConfigService, {strict: false})
+        .updateLoginRedirectUrls([{url: REDIRECT_URL}]);
 
       // WAIT UNTIL IDENTITY IS INSERTED
       await new Promise((resolve, _) => setTimeout(resolve, 3000));
@@ -1493,6 +1480,9 @@ contractSuite("E2E Tests", engine => {
       app = module.createNestApplication();
 
       await app.listen(req.socket);
+      await module
+        .get(UserConfigService, {strict: false})
+        .updateLoginRedirectUrls([{url: REDIRECT_URL}]);
 
       // WAIT UNTIL IDENTITY IS INSERTED
       await new Promise((resolve, _) => setTimeout(resolve, 3000));

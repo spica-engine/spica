@@ -19,6 +19,7 @@ import {ConfigModule} from "@spica-server/config";
 import {provideRepository} from "@spica-server/data";
 import {STRATEGIES, STRATEGY_REPOSITORY} from "@spica-server/interface-passport";
 import {PassportUserController} from "../../src/passport.user.controller";
+import {StrategyLoginService} from "../../src/strategy/login.service";
 import PasswordlessLoginVerifySchema from "../../src/schemas/passwordless-login-verify.json" with {type: "json"};
 
 contractSuite("Passwordless Login E2E with MailHog", engine => {
@@ -107,7 +108,11 @@ contractSuite("Passwordless Login E2E with MailHog", engine => {
         })
       ],
       controllers: [PassportUserController],
-      providers: [provideRepository(STRATEGY_REPOSITORY), {provide: STRATEGIES, useValue: {}}]
+      providers: [
+        provideRepository(STRATEGY_REPOSITORY),
+        {provide: STRATEGIES, useValue: {}},
+        {provide: StrategyLoginService, useValue: {}}
+      ]
     }).compile();
 
     passwordlessService = module.get(PasswordlessLoginService);

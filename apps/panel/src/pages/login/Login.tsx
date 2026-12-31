@@ -22,6 +22,7 @@ const Login = () => {
     login,
     loginWithStrategy,
     loginLoading,
+    strategyPending,
     loginError,
     verifyFactor,
     verifyFactorLoading,
@@ -342,7 +343,7 @@ const Login = () => {
                 type="button"
                 color="default"
                 variant="outlined"
-                disabled={loginLoading}
+                disabled={loginLoading || strategyPending}
                 style={{ height: 36 }}
                 onClick={() => submitStrategy(idOf(strategy)!)}
               >

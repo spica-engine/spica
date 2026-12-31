@@ -15,8 +15,9 @@ import {
 import {PassportIdentityController} from "./passport.identity.controller.js";
 import {PassportUserController} from "./passport.user.controller.js";
 import {SamlService} from "./strategy/services/saml.service.js";
+import {StrategyLoginService} from "./strategy/login.service.js";
 import {StrategyController} from "./strategy/strategy.controller.js";
-import {STRATEGY_REPOSITORY} from "@spica-server/interface-passport";
+import {STRATEGY_LOGIN_REPOSITORY, STRATEGY_REPOSITORY} from "@spica-server/interface-passport";
 import {provideRepository} from "@spica-server/data";
 import {SchemaModule} from "@spica-server/core-schema";
 import {initializeOAuthServices} from "./strategy/services/oauth/oauth.service.js";
@@ -74,6 +75,8 @@ export class PassportModule {
           useClass: RequestService
         },
         provideRepository(STRATEGY_REPOSITORY),
+        provideRepository(STRATEGY_LOGIN_REPOSITORY),
+        StrategyLoginService,
         {
           provide: STRATEGIES,
           useFactory: (ser, ops, req) => {

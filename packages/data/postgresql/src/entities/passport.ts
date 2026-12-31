@@ -4,7 +4,7 @@ import {Identity} from "@spica-server/interface-passport-identity";
 import {Policy} from "@spica-server/interface-passport-policy";
 import {RefreshToken} from "@spica-server/interface-passport-refresh_token";
 import {Id} from "@spica-server/interface-data";
-import {Strategy} from "@spica-server/interface-passport";
+import {Strategy, StrategyLogin} from "@spica-server/interface-passport";
 import {User, UserVerification} from "@spica-server/interface-passport-user";
 
 export type StoredVerification = UserVerification & {id?: Id; provider?: string};
@@ -92,6 +92,23 @@ export const verifications = defineEntity<StoredVerification>({
     },
     {columns: ["createdAt"]}
   ]
+});
+
+export const strategyLogins = defineEntity<StrategyLogin>({
+  table: "strategy_logins",
+  columns: {
+    state: {type: "text", notNull: true},
+    strategy: {type: "text", notNull: true},
+    subject: {type: "text", notNull: true},
+    secret: {type: "text", notNull: true},
+    redirectUrl: {type: "text", notNull: true},
+    claimed: {type: "boolean", notNull: true, default: false},
+    code: {type: "text"},
+    account: {type: "text"},
+    expiresAt: {type: "timestamptz", notNull: true},
+    created_at: {type: "timestamptz", notNull: true, default: now()}
+  },
+  indexes: [{columns: ["state"], unique: true}, {columns: ["created_at"]}]
 });
 
 export const policies = defineEntity<Policy>({

@@ -2,11 +2,8 @@ import {
   BadRequestException,
   Body,
   Controller,
-  GatewayTimeoutException,
   Get,
   Header,
-  HttpCode,
-  HttpStatus,
   InternalServerErrorException,
   Param,
   Post,
@@ -30,9 +27,8 @@ import {
   USER_REPOSITORY,
   UserRepository
 } from "@spica-server/interface-passport-user";
-import {Subject, throwError} from "rxjs";
-import {catchError, take, timeout} from "rxjs/operators";
 import {UrlEncodedBodyParser} from "./body.js";
+import {StrategyLoginService} from "./strategy/login.service.js";
 import {NUMBER, serializeError} from "@spica-server/core";
 import {Schema} from "@spica-server/core-schema";
 import {ID, ids, idOf, withId} from "@spica-server/data";
@@ -56,18 +52,6 @@ const STRATEGY_COLLECTION = "strategy";
 export class PassportUserController {
   readonly SESSION_TIMEOUT_MS = 60 * 1000;
   private readonly logger = new Logger(PassportUserController.name);
-  assertObservers = new Map<string, Subject<any>>();
-
-  setAssertObservers(id) {
-    const subject = new Subject();
-    this.assertObservers.set(id, subject);
-    return subject;
-  }
-
-  deleteAssertObservers(id) {
-    this.assertObservers.delete(id);
-  }
-
   userToken = new Map<string, any>();
   refreshTokenMap = new Map<string, any>();
 
@@ -93,13 +77,12 @@ export class PassportUserController {
     }
   }
 
-  stateReqs = new Map<string, any>();
-
   constructor(
     private userService: UserService,
     @Inject(USER_REPOSITORY) private users: UserRepository,
     @Inject(STRATEGY_REPOSITORY) private strategyRepository: StrategyRepository,
     private authFactor: AuthFactor,
+    private strategyLogins: StrategyLoginService,
     @Inject(STRATEGIES) private strategyTypes: StrategyTypeServices,
     @Inject(COLLECTION_QUERY) private queries: CollectionQueryFacade,
     @Optional() private commander: ClassCommander,
@@ -108,16 +91,7 @@ export class PassportUserController {
     if (this.commander) {
       this.commander.register(
         this,
-        [
-          this.startLoginWithState,
-          this.completeLoginWithState,
-          this.setUserToken,
-          this.deleteUserToken,
-          this.setRefreshToken,
-          this.deleteRefreshToken,
-          this.setAssertObservers,
-          this.deleteAssertObservers
-        ],
+        [this.setUserToken, this.deleteUserToken, this.setRefreshToken, this.deleteRefreshToken],
         CommandType.SYNC
       );
     }
@@ -131,37 +105,7 @@ export class PassportUserController {
     return user;
   }
 
-  async startLoginWithState(state: string, expires: number) {
-    let user: User;
-
-    if (!this.assertObservers.has(state)) {
-      throw new BadRequestException("Authentication has failed due to invalid state.");
-    }
-    const observer = this.assertObservers.get(state);
-
-    const {
-      user: userData,
-      attributes = {},
-      email,
-      strategy
-    } = await observer
-      .pipe(
-        timeout(this.SESSION_TIMEOUT_MS),
-        take(1),
-        catchError(error => {
-          this.deleteAssertObservers(state);
-          return throwError(
-            error && error.name == "TimeoutError"
-              ? new GatewayTimeoutException(
-                  `Operation did not complete within ${this.SESSION_TIMEOUT_MS / 1000} seconds.`
-                )
-              : new UnauthorizedException(JSON.stringify(error))
-          );
-        })
-      )
-      .toPromise();
-    this.deleteAssertObservers(state);
-
+  private async upsertStrategyUser({user: userData, attributes = {}, email}, strategy) {
     const username = userData
       ? userData.upn || userData.id || userData.name_id || userData.email
       : undefined;
@@ -174,7 +118,7 @@ export class PassportUserController {
 
     const attributeEntries = Object.entries(this.userService.encryptAttributes(attributes));
 
-    user = await this.users.findByUsername(username);
+    let user = await this.users.findByUsername(username);
 
     if (!user) {
       user = await this.users.insert({
@@ -199,7 +143,7 @@ export class PassportUserController {
       user = await this.attachVerifiedEmail(user, email);
     }
 
-    await this.completeLoginWithState(state, user, expires);
+    return user;
   }
 
   private async attachVerifiedEmail(user: User, email: string) {
@@ -212,23 +156,6 @@ export class PassportUserController {
       );
       return user;
     }
-  }
-
-  async completeLoginWithState(state: string, user: User, expires: number) {
-    const res = this.stateReqs.get(state);
-    this.stateReqs.delete(state);
-    if (!res || res.headersSent) {
-      return;
-    }
-
-    const {tokenSchema, refreshTokenSchema, factorRes} = await this.signUser(user, expires);
-
-    if (factorRes) {
-      return res.status(200).json(factorRes);
-    }
-
-    this.setRefreshTokenCookie(res, refreshTokenSchema.token);
-    res.status(200).json(tokenSchema);
   }
 
   async signUser(user: User, expiresIn: number) {
@@ -265,23 +192,26 @@ export class PassportUserController {
     }
   }
 
-  async _login(username: string, password: string, state: string, expires: number, res) {
+  private async getStrategyUser(credentials: {state: string; code: string; secret: string}) {
+    const account = await this.strategyLogins.redeem("user", credentials);
+    const user = await this.users.findById(ids().forCollection("user").parse(account));
+    if (!user) {
+      throw new UnauthorizedException("User does not exist.");
+    }
+    this.userService.checkUserBan(user);
+    return user;
+  }
+
+  async _login({username, password, state, code, secret, expires}: LoginCredentials, res) {
     const catchError = e => {
       if (!res.headersSent) {
         res.status(e.status || 500).json(e.response || e);
       }
     };
 
-    if (state) {
-      this.stateReqs.set(state, res);
-      setTimeout(() => this.stateReqs.delete(state), this.SESSION_TIMEOUT_MS);
-
-      this.startLoginWithState(state, expires).catch(catchError);
-
-      return;
-    }
-
-    const user = await this.getUser(username, password).catch(catchError);
+    const user = await (
+      state ? this.getStrategyUser({state, code, secret}) : this.getUser(username, password)
+    ).catch(catchError);
     if (!user) {
       return;
     }
@@ -314,18 +244,18 @@ export class PassportUserController {
       "Warning",
       `299 "Login with 'GET' method has been deprecated. Use 'POST' instead."`
     );
-    this._login(username, password, state, expires, req.res);
+    this._login({username, password, state, expires}, req.res);
   }
 
   @Post("login")
   @UseGuards(RateLimitGuard("login"))
   async loginWithPost(
     @Body(Schema.validate("http://spica.internal/login"))
-    {username, password, expires, state}: LoginCredentials,
+    credentials: LoginCredentials,
     @Res() res: any,
     @Next() next
   ) {
-    this._login(username, password, state, expires, res);
+    this._login(credentials, res);
   }
 
   @Post("user/passwordless-login/verify")
@@ -434,7 +364,12 @@ export class PassportUserController {
   }
 
   @Get("user/strategy/:id/url")
-  async getUrl(@Param("id", ID(STRATEGY_COLLECTION)) id: Id) {
+  @Header("Cache-Control", "no-store")
+  @UseGuards(RateLimitGuard("login"))
+  async getUrl(
+    @Param("id", ID(STRATEGY_COLLECTION)) id: Id,
+    @Query("redirect_url") redirectUrl: string
+  ) {
     const strategy = await this.strategyRepository.findById(id);
 
     if (!strategy) {
@@ -444,6 +379,8 @@ export class PassportUserController {
     if (strategy.type !== "oauth") {
       throw new BadRequestException("Strategy type is not supported for users.");
     }
+
+    await this.strategyLogins.assertRedirectUrl("user", redirectUrl);
 
     const service = this.strategyTypes.find(strategy.type, strategy.options.idp);
 
@@ -453,26 +390,27 @@ export class PassportUserController {
       throw new InternalServerErrorException("Cannot generate login url.");
     }
 
-    this.setAssertObservers(login.state);
+    const secret = await this.strategyLogins.start(
+      "user",
+      String(idOf(strategy)),
+      login.state,
+      redirectUrl
+    );
 
-    return login;
+    return {...login, secret};
   }
 
   @All("user/strategy/:id/complete")
   @UseInterceptors(UrlEncodedBodyParser())
-  @HttpCode(HttpStatus.NO_CONTENT)
   async complete(
     @Param("id", ID(STRATEGY_COLLECTION)) id: Id,
     @Body() body: unknown,
     @Query("state") stateId: string,
-    @Query("code") code: string
+    @Query("code") code: string,
+    @Res() res: any
   ) {
-    if (!stateId) {
+    if (typeof stateId != "string" || !stateId) {
       throw new BadRequestException("state query parameter is required.");
-    }
-
-    if (!this.assertObservers.has(stateId)) {
-      throw new BadRequestException("Authentication has failed due to invalid state.");
     }
 
     const strategy = await this.strategyRepository.findById(id);
@@ -487,18 +425,20 @@ export class PassportUserController {
 
     const service = this.strategyTypes.find(strategy.type, strategy.options.idp);
 
-    const observer = this.assertObservers.get(stateId);
+    const login = await this.strategyLogins.claim("user", String(idOf(strategy)), stateId);
 
-    return service
-      .assert(strategy, body, code)
-      .then(result =>
-        observer.next({
-          ...result,
-          strategy: withId({title: strategy.title, type: strategy.type}, idOf(strategy))
-        })
-      )
-      .catch(e => {
-        observer.error(e.toString());
-      });
+    let redirectUrl: string;
+    try {
+      const result = await service.assert(strategy, body, code);
+      const user = await this.upsertStrategyUser(result, strategy);
+      redirectUrl = await this.strategyLogins.succeed(login, String(idOf(user)));
+    } catch (error) {
+      this.logger.warn(`Login with the strategy has failed: ${error?.message ?? error}`);
+      redirectUrl = this.strategyLogins.fail(login);
+    }
+
+    res.set("Cache-Control", "no-store");
+    res.set("Referrer-Policy", "no-referrer");
+    res.redirect(303, redirectUrl);
   }
 }

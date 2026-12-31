@@ -13,11 +13,14 @@ export interface LoginRequest {
   identifier?: string;
   password?: string;
   state?: string;
+  code?: string;
+  secret?: string;
 }
 
 export interface StrategyLoginUrl {
   url: string;
   state: string;
+  secret: string;
 }
 
 /** Successful identify/factor-verification response: a usable access token. */
@@ -63,8 +66,14 @@ export const authApi = baseApi.injectEndpoints({
       providesTags: ['Auth'],
     }),
 
-    getStrategyLoginUrl: builder.mutation<StrategyLoginUrl, string>({
-      query: (strategyId) => `passport/identity/strategy/${strategyId}/url`,
+    getStrategyLoginUrl: builder.mutation<
+      StrategyLoginUrl,
+      { strategyId: string; redirectUrl: string }
+    >({
+      query: ({ strategyId, redirectUrl }) => ({
+        url: `passport/identity/strategy/${strategyId}/url`,
+        params: { redirect_url: redirectUrl },
+      }),
     }),
 
     login: builder.mutation<LoginResponse, LoginRequest>({

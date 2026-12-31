@@ -37,6 +37,20 @@ import {deriveKey} from "@spica-server/core-encryption";
 
 const HEADER_NAME = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 
+function parseRedirectUrls(values: string | string[]) {
+  const urls = [values]
+    .flat()
+    .flatMap(value => value.split(","))
+    .filter(Boolean);
+  for (const url of urls) {
+    const {protocol, hash} = new URL(url);
+    if (hash || url.includes("#") || ["javascript:", "data:"].includes(protocol)) {
+      throw new TypeError(`${url} can not be used as a login redirect url.`);
+    }
+  }
+  return urls;
+}
+
 function parseResponseHeaders(values: string[]) {
   const headers: Record<string, string> = {};
   const names = new Map<string, string>();
@@ -574,6 +588,15 @@ const args = yargsInstance
       default: false
     }
   })
+  .option({
+    "passport-identity-login-redirect-urls": {
+      array: true,
+      description:
+        "Urls that identities can be sent back to after signing in with a SAML strategy, for example <panel url>/passport/strategy-callback. Only exact matches are accepted.",
+      default: [],
+      coerce: parseRedirectUrls
+    }
+  })
   /* CORS Options */
   .option({
     "cors-allowed-origins": {
@@ -975,6 +998,7 @@ const modules = [
     publicUrl: args["public-url"],
     defaultStrategy: args["passport-default-strategy"],
     samlCertificateTTL: args["passport-saml-certificate-ttl"],
+    identityLoginRedirectUrls: args["passport-identity-login-redirect-urls"],
     apikeyRealtime: true,
     refreshTokenRealtime: true,
     policyRealtime: true,

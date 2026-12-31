@@ -8,6 +8,7 @@ export interface PassportOptions {
   apikeyRealtime: boolean;
   refreshTokenRealtime: boolean;
   policyRealtime: boolean;
+  identityLoginRedirectUrls?: string[];
   identityOptions: IdentityOptions;
   userOptions: UserOptions;
 }

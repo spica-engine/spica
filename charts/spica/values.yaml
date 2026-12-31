@@ -75,6 +75,8 @@ application:
   webBaseUrl: /
   apiBaseUrl: /api/
   publicHost:
+  # urls identities return to after SAML sign-in. Defaults to the panel of this release.
+  identityLoginRedirectUrls: []
   storageSize: 2Gi
   storageClass:
   apiResources: {}

@@ -3,7 +3,8 @@ import {REFRESH_TOKEN_REPOSITORY} from "@spica-server/interface-passport-refresh
 import {MongoRefreshTokenRepository} from "./passport/refresh-token.js";
 import {APIKEY_REPOSITORY} from "@spica-server/interface-passport-apikey";
 import {MongoApiKeyRepository} from "./passport/apikey.js";
-import {STRATEGY_REPOSITORY} from "@spica-server/interface-passport";
+import {STRATEGY_LOGIN_REPOSITORY, STRATEGY_REPOSITORY} from "@spica-server/interface-passport";
+import {MongoStrategyLoginRepository} from "./passport/strategy-login.js";
 import {MongoStrategyRepository} from "./passport/strategy.js";
 import {POLICY_REPOSITORY} from "@spica-server/interface-passport-policy";
 import {MongoPolicyRepository} from "./passport/policy.js";
@@ -56,6 +57,7 @@ export const repositoryClasses: RepositoryClasses = new Map<symbol, RepositoryCl
   [REFRESH_TOKEN_REPOSITORY, MongoRefreshTokenRepository],
   [APIKEY_REPOSITORY, MongoApiKeyRepository],
   [STRATEGY_REPOSITORY, MongoStrategyRepository],
+  [STRATEGY_LOGIN_REPOSITORY, MongoStrategyLoginRepository],
   [POLICY_REPOSITORY, MongoPolicyRepository],
   [IDENTITY_REPOSITORY, MongoIdentityRepository],
   [USER_REPOSITORY, MongoUserRepository],

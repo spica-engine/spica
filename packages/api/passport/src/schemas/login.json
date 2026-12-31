@@ -17,6 +17,16 @@
       "title": "State of the login strategy",
       "description": "Auto generated state which returns on the strategy get requests"
     },
+    "code": {
+      "type": "string",
+      "title": "One time code of the login strategy",
+      "description": "Code which the redirect url received after signing in with the provider"
+    },
+    "secret": {
+      "type": "string",
+      "title": "Secret of the login strategy",
+      "description": "Secret which returns on the strategy url requests"
+    },
     "expires": {
       "type": "number",
       "title": "Expire in seconds for jwt token",

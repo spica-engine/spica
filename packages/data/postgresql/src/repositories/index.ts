@@ -1,5 +1,6 @@
 import {RepositoryClass, RepositoryClasses} from "@spica-server/interface-data";
-import {STRATEGY_REPOSITORY} from "@spica-server/interface-passport";
+import {STRATEGY_LOGIN_REPOSITORY, STRATEGY_REPOSITORY} from "@spica-server/interface-passport";
+import {PostgresStrategyLoginRepository} from "./passport/strategy-login.js";
 import {APIKEY_REPOSITORY} from "@spica-server/interface-passport-apikey";
 import {IDENTITY_REPOSITORY} from "@spica-server/interface-passport-identity";
 import {POLICY_REPOSITORY} from "@spica-server/interface-passport-policy";
@@ -55,6 +56,7 @@ export const repositoryClasses: RepositoryClasses = new Map<symbol, RepositoryCl
   [REFRESH_TOKEN_REPOSITORY, PostgresRefreshTokenRepository],
   [APIKEY_REPOSITORY, PostgresApiKeyRepository],
   [STRATEGY_REPOSITORY, PostgresStrategyRepository],
+  [STRATEGY_LOGIN_REPOSITORY, PostgresStrategyLoginRepository],
   [POLICY_REPOSITORY, PostgresPolicyRepository],
   [IDENTITY_REPOSITORY, PostgresIdentityRepository],
   [USER_REPOSITORY, PostgresUserRepository],
