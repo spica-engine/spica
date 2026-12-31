@@ -26,6 +26,8 @@ export interface LoginCredentials {
   identifier: string;
   password: string;
   state?: string;
+  code?: string;
+  secret?: string;
   expires?: number;
 }
 

@@ -37,6 +37,14 @@ Run `node src/main.js --help` in the API container to print every option of your
 | `--payload-size-limit`      | `15`      | Maximum request body size in MiB.                                                                      |
 | `--common-log-lifespan`     | `2592000` | Seconds after which logs, activity and status records expire (30 days).                                |
 
+## Sign-in redirects
+
+Where identities can be sent after signing in with a SAML [login strategy](/auth/strategies). Urls must match exactly and can't have a fragment. For OAuth users, set `loginRedirectUrls` in the [`user` settings](/platform/config#user-settings) instead.
+
+| Option                                    | Default | Description                                                                                |
+| ----------------------------------------- | ------- | ------------------------------------------------------------------------------------------ |
+| `--passport-identity-login-redirect-urls` | `[]`    | For the panel, `<panel url>/passport/strategy-callback`. The Helm chart sets this for you. |
+
 ## Database
 
 | Option                                    | Default   | Description                                                                                           |

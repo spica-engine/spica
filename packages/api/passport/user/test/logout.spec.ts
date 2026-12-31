@@ -75,6 +75,7 @@ describe("logout", () => {
         {} as any,
         {} as any,
         {} as any,
+        {} as any,
         {} as any
       );
       const res = {clearCookie: jest.fn(), status: jest.fn().mockReturnThis(), send: jest.fn()};

@@ -1,5 +1,5 @@
-import { useCallback } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useCallback, useState } from "react";
+import { useHref, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import {
   useGetStrategiesQuery,
@@ -12,12 +12,15 @@ import {
 import type { AuthFactorChallengeResponse } from "../store/api";
 import { clearToken } from "../store";
 import { LOGIN_PATH, resolveReturnTo } from "../utils/returnTo";
+import { STRATEGY_CALLBACK_PATH, waitForStrategyCode } from "../utils/strategyLogin";
 
 function useAuthService() {
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useDispatch();
   const returnTo = resolveReturnTo(location.state);
+  const callbackHref = useHref(STRATEGY_CALLBACK_PATH);
+  const [strategyPending, setStrategyPending] = useState(false);
 
   // RTK Query hooks
   const strategiesQuery = useGetStrategiesQuery();
@@ -57,10 +60,17 @@ function useAuthService() {
         throw new Error("The login window was blocked. Allow pop-ups for this site and try again.");
       }
 
+      setStrategyPending(true);
       try {
-        const { url, state } = await getStrategyLoginUrlMutation(strategyId).unwrap();
+        const redirectUrl = new URL(callbackHref, window.location.origin).href;
+        const { url, state, secret } = await getStrategyLoginUrlMutation({
+          strategyId,
+          redirectUrl,
+        }).unwrap();
+        const pendingCode = waitForStrategyCode(state);
         popup.location.href = url;
-        const loginData = await loginMutation({ state }).unwrap();
+        const code = await pendingCode;
+        const loginData = await loginMutation({ state, code, secret }).unwrap();
         if (isAuthFactorChallenge(loginData)) {
           return loginData;
         }
@@ -68,9 +78,10 @@ function useAuthService() {
         return null;
       } finally {
         popup.close();
+        setStrategyPending(false);
       }
     },
-    [getStrategyLoginUrlMutation, loginMutation, navigate, returnTo]
+    [callbackHref, getStrategyLoginUrlMutation, loginMutation, navigate, returnTo]
   );
 
   const verifyFactor = useCallback(
@@ -100,6 +111,7 @@ function useAuthService() {
     // Loading states
     strategiesLoading: strategiesQuery.isLoading,
     loginLoading: loginResult.isLoading,
+    strategyPending,
     verifyFactorLoading: verifyFactorResult.isLoading,
 
     // Error states

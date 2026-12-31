@@ -3,7 +3,7 @@ import {Test, TestingModule} from "@nestjs/testing";
 import {ConfigModule} from "@spica-server/config";
 import {DATE_TIME, OBJECT_ID, SchemaModule} from "@spica-server/core-schema";
 import {CoreTestingModule, Request} from "@spica-server/core-testing";
-import {idOf, withId} from "@spica-server/data";
+import {idOf} from "@spica-server/data";
 import {contractSuite} from "@spica-server/database-testing";
 import {MailerModule, MailerService} from "@spica-server/mailer";
 import {IDENTITY_REPOSITORY, IdentityRepository} from "@spica-server/interface-passport-identity";
@@ -13,10 +13,11 @@ import {PassportModule} from "@spica-server/passport";
 import {UserConfigService, UserService} from "@spica-server/passport-user";
 import {PreferenceTestingModule} from "@spica-server/preference-testing";
 import speakeasy from "speakeasy";
-import {PassportUserController} from "../src/passport.user.controller";
+import {StrategyLoginService} from "../src/strategy/login.service";
 
 const EXPIRES_IN = 60_000;
 const SECRET = speakeasy.generateSecret().base32;
+const REDIRECT_URL = "http://app/callback";
 const FACTOR = {type: "totp", secret: SECRET, config: {}};
 
 contractSuite("passport last login", engine => {
@@ -126,26 +127,19 @@ contractSuite("passport last login", engine => {
   const totp = () => speakeasy.totp({secret: SECRET, encoding: "base32"});
 
   const completeExternalLogin = async () => {
-    const controller = module.get(PassportUserController, {strict: false});
-    const res = {
-      headersSent: false,
-      cookie: jest.fn(),
-      status: jest.fn().mockReturnThis(),
-      json: jest.fn()
-    };
-    controller.stateReqs.set("state", res);
-    await controller.completeLoginWithState(
-      "state",
-      await users.findByUsername("reader"),
-      undefined
-    );
-    return res.json.mock.calls[0][0];
+    const strategyLogins = module.get(StrategyLoginService, {strict: false});
+    const secret = await strategyLogins.start("user", "strategy", "state", REDIRECT_URL);
+    const attempt = await strategyLogins.claim("user", "strategy", "state");
+    const user = await users.findByUsername("reader");
+    const redirect = await strategyLogins.succeed(attempt, String(idOf(user)));
+    const code = new URLSearchParams(new URL(redirect).hash.slice(1)).get("code");
+    return req.post("/passport/login", {state: "state", code, secret});
   };
 
   const grants = [
     {name: "password", grant: async () => (await login()).body},
     {name: "passwordless", grant: async () => (await passwordlessLogin()).body},
-    {name: "external strategy", grant: completeExternalLogin}
+    {name: "external strategy", grant: async () => (await completeExternalLogin()).body}
   ];
 
   describe.each(grants)("$name login", ({grant}) => {
@@ -178,18 +172,12 @@ contractSuite("passport last login", engine => {
 
   it("should surface a failed session grant to the strategy login request", async () => {
     await insertUser();
-    const controller = module.get(PassportUserController, {strict: false});
     jest.spyOn(module.get(UserService), "recordLogin").mockRejectedValue(new Error("write failed"));
-    controller.setAssertObservers("state");
-    controller.stateReqs.set("state", {headersSent: false});
 
-    const login = controller.startLoginWithState("state", undefined);
-    controller.assertObservers.get("state").next({
-      user: {id: "reader"},
-      strategy: withId({title: "oauth", type: "oauth"}, "strategy")
-    });
+    const response = await completeExternalLogin();
 
-    await expect(login).rejects.toThrow("write failed");
+    expect(response.statusCode).toBe(500);
+    expect(response.body.token).toBeUndefined();
   });
 
   it("should not record the last login when the second factor fails", async () => {

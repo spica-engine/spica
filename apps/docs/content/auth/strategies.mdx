@@ -43,44 +43,68 @@ In your provider's console, register this redirect URI:
 
 ### Login flow
 
-The login is completed by the API, so your client only needs the strategy id:
+First list the pages of your app that users can return to, in `loginRedirectUrls` of the [`user` settings](/platform/config#user-settings). Urls must match exactly:
+
+```json
+"loginRedirectUrls": [{"url": "https://app.example.com/auth/callback"}]
+```
 
 <Steps>
 <Step title="Get the provider URL">
 
+Pass one of those urls as `redirect_url`:
+
 ```bash
-curl https://api.example.com/api/passport/user/strategy/<strategyId>/url
+curl "https://api.example.com/api/passport/user/strategy/<strategyId>/url?redirect_url=https://app.example.com/auth/callback"
 ```
 
 ```json
-{"url": "https://accounts.google.com/o/oauth2/v2/auth?client_id=...&state=...", "state": "f3b1..."}
+{"url": "https://accounts.google.com/o/oauth2/v2/auth?client_id=...&state=...", "state": "f3b1...", "secret": "q8Zk..."}
 ```
 
-</Step>
-<Step title="Wait for the result and send the user to the provider">
+Keep `secret` in the browser that asked for it. Never put it in a URL.
 
-Start a login request with the `state`, then open `url` in a popup or a new tab. The login request stays open until the user finishes, for up to 60 seconds:
+</Step>
+<Step title="Send the user to the provider">
 
 ```javascript
-const {url, state} = await fetch(`${API}/passport/user/strategy/${strategyId}/url`).then(r => r.json());
+const redirectUrl = `${location.origin}/auth/callback`;
+const {url, state, secret} = await fetch(
+  `${API}/passport/user/strategy/${strategyId}/url?redirect_url=${encodeURIComponent(redirectUrl)}`
+).then(r => r.json());
 
-const pending = fetch(`${API}/passport/login`, {
-  method: "POST",
-  headers: {"Content-Type": "application/json"},
-  body: JSON.stringify({state})
-}).then(r => r.json());
-
-window.open(url, "_blank");
-const {token} = await pending;
+sessionStorage.setItem("strategy-login", JSON.stringify({state, secret}));
+location.assign(url);
 ```
 
 </Step>
-<Step title="Use the token">
+<Step title="Exchange the code">
 
-The response is a normal user login: `{"scheme": "USER", "token": "..."}`.
+After signing in, the user arrives at your page with `#code=...&state=...`, or `#error=authentication_failed&state=...`. Send the code with the secret within 60 seconds:
+
+```javascript
+const result = new URLSearchParams(location.hash.slice(1));
+const pending = JSON.parse(sessionStorage.getItem("strategy-login"));
+sessionStorage.removeItem("strategy-login");
+history.replaceState(null, "", location.pathname);
+
+if (pending && pending.state === result.get("state") && result.get("code")) {
+  const {token} = await fetch(`${API}/passport/login`, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({state: pending.state, code: result.get("code"), secret: pending.secret})
+  }).then(r => r.json());
+}
+```
+
+The response is a normal user login: `{"scheme": "USER", "token": "..."}`. A code works once.
 
 </Step>
 </Steps>
+
+<Callout type="warning">
+If you open the provider in a popup, don't post the code to `window.opener` with a `*` target. Use a `BroadcastChannel`, which only your own origin can read.
+</Callout>
 
 The first login creates the user. Its username is taken from the provider's response (`upn`, `id`, `name_id` or `email`), and its `signUpStrategy` records the strategy.
 
@@ -183,7 +207,7 @@ and the assertion consumer URL:
 <public-url>/passport/identity/strategy/<strategyId>/complete
 ```
 
-The panel shows SAML strategies on its login page. Programmatically, the flow mirrors OAuth: `GET /passport/identity/strategy/<id>/url`, then `POST /passport/identify` with `{"state": ...}`.
+The panel shows SAML strategies on its login page. It needs `<panel url>/passport/strategy-callback` in `--passport-identity-login-redirect-urls`. Programmatically, the flow mirrors OAuth: `GET /passport/identity/strategy/<id>/url?redirect_url=...`, then `POST /passport/identify` with `{"state": ..., "code": ..., "secret": ...}`.
 
 <Callout type="note">
 Identities that sign in through SAML still need policies. Attach them after the first login, or manage identities through an automation that assigns policies by group.

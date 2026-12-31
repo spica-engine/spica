@@ -29,6 +29,8 @@ export interface LoginCredentials {
   username: string;
   password: string;
   state?: string;
+  code?: string;
+  secret?: string;
   expires?: number;
 }
 
@@ -104,6 +106,7 @@ export interface UserConfigSettings {
     strategy: "Otp" | "MagicLink";
     url?: string;
   }>;
+  loginRedirectUrls?: Array<{url: string}>;
   rateLimits?: RateLimitConfig;
 }
 export interface PasswordlessLoginConfig {

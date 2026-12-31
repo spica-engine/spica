@@ -1,5 +1,7 @@
 import {createBrowserRouter, Navigate, RouterProvider} from "react-router-dom";
 import Login from "./pages/login/Login";
+import StrategyCallback from "./pages/strategy-callback/StrategyCallback";
+import {STRATEGY_CALLBACK_PATH} from "./utils/strategyLogin";
 import Home from "./pages/home/Home";
 import Layout from "./layout/Layout";
 import Bucket from "./pages/bucket/Bucket";
@@ -35,6 +37,11 @@ const router = createBrowserRouter(
     {
       path: "/passport/identify",
       element: <Login />,
+      errorElement: <RouteError />
+    },
+    {
+      path: STRATEGY_CALLBACK_PATH,
+      element: <StrategyCallback />,
       errorElement: <RouteError />
     },
     {

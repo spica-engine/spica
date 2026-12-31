@@ -207,6 +207,9 @@ spec:
                 secretKeyRef:
                   name: {{ .Release.Name }}-application-secrets
                   key: twilioFromNumber
+{{- $panelUrl := printf "%s%s" .Values.application.publicHost (.Values.application.webBaseUrl | trimSuffix "/") }}
+            - name: PASSPORT_IDENTITY_LOGIN_REDIRECT_URLS
+              value: {{ .Values.application.identityLoginRedirectUrls | default (list (printf "%s/passport/strategy-callback" $panelUrl)) | join "," | quote }}
       {{- if .Values.application.nodeSelector }}
       nodeSelector:
 {{ toYaml .Values.application.nodeSelector | indent 8 }}

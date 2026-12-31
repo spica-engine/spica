@@ -54,6 +54,7 @@ curl -X PUT https://api.example.com/api/config/user \
 | `resetPasswordProvider`                       | Channels allowed for password reset, with the same fields.                                                                                                             |
 | `passwordlessLogin.passwordlessLoginProvider` | Channels allowed for passwordless login, with the same fields.                                                                                                         |
 | `verificationProcessMaxAttempt`               | Attempts allowed for a verification process.                                                                                                                           |
+| `loginRedirectUrls`                           | Pages users can return to after [OAuth sign-in](/auth/strategies#login-flow): `[{url}]`.                                                                               |
 | `rateLimits`                                  | `login`, `providerVerification`, `forgotPassword`, `refreshToken`, `createUser`, each `{limit, ttl}` with `ttl` in milliseconds.                                       |
 
 See [Users](/auth/users) and [Password & login security](/auth/security) for how these are used.

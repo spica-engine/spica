@@ -5,6 +5,7 @@ import {
   policies,
   refreshTokens,
   strategies,
+  strategyLogins,
   users,
   verifications
 } from "./passport.js";
@@ -35,6 +36,7 @@ export const systemEntities: readonly Entity[] = [
   apiKeys,
   refreshTokens,
   strategies,
+  strategyLogins,
   preferences,
   configs,
   functions,

@@ -170,6 +170,22 @@ export class UserModule {
               }
             }
           },
+          loginRedirectUrls: {
+            description:
+              "Pages of your apps that users can return to after signing in with an OAuth strategy.",
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                url: {
+                  description: "Exact url of the page, without a fragment.",
+                  type: "string",
+                  pattern: "^[a-zA-Z][a-zA-Z0-9+.-]*:[^#]*$"
+                }
+              },
+              required: ["url"]
+            }
+          },
           rateLimits: {
             description: "Rate limit configurations for various user-related actions.",
             type: "object",
@@ -286,7 +302,8 @@ export class UserModule {
         USER_POLICY_FINALIZER,
         USER_OPTIONS,
         RateLimitService,
-        PasswordlessLoginService
+        PasswordlessLoginService,
+        UserConfigService
       ],
       imports: [
         RefreshTokenServicesModule,

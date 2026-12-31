@@ -335,6 +335,18 @@ tests:
           path: spec.template.spec.containers[1].args[1]
           value: "custom-value"
 
+  - it: should let identities return to the panel after strategy sign-in
+    template: templates/application.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[1].env
+          content:
+            name: PASSPORT_IDENTITY_LOGIN_REDIRECT_URLS
+            value: https://test.example.com/passport/strategy-callback
+
   - it: should pass every application.responseHeaders entry to a single --response-header arg
     set:
       application.responseHeaders:

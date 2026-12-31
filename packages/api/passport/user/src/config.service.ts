@@ -61,6 +61,18 @@ export class UserConfigService extends ConfigService {
     );
   }
 
+  async getLoginRedirectUrls(): Promise<string[]> {
+    const config = (await this.findByModule(this.MODULE_NAME)) as BaseConfig<UserConfigSettings>;
+
+    return (config?.options?.loginRedirectUrls ?? []).map(({url}) => url);
+  }
+
+  async updateLoginRedirectUrls(
+    loginRedirectUrls: UserConfigSettings["loginRedirectUrls"]
+  ): Promise<void> {
+    await this.setOption(this.MODULE_NAME, "loginRedirectUrls", loginRedirectUrls);
+  }
+
   async getRateLimitConfig(): Promise<RateLimitConfig | undefined> {
     const config = (await this.findByModule(this.MODULE_NAME)) as BaseConfig<UserConfigSettings>;
 
