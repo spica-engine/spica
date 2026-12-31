@@ -40,6 +40,8 @@ Prefer the environment variables for credentials. The Helm chart reads them from
 | `Otp`       | Subject `Spica verification code`, text `Your verification code is: 123456` | `Your verification code is: 123456`               |
 | `MagicLink` | `Verify your email by clicking this link: <link>`                           | `Verify your phone by clicking this link: <link>` |
 
+Emails end with `If you did not request this, you can ignore this email.`
+
 Magic links point to `<public-url>/passport/user/verify-magic-link?token=...`, so `--public-url` must be reachable by your users.
 
 ## Sending other messages

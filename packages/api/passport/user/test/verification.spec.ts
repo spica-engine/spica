@@ -193,6 +193,33 @@ contractSuite("VerificationService", engine => {
       });
     });
 
+    it("should end only emails with the notice for unrequested messages", async () => {
+      const notice = "If you did not request this, you can ignore this email.";
+      const email = "test@example.com";
+      mockMailerService.sendMail.mockResolvedValue({accepted: [email], rejected: []});
+      mockSmsService.sendSms.mockResolvedValue({success: true});
+
+      await verificationService.startVerificationProcess(
+        newUserId(),
+        email,
+        STRATEGY,
+        EMAIL_PROVIDER,
+        PURPOSE
+      );
+      await verificationService.startVerificationProcess(
+        newUserId(),
+        "+1234567890",
+        STRATEGY,
+        PHONE_PROVIDER,
+        PURPOSE
+      );
+
+      expect(mockMailerService.sendMail.mock.calls[0][0].text).toMatch(
+        new RegExp(`is: \\d{6}\n\n${notice}$`)
+      );
+      expect(mockSmsService.sendSms.mock.calls[0][0].body).not.toContain(notice);
+    });
+
     it("should create verification record and send SMS for phone provider", async () => {
       const userId = newUserId();
       const phoneNumber = "+1234567890";

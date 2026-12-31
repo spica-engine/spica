@@ -6,6 +6,8 @@ import {
   VerificationResult
 } from "@spica-server/interface-passport-user";
 
+const IGNORE_NOTICE = "If you did not request this, you can ignore this email.";
+
 @Injectable()
 export class EmailVerificationProvider implements VerificationProvider {
   readonly name = "email";
@@ -23,7 +25,7 @@ export class EmailVerificationProvider implements VerificationProvider {
       const result = await this.mailerService.sendMail({
         to: message.destination,
         subject,
-        text
+        text: `${text}\n\n${IGNORE_NOTICE}`
       });
 
       const success =
